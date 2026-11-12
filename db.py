@@ -8,12 +8,13 @@ import shutil
 DB_PATH = "scout.db"
 if os.environ.get("VERCEL"):
     tmp_db = "/tmp/scout.db"
-    if os.path.exists("scout.db") and not os.path.exists(tmp_db):
-        try:
-            shutil.copy("scout.db", tmp_db)
-        except Exception:
-            pass
-    DB_PATH = tmp_db
+    try:
+        if os.path.exists("scout.db"):
+            if not os.path.exists(tmp_db) or os.path.getmtime("scout.db") > os.path.getmtime(tmp_db):
+                shutil.copy("scout.db", tmp_db)
+            DB_PATH = tmp_db
+    except Exception:
+        pass
 
 DB = sqlite3.connect(DB_PATH, check_same_thread=False)
 DB.executescript("""

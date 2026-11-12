@@ -131,10 +131,9 @@ class handler(BaseHTTPRequestHandler):
             page = int(query.get("page", ["1"])[0])
             page_size = int(query.get("page_size", ["12"])[0])
 
-            games = run_async(sniper.pool(rbx, max_age=300))
-            if not games:
-                persisted = db.load_games_cache(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, limit=3000)
-                games = [g for g in persisted if not sniper.blocked(g)]
+            persisted = db.load_games_cache(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, limit=3000)
+            clean_persisted = [g for g in persisted if not sniper.blocked(g)]
+            games = clean_persisted if clean_persisted else run_async(sniper.pool(rbx, max_age=300))
 
             applied = sniper.apply(view if view in sniper.VIEWS else "rare", games)
             total = len(applied)
