@@ -960,30 +960,33 @@
         card.id = 'game-card-' + g.id;
         card.className = 'glass p-5 rounded-2xl card-hover flex flex-col justify-between border border-slate-800 transition-all duration-300';
 
-        const creatorType = g.creator.type === 'Group' ? 'Group' : 'User';
-        const creatorUrl = g.creator.type === 'Group' 
-          ? `https://www.roblox.com/communities/${g.creator.id}`
-          : `https://www.roblox.com/users/${g.creator.id}/profile`;
+        const creator = g.creator || {};
+        const creatorType = creator.type === 'Group' ? 'Group' : 'User';
+        const creatorUrl = creator.type === 'Group' 
+          ? `https://www.roblox.com/communities/${creator.id || ''}`
+          : `https://www.roblox.com/users/${creator.id || ''}/profile`;
 
-        const effBadgeColor = g.efficiency >= 5.0 ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-          : (g.efficiency >= 1.0 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700');
+        const effValue = Number(g.eff !== undefined ? g.eff : (g.efficiency !== undefined ? g.efficiency : 0));
+        const effBadgeColor = effValue >= 5.0 ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+          : (effValue >= 1.0 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700');
+        const gameUrl = g.game_url || `https://www.roblox.com/games/${g.placeId || g.id}`;
 
         card.innerHTML = `
           <div>
             <div class="flex items-start justify-between gap-3">
               <div>
-                <a href="https://www.roblox.com/games/${g.placeId}" target="_blank" class="font-bold text-base text-slate-100 hover:text-indigo-400 transition-colors line-clamp-1">
+                <a href="${gameUrl}" target="_blank" class="font-bold text-base text-slate-100 hover:text-indigo-400 transition-colors line-clamp-1">
                   ${g.name}
                 </a>
                 <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
                   <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">${creatorType}</span>
                   <a href="${creatorUrl}" target="_blank" class="hover:underline hover:text-slate-300 truncate max-w-[150px]">
-                    ${g.creator.name || 'Unknown'}
+                    ${creator.name || 'Unknown'}
                   </a>
                 </div>
               </div>
               <span class="text-xs font-bold px-2.5 py-1 rounded-xl border ${effBadgeColor}">
-                ${g.efficiency} eff
+                ${effValue.toFixed(1)} eff
               </span>
             </div>
 
@@ -995,7 +998,7 @@
               </div>
               <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/80">
                 <div class="text-slate-400">Total Visits</div>
-                <div class="text-sm font-bold text-slate-200 mt-0.5">${(g.visits / 1000000).toFixed(2)}M</div>
+                <div class="text-sm font-bold text-slate-200 mt-0.5">${g.visits >= 1000000 ? (g.visits / 1000000).toFixed(2) + 'M' : Math.round(g.visits / 1000) + 'K'}</div>
               </div>
             </div>
           </div>

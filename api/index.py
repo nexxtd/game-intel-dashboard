@@ -152,6 +152,7 @@ class handler(BaseHTTPRequestHandler):
                     "created": g.get("created"),
                     "age_days": sniper.age_days(g),
                     "eff": round(eff, 2),
+                    "efficiency": round(eff, 2),
                     "growth": round(gr, 3),
                     "game_url": f"https://www.roblox.com/games/{g['id']}",
                     "creator": g.get("creator"),
@@ -292,7 +293,7 @@ class handler(BaseHTTPRequestHandler):
                 "games": [{
                     "id": g["id"], "name": g.get("name"), "ccu": g.get("playing", 0),
                     "visits": g.get("visits", 0), "created": g.get("created"),
-                    "age_days": sniper.age_days(g), "eff": round(eff, 2), "growth": round(gr, 3),
+                    "age_days": sniper.age_days(g), "eff": round(eff, 2), "efficiency": round(eff, 2), "growth": round(gr, 3),
                     "game_url": f"https://www.roblox.com/games/{g['id']}", "creator": g.get("creator"),
                     "score": max(50, min(95, int(50 + eff * 5)))
                 } for g, eff, gr in out],
