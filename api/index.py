@@ -78,21 +78,27 @@ class handler(BaseHTTPRequestHandler):
         # 2. Status API
         if path == "/api/status":
             n_deals, total_deals, total_cuts = db.deal_totals()
-            stats = {
-                "running": True,
-                "ai_enabled": ai.enabled(),
-                "leads": len(db.leads()),
-                "pool": engine.state.get("pool_size", 0),
+            lead_rows = db.leads()
+            state = {
                 "last_scan": engine.state.get("last_scan", 0),
+                "scanning": engine.state.get("scanning", False),
+                "last_found": engine.state.get("last_found", []),
                 "last_added": engine.state.get("last_added", 0),
                 "last_scan_msg": engine.state.get("last_scan_msg", "Active"),
-                "scanning": engine.state.get("scanning", False),
-                "deals_count": n_deals,
-                "deals_total": total_deals,
-                "deals_cuts": total_cuts,
-                "views": list(sniper.VIEWS.keys()),
-                "alert_views": db.get_alert_views(),
+                "pool_size": engine.state.get("pool_size", len(db.load_games_cache(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS))),
+                "error": "",
+                "games_analyzed": engine.state.get("games_analyzed", 0),
+            }
+            stats = {
+                "state": state,
+                "deals": {"count": n_deals, "total": total_deals, "commissions": total_cuts},
                 "training": db.feedback_stats(),
+                "lead_counts": {"new": len(lead_rows)},
+                "total_leads": len(lead_rows),
+                "views": {v: sniper.VIEWS[v][0] for v in sniper.VIEWS},
+                "alert_views": db.get_alert_views(),
+                "running": True,
+                "ai_enabled": ai.enabled(),
                 "target_criteria": {
                     "min_ccu": config.MIN_CCU,
                     "min_visits": config.MIN_VISITS,
@@ -268,6 +274,58 @@ class handler(BaseHTTPRequestHandler):
             game = games[0] if games else {"id": uid}
             contacts = run_async(rbx.find_contacts(game))
             return self._send_json({"uid": uid, "contacts": contacts})
+
+        # 6. Refresh Learning
+        if path == "/api/refresh_learning":
+            parsed = urlparse(self.path)
+            q = parse_qs(parsed.query)
+            view = q.get("view", ["rare"])[0]
+            purged_db = db.purge_bad_games()
+            purged_mem = sniper.purge_bad_from_cache()
+            fresh_games = run_async(sniper.refresh_pool(rbx, force=True))
+            all_qualifying = sniper.apply(view if view in sniper.VIEWS else "rare", fresh_games)
+            out = all_qualifying[:24]
+            return self._send_json({
+                "ok": True,
+                "message": f"AI Learning applied! Removed {purged_db + purged_mem} bad games.",
+                "purged_count": purged_db + purged_mem,
+                "pool_size": len(fresh_games),
+                "games": [{
+                    "id": g["id"], "name": g.get("name"), "ccu": g.get("playing", 0),
+                    "visits": g.get("visits", 0), "created": g.get("created"),
+                    "age_days": sniper.age_days(g), "eff": round(eff, 2), "growth": round(gr, 3),
+                    "game_url": f"https://www.roblox.com/games/{g['id']}", "creator": g.get("creator"),
+                    "score": max(50, min(95, int(50 + eff * 5)))
+                } for g, eff, gr in out],
+                "total": len(out),
+                "total_qualifying": len(all_qualifying),
+                "page": 1,
+                "total_pages": max(1, (len(all_qualifying) + 23) // 24),
+                "view": view,
+                "stats": db.feedback_stats(),
+                "learned_positive_keywords": db.learned_positive_keywords()[:20],
+            })
+
+        # 7. Teach AI
+        if path == "/api/teach":
+            uid = int(body.get("uid", 0))
+            name = str(body.get("name", ""))
+            verdict = str(body.get("verdict", "good"))
+            reason = str(body.get("reason", ""))
+            ccu = int(body.get("ccu", 0))
+            visits = int(body.get("visits", 0))
+            db.add_feedback(uid, name, verdict, reason, ccu, visits)
+            db.set_status(uid, "bad" if verdict == "bad" else "contacted", f"AI Trained: {verdict.upper()} ({reason})")
+            if verdict == "bad":
+                db.delete_lead(uid)
+                sniper.purge_bad_from_cache()
+            return self._send_json({"ok": True, "verdict": verdict, "stats": db.feedback_stats()})
+
+        # 8. Training Delete
+        if path == "/api/training/delete":
+            fid = int(body.get("id", 0))
+            db.delete_feedback(fid)
+            return self._send_json({"ok": True, "stats": db.feedback_stats()})
 
         # Default 404
         self._send_json({"error": "Not found"}, 404)

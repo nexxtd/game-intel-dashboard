@@ -807,53 +807,76 @@
     async function fetchStatus() {
       try {
         const res = await fetch('/api/status');
+        if (!res.ok) return;
         const data = await res.json();
         
-        document.getElementById('stat-pool').innerText = data.state.pool_size.toLocaleString();
-        document.getElementById('stat-leads').innerText = data.total_leads.toLocaleString();
-        document.getElementById('stat-deals').innerText = '$' + data.deals.total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const state = data.state || {};
+        const poolSize = state.pool_size !== undefined ? state.pool_size : (data.pool || 0);
+        const totalLeads = data.total_leads !== undefined ? data.total_leads : (data.leads || 0);
+        const deals = data.deals || {};
+        const dealsTotal = deals.total !== undefined ? deals.total : (data.deals_total || 0);
+        const dealsCount = deals.count !== undefined ? deals.count : (data.deals_count || 0);
         
-        document.getElementById('tab-lead-count').innerText = data.total_leads;
-        document.getElementById('tab-deal-count').innerText = data.deals.count;
-        if (data.training) document.getElementById('tab-training-count').innerText = data.training.total;
+        const statPoolEl = document.getElementById('stat-pool');
+        if (statPoolEl) statPoolEl.innerText = poolSize.toLocaleString();
+        
+        const statLeadsEl = document.getElementById('stat-leads');
+        if (statLeadsEl) statLeadsEl.innerText = totalLeads.toLocaleString();
+        
+        const statDealsEl = document.getElementById('stat-deals');
+        if (statDealsEl) statDealsEl.innerText = '$' + dealsTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        
+        const tabLeadCountEl = document.getElementById('tab-lead-count');
+        if (tabLeadCountEl) tabLeadCountEl.innerText = totalLeads;
+        
+        const tabDealCountEl = document.getElementById('tab-deal-count');
+        if (tabDealCountEl) tabDealCountEl.innerText = dealsCount;
+        
+        if (data.training) {
+          const trainCountEl = document.getElementById('tab-training-count');
+          if (trainCountEl) trainCountEl.innerText = data.training.total || 0;
+        }
 
         // Scanner indicator
-        const isScanning = data.state.scanning;
+        const isScanning = Boolean(state.scanning);
         const ind = document.getElementById('scanner-indicator');
         const btnText = document.getElementById('scan-btn-text');
         const scanIcon = document.getElementById('scan-icon');
 
-        if (isScanning) {
-          ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span><span class="text-amber-400 font-semibold">Scanning Roblox...</span>';
-          if (btnText) btnText.innerText = "Scanning...";
-          if (scanIcon) scanIcon.classList.add('animate-spin');
-        } else {
-          ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Auto-Scanner Active</span>';
-          if (btnText) btnText.innerText = "Run Scanner";
-          if (scanIcon) scanIcon.classList.remove('animate-spin');
+        if (ind) {
+          if (isScanning) {
+            ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span><span class="text-amber-400 font-semibold">Scanning Roblox...</span>';
+            if (btnText) btnText.innerText = "Scanning...";
+            if (scanIcon) scanIcon.classList.add('animate-spin');
+          } else {
+            ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Auto-Scanner Active</span>';
+            if (btnText) btnText.innerText = "Run Scanner";
+            if (scanIcon) scanIcon.classList.remove('animate-spin');
+          }
         }
 
         // Last scan result display
-        const lastAdded = data.state.last_added !== undefined ? data.state.last_added : 0;
-        const lastMsg = data.state.last_scan_msg || (lastAdded > 0 ? `${lastAdded} new games added` : '0 new games added');
+        const lastAdded = state.last_added !== undefined ? state.last_added : 0;
+        const lastMsg = state.last_scan_msg || (lastAdded > 0 ? `${lastAdded} new games added` : '0 new games added');
         const pBadgeText = document.getElementById('pipeline-last-scan-text');
         if (pBadgeText) {
           pBadgeText.innerText = `Last scan: ${lastMsg}`;
         }
 
-        if (data.state.last_scan > 0) {
-          const ago = Math.round((Date.now()/1000 - data.state.last_scan) / 60);
+        const scanTimeEl = document.getElementById('last-scan-time');
+        if (scanTimeEl && state.last_scan > 0) {
+          const ago = Math.round((Date.now()/1000 - state.last_scan) / 60);
           const scanTimeStr = ago <= 0 ? 'Just scanned' : `Scanned ${ago}m ago`;
-          document.getElementById('last-scan-time').innerText = `${scanTimeStr} (${lastAdded} added)`;
+          scanTimeEl.innerText = `${scanTimeStr} (${lastAdded} added)`;
         }
 
         // Auto-refresh pipeline table seamlessly if new leads were added!
-        if (prevLeadsCount !== -1 && data.total_leads !== prevLeadsCount) {
+        if (prevLeadsCount !== -1 && totalLeads !== prevLeadsCount) {
           if (currentTab === 'leads') {
             loadLeads(false);
           }
         }
-        prevLeadsCount = data.total_leads;
+        prevLeadsCount = totalLeads;
       } catch (err) {
         console.error("Status fetch error", err);
       }
@@ -2205,7 +2228,7 @@
           // Instantly refresh pipeline table, game cards, and stats!
           await Promise.all([
             loadLeads(),
-            fetchGames(),
+            loadGames(currentTab),
             fetchStatus()
           ]);
         }
