@@ -73,7 +73,7 @@ class handler(BaseHTTPRequestHandler):
                 with open(tmpl_path, "r", encoding="utf-8") as f:
                     content = f.read()
                 return self._send_html(content)
-            return self._send_html("<h1>RoScouts Dashboard</h1>", 200)
+            return self._send_html("<h1>Game Intel Dashboard</h1>", 200)
 
         # 2. Status API
         if path == "/api/status":
@@ -271,3 +271,4 @@ class handler(BaseHTTPRequestHandler):
 
         # Default 404
         self._send_json({"error": "Not found"}, 404)
+
