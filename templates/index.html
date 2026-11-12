@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoScouts Sniper & Scouting Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' },
+            discord: '#5865F2',
+            roblox: '#E2231A'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0b0f19; }
+    .glass { background: rgba(17, 24, 39, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .card-hover { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .card-hover:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.4); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(99, 102, 241, 0.15); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #232d42; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374151; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-medium shadow-2xl border border-indigo-400/30">
+    <i data-lucide="check-circle" class="w-5 h-5"></i>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      
+      <!-- Brand & Scanner Status -->
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+            <i data-lucide="crosshair" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">RoScouts Sniper</span>
+              <span class="text-xs px-2 py-0.5 rounded-full font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">PRO</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span id="scanner-indicator" class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Auto-Scanner Active</span>
+              </span>
+              <span>•</span>
+              <span id="last-scan-time">Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Metrics -->
+      <div class="hidden lg:flex items-center gap-3">
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="p-1.5 rounded-lg bg-blue-500/10 text-blue-400"><i data-lucide="database" class="w-4 h-4"></i></div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-medium">Pool Games</div>
+            <div id="stat-pool" class="text-sm font-bold text-slate-100">0</div>
+          </div>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="p-1.5 rounded-lg bg-purple-500/10 text-purple-400"><i data-lucide="layers" class="w-4 h-4"></i></div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-medium">Pipeline Leads</div>
+            <div id="stat-leads" class="text-sm font-bold text-slate-100">0</div>
+          </div>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+          <div class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400"><i data-lucide="badge-dollar-sign" class="w-4 h-4"></i></div>
+          <div>
+            <div class="text-[11px] text-slate-400 font-medium">Closed Deals</div>
+            <div id="stat-deals" class="text-sm font-bold text-emerald-400">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-3">
+        <div class="hidden lg:flex px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/25 items-center gap-2 text-xs font-semibold text-indigo-300 shadow-sm shadow-indigo-500/10">
+          <i data-lucide="target" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Target: 300+ CCU · 100K-1M Visits · HR D1 &gt; 15% · HR ARPDAU &gt; 0.5</span>
+        </div>
+        <div class="hidden sm:flex px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 items-center gap-2 text-xs font-semibold text-emerald-400 shadow-sm shadow-emerald-500/10">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Non-Stop Scanner: ACTIVE</span>
+        </div>
+        <button id="btn-refresh-learning" onclick="refreshWithLearning()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white font-semibold text-sm shadow-lg shadow-purple-600/30 transition-all active:scale-95" title="Purge bad games and redo search with current AI learning">
+          <i data-lucide="sparkles" id="refresh-learn-icon" class="w-4 h-4 text-purple-200"></i>
+          <span id="refresh-learn-text">🔄 Redo Search (AI Learning)</span>
+        </button>
+        <button id="btn-scan" onclick="triggerScan()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition-all active:scale-95">
+          <i data-lucide="refresh-cw" id="scan-icon" class="w-4 h-4"></i>
+          <span id="scan-btn-text">Run Scanner</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Instant Scout Bar -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 w-full">
+    <div class="glass p-3 rounded-2xl flex flex-col sm:flex-row items-center gap-3 shadow-xl">
+      <div class="relative w-full">
+        <i data-lucide="search" class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input id="input-scout" type="text" placeholder="Paste Roblox Game URL or Place ID to deep-scout instantly..." 
+               class="w-full pl-11 pr-4 py-3 bg-slate-900/90 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+               onkeydown="if(event.key === 'Enter') scoutUrl()">
+      </div>
+      <button onclick="scoutUrl()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 shrink-0">
+        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+        <span>Deep Scout</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Navigation View Tabs -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 w-full">
+    <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-800 text-sm font-medium">
+      <button onclick="setView('rare')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="rare">
+        <span>💎 Rare Finds</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">High CCU/Visits</span>
+        <span id="tab-alert-rare" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('strong')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="strong">
+        <span>💪 Stronger Games</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">600+ CCU</span>
+        <span id="tab-alert-strong" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('small')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="small">
+        <span>🌱 Target Range</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">300-600 CCU</span>
+        <span id="tab-alert-small" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('main')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="main">
+        <span>🎯 Main Sniper</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">300+ CCU</span>
+        <span id="tab-alert-main" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('fresh')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="fresh">
+        <span>🆕 Brand New</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">&lt;45 days</span>
+        <span id="tab-alert-fresh" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('rising')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="rising">
+        <span>📈 Rising Fast</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">+30%</span>
+        <span id="tab-alert-rising" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <button onclick="setView('gems')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="gems">
+        <span>🪙 Mid-Size Gems</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">500K-1M</span>
+        <span id="tab-alert-gems" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+      </button>
+      <div class="h-6 w-[1px] bg-slate-800 mx-1"></div>
+      <button onclick="setTab('leads')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="leads">
+        <span>📋 Pipeline</span>
+        <span id="tab-lead-count" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 font-bold">0</span>
+      </button>
+      <button onclick="setTab('deals')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="deals">
+        <span>🤝 Closed Deals</span>
+        <span id="tab-deal-count" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">0</span>
+      </button>
+      <button onclick="setTab('training')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="training">
+        <span>🧠 AI Training</span>
+        <span id="tab-training-count" class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 font-bold">0</span>
+      </button>
+      <button onclick="setTab('closer')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all" data-tab="closer">
+        <span>💬 Closer AI</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">Psychology</span>
+      </button>
+      <button onclick="setTab('discord-finder')" class="tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-300 border border-indigo-500/30" data-tab="discord-finder">
+        <i data-lucide="search" class="w-4 h-4 text-indigo-400"></i>
+        <span>🔍 Discord Finder</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">100% LEGAL</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Main View Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- View Rules Banner -->
+    <div id="rule-banner" class="glass p-4 rounded-xl mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-slate-300">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+        <span id="rule-description">Efficiency = CCU per 1,000 visits.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="announce-toggle-btn" onclick="toggleCurrentSectionAlert()" class="px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30" title="Turn ON/OFF Discord tag notifications when a new game is added to this section">
+          <i data-lucide="bell" id="announce-toggle-icon" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span id="announce-toggle-text">🔔 Auto-Tag Alerts: Rare Finds (ON)</span>
+        </button>
+        <button onclick="announceCurrentSectionNow()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm shadow-amber-500/10" title="Immediately broadcast top game from this section to Discord and tag me">
+          <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>📢 Announce to Discord Now</span>
+        </button>
+        <button onclick="switchNextBatch()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm shadow-emerald-500/10" title="Switch to the next batch of games">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span id="switch-games-btn-text">🎲 Switch Games</span>
+        </button>
+        <button onclick="refreshWithLearning()" class="px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm shadow-purple-500/10" title="Purge bad games & search fresh candidates">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+          <span>Re-Search with AI Learning</span>
+        </button>
+        <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer hover:text-slate-200 transition-colors" title="Check to show games already contacted">
+          <input type="checkbox" id="show-contacted-toggle" onchange="toggleShowContacted()" class="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-0">
+          <span>Show Contacted</span>
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer hover:text-slate-200 transition-colors" title="Automatically rotate/switch games every 12 seconds">
+          <input type="checkbox" id="auto-rotate-toggle" checked onchange="toggleAutoRotate()" class="rounded bg-slate-800 border-slate-700 text-emerald-600 focus:ring-0">
+          <span>🔄 Auto-Rotate (12s)</span>
+        </label>
+      </div>
+    </div>
+
+
+    <!-- Games Grid Tab -->
+    <div id="tab-games-view">
+      <div id="games-loader" class="hidden py-16 flex flex-col items-center justify-center text-slate-400 gap-3">
+        <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-indigo-500"></i>
+        <span>Loading games...</span>
+      </div>
+      <div id="games-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Batch Switching Pagination Controls -->
+      <div id="games-pagination" class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 glass p-4 rounded-xl text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+          <span id="batch-indicator" class="font-medium text-slate-300">Batch 1 of 1 (0 games)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchPrevBatch()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all active:scale-95 flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Prev Batch</span>
+          </button>
+          <button onclick="switchNextBatch()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all active:scale-95 flex items-center gap-1.5 shadow-md shadow-indigo-600/30">
+            <span>🎲 Switch Games (Next)</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="games-empty" class="hidden py-16 glass rounded-2xl flex flex-col items-center justify-center text-slate-400 text-center p-6">
+        <i data-lucide="radar" class="w-12 h-12 text-slate-600 mb-3"></i>
+        <h3 class="text-base font-semibold text-slate-200">No matching games found in this view</h3>
+        <p class="text-sm text-slate-400 mt-1 max-w-md">Click "Run Scan Now" to fetch the latest Roblox charts or try switching to another view tab like Main Sniper.</p>
+        <button onclick="triggerScan()" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Scan Now</button>
+      </div>
+    </div>
+
+
+    <!-- Pipeline Leads Tab -->
+    <div id="tab-leads-view" class="hidden">
+      <div class="glass p-5 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-slate-200">Filter by Status:</span>
+            <select id="lead-filter-select" onchange="loadLeads()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="active" selected>Active Pipeline (Excludes Contacted)</option>
+              <option value="contacted">Contacted Only</option>
+              <option value="new">New</option>
+              <option value="replied">Replied</option>
+              <option value="interested">Interested</option>
+              <option value="deal">Closed Deal</option>
+              <option value="all">All Statuses (Everything)</option>
+              <option value="bad">Bad Pick</option>
+            </select>
+          </div>
+          <span id="pipeline-last-scan-badge" class="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span id="pipeline-last-scan-text">Last scan: Ready</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="triggerScan()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-md shadow-indigo-600/20">
+            <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+            <span>Scan & Add Games</span>
+          </button>
+          <button onclick="loadLeads()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-all">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Refresh Table</span>
+          </button>
+        </div>
+      </div>
+      <div id="leads-table-container" class="glass rounded-2xl overflow-hidden">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-5 py-4">Game</th>
+              <th class="px-4 py-4">Score</th>
+              <th class="px-4 py-4">Status</th>
+              <th class="px-5 py-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody" class="divide-y divide-slate-800/60">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- Closed Deals Tab -->
+    <div id="tab-deals-view" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+        <div class="glass p-5 rounded-2xl border-l-4 border-l-emerald-500">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Total Deal Volume</div>
+          <div id="deals-page-total" class="text-2xl font-black text-emerald-400 mt-1">$0.00</div>
+          <div id="deals-page-count" class="text-xs text-slate-500 mt-1">0 closed deals</div>
+        </div>
+        <div class="glass p-5 rounded-2xl border-l-4 border-l-indigo-500">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Total Commissions Earned</div>
+          <div id="deals-page-cuts" class="text-2xl font-black text-indigo-400 mt-1">$0.00</div>
+          <div class="text-xs text-slate-500 mt-1">Your cut logged</div>
+        </div>
+        <div class="glass p-5 rounded-2xl flex flex-col justify-center">
+          <button onclick="openDealModal()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Log New Closed Deal</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl overflow-hidden">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-5 py-4">ID</th>
+              <th class="px-5 py-4">Game</th>
+              <th class="px-5 py-4">Deal Amount</th>
+              <th class="px-5 py-4">Commission</th>
+              <th class="px-5 py-4">Closed By</th>
+              <th class="px-5 py-4">Date</th>
+              <th class="px-5 py-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="deals-tbody" class="divide-y divide-slate-800/60">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- AI Training & Memory Tab -->
+    <div id="tab-training-view" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+        <div class="glass p-5 rounded-2xl border-l-4 border-l-purple-500">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Total Learned Examples</div>
+          <div id="train-total" class="text-2xl font-black text-purple-400 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Feedback points in active memory</div>
+        </div>
+        <div class="glass p-5 rounded-2xl border-l-4 border-l-emerald-500">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Approved (Good Picks)</div>
+          <div id="train-good" class="text-2xl font-black text-emerald-400 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Concepts AI aims to find</div>
+        </div>
+        <div class="glass p-5 rounded-2xl border-l-4 border-l-red-500">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Manual Dismissals</div>
+          <div id="train-bad" class="text-2xl font-black text-red-400 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Dismissed from pipeline</div>
+        </div>
+      </div>
+
+      <!-- Training History Table -->
+      <div class="glass rounded-2xl overflow-hidden">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-5 py-4">Game</th>
+              <th class="px-4 py-4">Verdict</th>
+              <th class="px-5 py-4">Trained Reason / Lesson</th>
+              <th class="px-4 py-4">Stats</th>
+              <th class="px-4 py-4">Date</th>
+              <th class="px-5 py-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="training-tbody" class="divide-y divide-slate-800/60">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- Deal Closer AI & Psychology Workspace Tab -->
+    <div id="tab-closer-view" class="hidden space-y-6">
+      <div class="glass p-6 rounded-3xl border border-emerald-500/30 bg-emerald-950/10">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shadow-lg shadow-emerald-500/20">
+              <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <span>Negotiation Psychology & Deal Closer AI</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">M&A Copilot</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Paste what the developer said on Discord. The AI decodes their psychological triggers & hidden hesitation, then gives you the exact high-converting message to reply with!
+              </p>
+            </div>
+          </div>
+          <button onclick="copyStandalonePrompt()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition-colors border border-slate-700">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Prompt
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Game Name / Context (Optional)</label>
+            <input type="text" id="closer-game-input" placeholder="e.g. Barber Simulator, HitBlox..." class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Developer Username / Name (Optional)</label>
+            <input type="text" id="closer-dev-input" placeholder="e.g. Alex, chknholdings..." class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <!-- Quick Objection Presets -->
+        <div class="mb-3">
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">Quick Objection Presets (Click to insert):</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setCloserPreset('How much are you offering for my game?')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "How much are you offering?"
+            </button>
+            <button type="button" onclick="setCloserPreset('I don\'t want to sell, this game is my baby.')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "Not interested in selling / My baby"
+            </button>
+            <button type="button" onclick="setCloserPreset('Is this a scam? Looks fake / like a bot.')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "Is this a scam?"
+            </button>
+            <button type="button" onclick="setCloserPreset('I\'m too busy with school and work right now.')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "I'm too busy right now"
+            </button>
+            <button type="button" onclick="setCloserPreset('I already have an offer from another publisher.')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "I have another offer"
+            </button>
+            <button type="button" onclick="setCloserPreset('I just made this for fun, not really for money.')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1">
+              💬 "Just made it for fun / Solo dev"
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">What did the developer say? (Paste exact Discord DM):</label>
+          <textarea id="closer-msg-input" placeholder="e.g. 'idk man I spent 6 months on this game, I don\'t really want someone else taking it over'..." class="w-full h-24 p-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:border-emerald-500 resize-none font-mono"></textarea>
+        </div>
+
+        <button type="button" id="btn-run-closer" onclick="runStandaloneNegotiation()" class="mt-3 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-500/25">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Generate High-Converting Reply</span>
+        </button>
+
+        <!-- Result Box -->
+        <div id="closer-result-box" class="hidden mt-6 space-y-4 pt-5 border-t border-slate-800">
+          <div class="glass p-4 rounded-xl border border-amber-500/20 bg-amber-500/5">
+            <div class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5 mb-1">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              <span>Psychology Breakdown (Their Real Objection)</span>
+            </div>
+            <div id="closer-result-analysis" class="text-xs text-slate-200 leading-relaxed"></div>
+          </div>
+
+          <div class="glass p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/30">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                <span>Recommended Reply (Copy & Send This)</span>
+              </span>
+              <button type="button" onclick="copyCloserReply()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-md shadow-emerald-600/30">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Reply
+              </button>
+            </div>
+            <textarea id="closer-result-reply" readonly class="w-full h-32 p-3 bg-slate-900 border border-emerald-500/30 rounded-xl text-xs font-mono text-emerald-200 resize-none focus:outline-none"></textarea>
+          </div>
+
+          <div id="closer-alt-container" class="glass p-4 rounded-xl border border-slate-800 hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Alternative Angle</span>
+              <button type="button" onclick="copyCloserAlt()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Alt
+              </button>
+            </div>
+            <div id="closer-result-alt" class="text-xs text-slate-400 font-mono leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dedicated 100% Legal Roblox Discord Contact Finder Tab -->
+    <div id="tab-discord-finder-view" class="hidden space-y-6">
+      
+      <!-- Finder Search Card -->
+      <div class="glass p-6 rounded-3xl border border-indigo-500/30 bg-indigo-950/10">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 border border-indigo-400/30">
+              <i data-lucide="search" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <span>Roblox Discord & Owner Contact Finder</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">100% Legal &amp; TOS-Compliant</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Paste any Roblox Game Link, Place ID, Group URL, User Profile, or Username. Deep-scans descriptions, group shouts, key developer staff roles, and generates 1-click web locators to break through walls!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+          <div class="relative w-full">
+            <i data-lucide="crosshair" class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-400"></i>
+            <input id="finder-input" type="text" placeholder="Enter Roblox Game URL, Place ID, Group URL (e.g. Beyond Nen), User Profile, or Username..." 
+                   class="w-full pl-11 pr-4 py-3.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 transition-colors shadow-inner"
+                   onkeydown="if(event.key === 'Enter') executeDiscordFinder()">
+          </div>
+          <button id="finder-submit-btn" onclick="executeDiscordFinder()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="search" id="finder-btn-icon" class="w-4 h-4"></i>
+            <span id="finder-btn-text">Find Owner Discord</span>
+          </button>
+        </div>
+
+        <!-- Quick Demo Presets -->
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400 font-medium">Quick Test:</span>
+          <button type="button" onclick="setFinderPreset('https://www.roblox.com/groups/8407093/Beyond-Nen')" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+            Beyond Nen (Group &amp; Head Devs)
+          </button>
+          <button type="button" onclick="setFinderPreset('https://www.roblox.com/games/189707/Natural-Disaster-Survival')" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+            Natural Disaster Survival (Classic Game)
+          </button>
+          <button type="button" onclick="setFinderPreset('u:10292064735')" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+            SCROOMS (Studio Game)
+          </button>
+        </div>
+      </div>
+
+      <!-- Finder Loading Skeleton -->
+      <div id="finder-loader" class="hidden glass p-12 rounded-3xl text-center">
+        <div class="inline-block animate-spin text-indigo-400 mb-3"><i data-lucide="loader-2" class="w-8 h-8"></i></div>
+        <div class="text-sm font-semibold text-slate-200">Deep-Scanning Roblox Public Metadata...</div>
+        <div class="text-xs text-slate-400 mt-1">Analyzing description, group shouts, staff roles, and generating locators...</div>
+      </div>
+
+      <!-- Finder Results Container -->
+      <div id="finder-results" class="hidden space-y-6">
+        <!-- Rendered dynamically -->
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Deep Game Details Modal -->
+  <div id="game-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-3xl w-full max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-700 shadow-2xl p-6 sm:p-8 relative">
+      <button onclick="closeModal()" class="absolute right-6 top-6 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div id="modal-content">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Add Deal Modal -->
+  <div id="deal-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-3xl border border-slate-700 shadow-2xl p-6 sm:p-8 relative">
+      <button onclick="closeDealModal()" class="absolute right-6 top-6 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-xl font-bold text-white mb-5 flex items-center gap-2">
+        <i data-lucide="handshake" class="w-6 h-6 text-emerald-400"></i>
+        <span>Log Closed Deal</span>
+      </h3>
+      <form onsubmit="submitDeal(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Game Name or URL</label>
+          <input id="deal-game" required type="text" placeholder="e.g. Barber Simulator or URL" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Deal Amount ($)</label>
+          <input id="deal-amount" required type="number" step="any" placeholder="e.g. 25000" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Your Commission ($)</label>
+          <input id="deal-cut" type="number" step="any" placeholder="e.g. 2500 (optional)" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Notes (Buyer / Terms)</label>
+          <input id="deal-note" type="text" placeholder="e.g. Acquired by Misfits" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <button id="btn-submit-deal" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition-all shadow-lg shadow-emerald-500/25 mt-2 flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Save & Broadcast Deal</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Train AI Quick Modal -->
+  <div id="train-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-3xl border border-slate-700 shadow-2xl p-6 sm:p-8 relative">
+      <button onclick="closeTrainModal()" class="absolute right-6 top-6 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 id="train-modal-title" class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+        <i data-lucide="brain" class="w-6 h-6 text-purple-400"></i>
+        <span>Teach AI Scout</span>
+      </h3>
+      <p id="train-modal-subtitle" class="text-xs text-slate-400 mb-5">Select a quick reason or write why this pick is good/bad.</p>
+      
+      <div id="train-quick-pills" class="flex flex-wrap gap-2 mb-4">
+        <!-- Injected dynamically based on verdict -->
+      </div>
+
+      <div class="space-y-3">
+        <input id="train-reason-input" type="text" placeholder="Or type a custom reason..." class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-sm focus:outline-none focus:border-purple-500">
+        <button id="train-submit-btn" onclick="submitTrainFeedback()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition-all shadow-lg shadow-purple-500/25">
+          Train AI Model
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentTab = 'rare'; // 'rare', 'strong', 'small', 'main', 'fresh', 'rising', 'gems', 'leads', 'deals'
+    let autoRefreshTimer = null;
+
+    const VIEW_DESCRIPTIONS = {
+      rare: "💎 Rare Finds: ≥ 300 CCU, 100K–500,000 visits (sorted by efficiency).",
+      strong: "💪 Stronger Games: 600+ CCU, 100K–1M visits (sorted by CCU).",
+      small: "🌱 Target Range: 300–600 CCU, 100K–1M visits (sorted by efficiency).",
+      main: "🎯 Main Sniper: 300+ CCU, 100K–1M visits | Benchmarks: HR D1 > 15%, HR ARPDAU > 0.5.",
+      fresh: "🆕 Brand New: Created in the last 45 days with 300+ active CCU (100K–1M visits).",
+      rising: "📈 Rising Fast: CCU jumped +30% or more in the last 24h (300+ CCU, 100K–1M visits).",
+      gems: "🪙 Mid-Size Gems: 500K–999K visits with 300+ CCU.",
+    };
+
+    const VIEW_NAMES = {
+      rare: "Rare Finds",
+      strong: "Stronger Games",
+      small: "Small Games",
+      main: "Main Sniper",
+      fresh: "Brand New",
+      rising: "Rising Fast",
+      gems: "Mid-Size Gems"
+    };
+
+    let alertViews = ['rare'];
+    let alertTagUser = '1382710069459812432';
+
+    async function loadAlertSettings() {
+      try {
+        const res = await fetch('/api/alerts');
+        const data = await res.json();
+        alertViews = data.alert_views || ['rare'];
+        alertTagUser = data.tag_user || '1382710069459812432';
+        updateAnnounceUI();
+      } catch (err) {
+        console.error("Alert settings error", err);
+      }
+    }
+
+    function updateAnnounceUI() {
+      // 1. Update tab indicators
+      ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'gems'].forEach(v => {
+        const badge = document.getElementById('tab-alert-' + v);
+        if (badge) {
+          if (alertViews.includes(v)) {
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+      });
+
+      // 2. Update toggle button for active section
+      const btn = document.getElementById('announce-toggle-btn');
+      const text = document.getElementById('announce-toggle-text');
+      const icon = document.getElementById('announce-toggle-icon');
+      if (!btn || !text) return;
+
+      const isSniperView = ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'gems'].includes(currentTab);
+      if (!isSniperView) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+
+      const isEnabled = alertViews.includes(currentTab);
+      const vName = VIEW_NAMES[currentTab] || currentTab;
+
+      if (isEnabled) {
+        btn.className = "px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40";
+        text.innerText = `🔔 Auto-Tag Alerts: ${vName} (ON)`;
+        if (icon) icon.className = "w-3.5 h-3.5 text-emerald-400 animate-pulse";
+      } else {
+        btn.className = "px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border-slate-700";
+        text.innerText = `🔕 Auto-Tag Alerts: ${vName} (OFF)`;
+        if (icon) icon.className = "w-3.5 h-3.5 text-slate-400";
+      }
+    }
+
+    async function toggleCurrentSectionAlert() {
+      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'gems'].includes(currentTab)) return;
+      try {
+        const res = await fetch('/api/alerts/toggle', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ view: currentTab })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alertViews = data.alert_views || [];
+          updateAnnounceUI();
+          if (data.enabled) {
+            showToast(`🔔 Discord alerts ENABLED for ${data.label}! Bot will tag you when a new game arrives.`);
+          } else {
+            showToast(`🔕 Discord alerts DISABLED for ${data.label}.`);
+          }
+        }
+      } catch (err) {
+        showToast("Error updating alert settings");
+      }
+    }
+
+    async function announceCurrentSectionNow() {
+      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'gems'].includes(currentTab)) return;
+      try {
+        showToast(`📢 Broadcasting top game from ${VIEW_NAMES[currentTab] || currentTab} to Discord...`);
+        const res = await fetch('/api/announce', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ view: currentTab })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`📢 Announced "${data.game}" to Discord & tagged you in #scoute-snipe!`);
+        } else {
+          showToast(`⚠️ ${data.error || 'Failed to broadcast game'}`);
+        }
+      } catch (err) {
+        showToast("Broadcast request failed");
+      }
+    }
+
+    async function announceGameNow(uid) {
+      try {
+        showToast("📢 Broadcasting game to Discord & tagging you...");
+        const res = await fetch('/api/announce', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ uid: uid, view: currentTab })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`📢 Successfully announced "${data.game}" to Discord!`);
+        } else {
+          showToast(`⚠️ ${data.error || 'Could not announce game'}`);
+        }
+      } catch (err) {
+        showToast("Failed to announce game");
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2500);
+    }
+
+    function copyText(txt, label="Copied to clipboard!") {
+      navigator.clipboard.writeText(txt).then(() => showToast(label));
+    }
+
+    let prevLeadsCount = -1;
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        
+        document.getElementById('stat-pool').innerText = data.state.pool_size.toLocaleString();
+        document.getElementById('stat-leads').innerText = data.total_leads.toLocaleString();
+        document.getElementById('stat-deals').innerText = '$' + data.deals.total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        
+        document.getElementById('tab-lead-count').innerText = data.total_leads;
+        document.getElementById('tab-deal-count').innerText = data.deals.count;
+        if (data.training) document.getElementById('tab-training-count').innerText = data.training.total;
+
+        // Scanner indicator
+        const isScanning = data.state.scanning;
+        const ind = document.getElementById('scanner-indicator');
+        const btnText = document.getElementById('scan-btn-text');
+        const scanIcon = document.getElementById('scan-icon');
+
+        if (isScanning) {
+          ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span><span class="text-amber-400 font-semibold">Scanning Roblox...</span>';
+          if (btnText) btnText.innerText = "Scanning...";
+          if (scanIcon) scanIcon.classList.add('animate-spin');
+        } else {
+          ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Auto-Scanner Active</span>';
+          if (btnText) btnText.innerText = "Run Scanner";
+          if (scanIcon) scanIcon.classList.remove('animate-spin');
+        }
+
+        // Last scan result display
+        const lastAdded = data.state.last_added !== undefined ? data.state.last_added : 0;
+        const lastMsg = data.state.last_scan_msg || (lastAdded > 0 ? `${lastAdded} new games added` : '0 new games added');
+        const pBadgeText = document.getElementById('pipeline-last-scan-text');
+        if (pBadgeText) {
+          pBadgeText.innerText = `Last scan: ${lastMsg}`;
+        }
+
+        if (data.state.last_scan > 0) {
+          const ago = Math.round((Date.now()/1000 - data.state.last_scan) / 60);
+          const scanTimeStr = ago <= 0 ? 'Just scanned' : `Scanned ${ago}m ago`;
+          document.getElementById('last-scan-time').innerText = `${scanTimeStr} (${lastAdded} added)`;
+        }
+
+        // Auto-refresh pipeline table seamlessly if new leads were added!
+        if (prevLeadsCount !== -1 && data.total_leads !== prevLeadsCount) {
+          if (currentTab === 'leads') {
+            loadLeads(false);
+          }
+        }
+        prevLeadsCount = data.total_leads;
+      } catch (err) {
+        console.error("Status fetch error", err);
+      }
+    }
+
+    async function setView(viewKey) {
+      currentTab = viewKey;
+      currentPage = 1;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === viewKey) {
+          b.className = 'tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap bg-indigo-600 text-white font-semibold shadow-lg shadow-indigo-600/30';
+        } else {
+          b.className = 'tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-900';
+        }
+      });
+
+      document.getElementById('tab-games-view').classList.remove('hidden');
+      document.getElementById('tab-leads-view').classList.add('hidden');
+      document.getElementById('tab-deals-view').classList.add('hidden');
+      document.getElementById('tab-training-view').classList.add('hidden');
+      document.getElementById('tab-closer-view').classList.add('hidden');
+      document.getElementById('tab-discord-finder-view').classList.add('hidden');
+      document.getElementById('rule-banner').classList.remove('hidden');
+      document.getElementById('rule-description').innerHTML = VIEW_DESCRIPTIONS[viewKey] || '';
+      updateAnnounceUI();
+
+      await loadGames(viewKey);
+    }
+
+    function setTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === tabName) {
+          b.className = 'tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap bg-indigo-600 text-white font-semibold shadow-lg shadow-indigo-600/30';
+        } else {
+          b.className = 'tab-btn px-4 py-2.5 rounded-xl flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-900';
+        }
+      });
+
+      document.getElementById('rule-banner').classList.add('hidden');
+      document.getElementById('tab-games-view').classList.add('hidden');
+      document.getElementById('tab-leads-view').classList.add('hidden');
+      document.getElementById('tab-deals-view').classList.add('hidden');
+      document.getElementById('tab-training-view').classList.add('hidden');
+      document.getElementById('tab-closer-view').classList.add('hidden');
+      document.getElementById('tab-discord-finder-view').classList.add('hidden');
+
+      if (tabName === 'leads') {
+        document.getElementById('tab-leads-view').classList.remove('hidden');
+        loadLeads();
+      } else if (tabName === 'deals') {
+        document.getElementById('tab-deals-view').classList.remove('hidden');
+        loadDeals();
+      } else if (tabName === 'training') {
+        document.getElementById('tab-training-view').classList.remove('hidden');
+        loadTraining();
+      } else if (tabName === 'closer') {
+        document.getElementById('tab-closer-view').classList.remove('hidden');
+      } else if (tabName === 'discord-finder') {
+        document.getElementById('tab-discord-finder-view').classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function renderGamesGrid(games, viewKey) {
+      const loader = document.getElementById('games-loader');
+      const grid = document.getElementById('games-grid');
+      const empty = document.getElementById('games-empty');
+
+      loader.classList.add('hidden');
+      grid.innerHTML = '';
+      empty.classList.add('hidden');
+
+      if (!games || games.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      games.forEach((g) => {
+        const card = document.createElement('div');
+        card.id = 'game-card-' + g.id;
+        card.className = 'glass p-5 rounded-2xl card-hover flex flex-col justify-between border border-slate-800 transition-all duration-300';
+
+        const creatorType = g.creator.type === 'Group' ? 'Group' : 'User';
+        const creatorUrl = g.creator.type === 'Group' 
+          ? `https://www.roblox.com/communities/${g.creator.id}`
+          : `https://www.roblox.com/users/${g.creator.id}/profile`;
+
+        const effBadgeColor = g.efficiency >= 5.0 ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+          : (g.efficiency >= 1.0 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700');
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <a href="https://www.roblox.com/games/${g.placeId}" target="_blank" class="font-bold text-base text-slate-100 hover:text-indigo-400 transition-colors line-clamp-1">
+                  ${g.name}
+                </a>
+                <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">${creatorType}</span>
+                  <a href="${creatorUrl}" target="_blank" class="hover:underline hover:text-slate-300 truncate max-w-[150px]">
+                    ${g.creator.name || 'Unknown'}
+                  </a>
+                </div>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl border ${effBadgeColor}">
+                ${g.efficiency} eff
+              </span>
+            </div>
+
+            <!-- Stats Pill Grid -->
+            <div class="grid grid-cols-2 gap-2 mt-4 text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/80">
+                <div class="text-slate-400">Active CCU</div>
+                <div class="text-sm font-bold text-emerald-400 mt-0.5">${g.ccu.toLocaleString()}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/80">
+                <div class="text-slate-400">Total Visits</div>
+                <div class="text-sm font-bold text-slate-200 mt-0.5">${(g.visits / 1000000).toFixed(2)}M</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <button onclick="deepScoutGame(${g.id})" class="flex-1 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>Scout</span>
+            </button>
+            <button onclick="openDiscordFinder('u:${g.id}')" class="px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-violet-300 font-semibold text-xs flex items-center gap-1 transition-all" title="Find Owner Discord, Staff & Locators">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+              <span>Discord</span>
+            </button>
+            <button onclick="announceGameNow(${g.id})" class="p-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 transition-colors" title="Announce & Tag Me on Discord">
+              <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+            </button>
+            <div class="flex items-center gap-1">
+              <button onclick="openTrainModal(${g.id}, '${encodeURIComponent(g.name)}', 'good', ${g.ccu}, ${g.visits})" class="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 transition-colors" title="Teach AI: Good Pick">
+                <i data-lucide="thumbs-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="openTrainModal(${g.id}, '${encodeURIComponent(g.name)}', 'bad', ${g.ccu}, ${g.visits})" class="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors" title="Teach AI: Bad Pick (Removes Game)">
+                <i data-lucide="thumbs-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <select onchange="updateLeadStatus(${g.id}, this.value)" class="text-xs px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 focus:outline-none">
+              <option value="new" ${g.lead_status === 'new' || !g.lead_status ? 'selected' : ''}>New</option>
+              <option value="contacted" ${g.lead_status === 'contacted' ? 'selected' : ''}>Contacted</option>
+              <option value="replied" ${g.lead_status === 'replied' ? 'selected' : ''}>Replied</option>
+              <option value="interested" ${g.lead_status === 'interested' ? 'selected' : ''}>Interested</option>
+              <option value="deal" ${g.lead_status === 'deal' ? 'selected' : ''}>Deal</option>
+              <option value="bad" ${g.lead_status === 'bad' ? 'selected' : ''}>Bad</option>
+            </select>
+            <button onclick="dismissGameCard(${g.id}, this, event)" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 hover:text-white transition-all flex items-center justify-center font-bold text-xs" title="Remove / Dismiss from Pipeline">
+              <span class="text-sm font-black leading-none">✕</span>
+            </button>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    let currentPage = 1;
+    let totalPages = 1;
+    let autoRotateTimer = null;
+
+    function toggleShowContacted() {
+      if (currentTab !== 'leads' && currentTab !== 'deals' && currentTab !== 'training' && currentTab !== 'closer') {
+        loadGames(currentTab, 1);
+      }
+    }
+
+    async function loadGames(viewKey, page = null) {
+      if (page !== null) {
+        currentPage = page;
+      }
+      const loader = document.getElementById('games-loader');
+      const empty = document.getElementById('games-empty');
+      const batchInd = document.getElementById('batch-indicator');
+
+      // Only show loader spinner if grid is empty
+      if (!document.getElementById('games-grid')?.children.length) {
+        loader.classList.remove('hidden');
+      }
+      empty.classList.add('hidden');
+
+      const showContacted = document.getElementById('show-contacted-toggle')?.checked ? '1' : '0';
+
+      try {
+        const res = await fetch(`/api/games?view=${viewKey}&page=${currentPage}&page_size=24&show_contacted=${showContacted}`);
+        const data = await res.json();
+        currentPage = data.page || 1;
+        totalPages = data.total_pages || 1;
+
+        if (batchInd) {
+          batchInd.innerText = `Batch ${currentPage} of ${totalPages} (${data.total_qualifying || 0} qualifying games in this view)`;
+        }
+
+        renderGamesGrid(data.games || [], viewKey);
+      } catch (err) {
+        loader.classList.add('hidden');
+        console.error("Error loading games", err);
+      }
+    }
+
+    function switchNextBatch(showToastMsg = true) {
+      if (totalPages <= 1) {
+        if (showToastMsg) showToast("All available games in this view are already shown!");
+        return;
+      }
+      currentPage = (currentPage >= totalPages) ? 1 : currentPage + 1;
+      loadGames(currentTab, currentPage);
+      if (showToastMsg) {
+        showToast(`🎲 Switched to Batch ${currentPage} of ${totalPages}`);
+      }
+    }
+
+    function switchPrevBatch() {
+      if (totalPages <= 1) return;
+      currentPage = (currentPage <= 1) ? totalPages : currentPage - 1;
+      loadGames(currentTab, currentPage);
+      showToast(`🎲 Switched to Batch ${currentPage} of ${totalPages}`);
+    }
+
+    function toggleAutoRotate() {
+      const enabled = document.getElementById('auto-rotate-toggle')?.checked;
+      if (enabled) {
+        startAutoRotate();
+        showToast("🔄 Auto-Rotate enabled (switches every 12s)");
+      } else {
+        clearInterval(autoRotateTimer);
+        showToast("⏸️ Auto-Rotate paused");
+      }
+    }
+
+    function startAutoRotate() {
+      clearInterval(autoRotateTimer);
+      autoRotateTimer = setInterval(() => {
+        const isGameTab = currentTab !== 'leads' && currentTab !== 'deals' && currentTab !== 'training' && currentTab !== 'closer';
+        const enabled = document.getElementById('auto-rotate-toggle')?.checked;
+        if (isGameTab && enabled && totalPages > 1) {
+          switchNextBatch(false);
+        }
+      }, 12000);
+    }
+
+    async function refreshWithLearning(showToastMsg = true) {
+      const btn = document.getElementById('btn-refresh-learning');
+      const btnText = document.getElementById('refresh-learn-text');
+      const icon = document.getElementById('refresh-learn-icon');
+      const loader = document.getElementById('games-loader');
+      const batchInd = document.getElementById('batch-indicator');
+
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = '🧠 AI Re-Searching Pool...';
+      if (icon) icon.classList.add('animate-spin');
+      if (loader && currentTab !== 'leads' && currentTab !== 'deals' && currentTab !== 'training' && currentTab !== 'closer') {
+        loader.classList.remove('hidden');
+      }
+
+      const showContacted = document.getElementById('show-contacted-toggle')?.checked ? '1' : '0';
+
+      try {
+        const res = await fetch(`/api/refresh_learning?view=${currentTab}&page=${currentPage}&page_size=24&show_contacted=${showContacted}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          if (showToastMsg) {
+            showToast(`🧠 ${data.message}`);
+          }
+          currentPage = data.page || 1;
+          totalPages = data.total_pages || 1;
+          if (batchInd) {
+            batchInd.innerText = `Batch ${currentPage} of ${totalPages} (${data.total_qualifying || 0} qualifying games in this view)`;
+          }
+          if (currentTab !== 'leads' && currentTab !== 'deals' && currentTab !== 'training' && currentTab !== 'closer') {
+            renderGamesGrid(data.games || [], currentTab);
+          }
+          fetchStatus();
+        } else {
+          showToast(`⚠️ Error: ${data.error || 'Failed to refresh with learning'}`);
+        }
+      } catch (err) {
+        console.error("Refresh with learning error:", err);
+        showToast('⚠️ Network error while refreshing with learning');
+      } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = '🔄 Redo Search (AI Learning)';
+        if (icon) icon.classList.remove('animate-spin');
+        if (loader) loader.classList.add('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    async function deepScoutGame(uid) {
+      openModalLoading();
+      try {
+        const res = await fetch(`/api/analyze?uid=${uid}`);
+        const data = await res.json();
+        renderModal(data);
+      } catch (err) {
+        console.error("Scout error", err);
+        closeModal();
+      }
+    }
+
+    async function scoutUrl() {
+      const input = document.getElementById('input-scout');
+      const val = input.value.trim();
+      if (!val) return;
+
+      openModalLoading();
+      try {
+        const res = await fetch('/api/scout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: val })
+        });
+        const data = await res.json();
+        if (data.error) {
+          alert(data.error);
+          closeModal();
+          return;
+        }
+        renderModal(data);
+        fetchStatus();
+      } catch (err) {
+        console.error("Scout error", err);
+        closeModal();
+      }
+    }
+
+    function openModalLoading() {
+      const modal = document.getElementById('game-modal');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = `
+        <div class="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
+          <i data-lucide="loader-2" class="w-10 h-10 animate-spin text-indigo-500"></i>
+          <span class="text-base font-medium">Scouting Roblox game, checking AI and contacts...</span>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('game-modal').classList.add('hidden');
+    }
+
+    let currentPitchVariants = [];
+    let currentPitchIndex = 0;
+    let currentStatsVariants = [];
+    let currentStatsIndex = 0;
+
+    function updatePitchUI() {
+      const textarea = document.getElementById('pitch-textarea');
+      const badge = document.getElementById('pitch-variant-badge');
+      if (textarea && currentPitchVariants.length > 0) {
+        textarea.value = currentPitchVariants[currentPitchIndex] || '';
+      }
+      if (badge) {
+        badge.innerText = `Standard Outreach Script`;
+      }
+    }
+
+    function cyclePitchVariant() {
+      if (currentPitchVariants.length === 0) return;
+      currentPitchIndex = (currentPitchIndex + 1) % currentPitchVariants.length;
+      updatePitchUI();
+      showToast(`Switched to Anti-Ban Variation #${currentPitchIndex + 1}`);
+    }
+
+    function copyCurrentPitch() {
+      const text = currentPitchVariants[currentPitchIndex] || '';
+      copyText(text, `DM Variation #${currentPitchIndex + 1} copied!`);
+    }
+
+    function updateStatsUI() {
+      const textarea = document.getElementById('stats-textarea');
+      const badge = document.getElementById('stats-variant-badge');
+      if (textarea && currentStatsVariants.length > 0) {
+        textarea.value = currentStatsVariants[currentStatsIndex] || '';
+      }
+      if (badge && currentStatsVariants.length > 0) {
+        badge.innerText = `Variant #${currentStatsIndex + 1}/${currentStatsVariants.length}`;
+      }
+    }
+
+    function cycleStatsVariant() {
+      if (currentStatsVariants.length === 0) return;
+      currentStatsIndex = (currentStatsIndex + 1) % currentStatsVariants.length;
+      updateStatsUI();
+      showToast(`Stats request variant #${currentStatsIndex + 1}`);
+    }
+
+    function copyCurrentStats() {
+      const text = currentStatsVariants[currentStatsIndex] || '';
+      copyText(text, 'Stats request copied!');
+    }
+
+    // ---------------- Deal Closer & Psychology Copilot ----------------
+    function setModalNegotiationInput(text) {
+      const input = document.getElementById('modal-negotiation-input');
+      if (input) {
+        input.value = text;
+        input.focus();
+      }
+    }
+
+    async function runModalNegotiation(uid, encodedGame, encodedOwner) {
+      const input = document.getElementById('modal-negotiation-input');
+      const val = input.value.trim();
+      if (!val) {
+        showToast("Please enter what the developer said");
+        input.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-modal-negotiate');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Analyzing...</span>';
+      lucide.createIcons();
+
+      try {
+        const gameName = decodeURIComponent(encodedGame);
+        const devName = decodeURIComponent(encodedOwner);
+        const res = await fetch('/api/chat/reply', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            uid: uid,
+            game_name: gameName,
+            dev_name: devName,
+            dev_message: val
+          })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+
+        if (data.error) {
+          showToast(data.error);
+          return;
+        }
+
+        document.getElementById('modal-neg-analysis').innerText = data.analysis || 'Analysis complete.';
+        document.getElementById('modal-neg-reply').value = data.reply || '';
+        
+        if (data.alt_reply) {
+          document.getElementById('modal-neg-alt').innerText = data.alt_reply;
+          document.getElementById('modal-neg-alt-box').classList.remove('hidden');
+        } else {
+          document.getElementById('modal-neg-alt-box').classList.add('hidden');
+        }
+
+        document.getElementById('modal-negotiation-result').classList.remove('hidden');
+        showToast("AI generated psychology reply!");
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+        console.error("Negotiation error", err);
+        showToast("Error generating reply");
+      }
+    }
+
+    function copyModalNegotiationReply() {
+      const text = document.getElementById('modal-neg-reply').value;
+      copyText(text, "Closer reply copied to clipboard!");
+    }
+
+    function copyModalNegotiationAlt() {
+      const text = document.getElementById('modal-neg-alt').innerText;
+      copyText(text, "Alternative reply copied!");
+    }
+
+    function copyModalNegotiationPrompt(encodedGame, encodedOwner) {
+      const game = decodeURIComponent(encodedGame);
+      const owner = decodeURIComponent(encodedOwner);
+      const devMsg = (document.getElementById('modal-negotiation-input') ? document.getElementById('modal-negotiation-input').value : '') || '[What developer said]';
+      const prompt = `Game: ${game}\nDeveloper: ${owner}\nWhat dev said: "${devMsg}"\nGoal: Overcome true objection and persuade them to share Creator Dashboard stats (Benchmarks, Hourly Revenue, Retention) for an acquisition or LiveOps funding offer.`;
+      copyText(prompt, "Full negotiation context prompt copied!");
+    }
+
+    // Standalone Closer Tab
+    function setCloserPreset(text) {
+      const textarea = document.getElementById('closer-msg-input');
+      if (textarea) {
+        textarea.value = text;
+        textarea.focus();
+      }
+    }
+
+    async function runStandaloneNegotiation() {
+      const textarea = document.getElementById('closer-msg-input');
+      const val = textarea.value.trim();
+      if (!val) {
+        showToast("Please enter what the developer said");
+        textarea.focus();
+        return;
+      }
+
+      const gameName = document.getElementById('closer-game-input').value.trim() || 'your game';
+      const devName = document.getElementById('closer-dev-input').value.trim() || 'there';
+
+      const btn = document.getElementById('btn-run-closer');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Analyzing Sales Psychology...</span>';
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/chat/reply', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            game_name: gameName,
+            dev_name: devName,
+            dev_message: val
+          })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+
+        if (data.error) {
+          showToast(data.error);
+          return;
+        }
+
+        document.getElementById('closer-result-analysis').innerText = data.analysis || 'Analysis ready.';
+        document.getElementById('closer-result-reply').value = data.reply || '';
+
+        if (data.alt_reply) {
+          document.getElementById('closer-result-alt').innerText = data.alt_reply;
+          document.getElementById('closer-alt-container').classList.remove('hidden');
+        } else {
+          document.getElementById('closer-alt-container').classList.add('hidden');
+        }
+
+        document.getElementById('closer-result-box').classList.remove('hidden');
+        showToast("Winning reply generated!");
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+        console.error("Standalone closer error", err);
+        showToast("Error generating reply");
+      }
+    }
+
+    function copyCloserReply() {
+      const text = document.getElementById('closer-result-reply').value;
+      copyText(text, "Closer reply copied to clipboard!");
+    }
+
+    function copyCloserAlt() {
+      const text = document.getElementById('closer-result-alt').innerText;
+      copyText(text, "Alternative reply copied!");
+    }
+
+    function copyStandalonePrompt() {
+      const game = document.getElementById('closer-game-input').value.trim() || '[Game Name]';
+      const dev = document.getElementById('closer-dev-input').value.trim() || '[Developer]';
+      const devMsg = document.getElementById('closer-msg-input').value.trim() || '[Developer message]';
+      const prompt = `Game: ${game}\nDeveloper: ${dev}\nWhat developer said: "${devMsg}"\nObjective: Overcome hesitation and secure Creator Dashboard statistics for a competitive acquisition offer.`;
+      copyText(prompt, "Full Closer Prompt copied!");
+    }
+
+    function renderModal(data) {
+      currentPitchVariants = data.pitch_variants && data.pitch_variants.length > 0 ? data.pitch_variants : [data.pitch];
+      currentPitchIndex = 0;
+      currentStatsVariants = data.stats_variants && data.stats_variants.length > 0 ? data.stats_variants : [data.stats_script];
+      currentStatsIndex = 0;
+
+      const content = document.getElementById('modal-content');
+      const g = data.game;
+      const ev = data.ev;
+      const ai = data.ai || {};
+      const c = data.contacts || {};
+
+      const scoreColor = ev.score >= 65 ? 'text-emerald-400' : (ev.score >= 40 ? 'text-amber-400' : 'text-red-400');
+      const discordSourceBadge = c.discord_source 
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium ml-1">via ${c.discord_source}</span>`
+        : '';
+      const checkedDetails = (!c.discord || c.discord.length === 0) && (c.other_group_games_checked || c.other_user_games_checked)
+        ? `<div class="text-[11px] text-slate-500 mt-0.5">Checked ${c.other_group_games_checked || 0} other group games & ${c.other_user_games_checked || 0} developer personal games.</div>`
+        : '';
+      const discordLinks = c.discord && c.discord.length > 0 
+        ? c.discord.map(d => `<a href="${d}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-xs font-semibold hover:bg-indigo-600/30 truncate max-w-xs"><i data-lucide="message-square" class="w-3.5 h-3.5"></i> ${d}</a>`).join(' ') + discordSourceBadge
+        : `<div class="text-xs text-slate-500">No public Discord link on game, group games, or owner games. ${checkedDetails}Try <a href="https://dashboard.roscouts.com/" target="_blank" class="text-indigo-400 underline">RoScouts Dashboard</a></div>`;
+
+      const searchHints = c.search_hints && c.search_hints.length > 0
+        ? c.search_hints.map(h => `<code class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs font-mono select-all">${h}</code>`).join(' ')
+        : '<span class="text-xs text-slate-500">None</span>';
+
+      content.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-4">
+            ${data.icon ? `<img src="${data.icon}" class="w-16 h-16 rounded-2xl shadow-lg border border-slate-700">` : ''}
+            <div>
+              <div class="flex items-center gap-2">
+                <a href="https://www.roblox.com/games/${g.rootPlaceId}" target="_blank" class="text-2xl font-black text-white hover:text-indigo-400 transition-colors">
+                  ${g.name}
+                </a>
+              </div>
+              <div class="text-xs text-slate-400 mt-1 flex items-center gap-2">
+                <span>By <strong>${g.creator.name}</strong> (${g.creator.type})</span>
+                <span>•</span>
+                <span>Universe ID: ${data.uid}</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-3xl font-black ${scoreColor}">${ev.score}<span class="text-sm font-normal text-slate-500">/100</span></div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">RoScout Score</div>
+          </div>
+        </div>
+
+        <!-- Metric Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+          <div class="glass p-3 rounded-xl">
+            <div class="text-xs text-slate-400">CCU (Active)</div>
+            <div class="text-lg font-bold text-emerald-400 mt-0.5">${ev.ccu.toLocaleString()}</div>
+          </div>
+          <div class="glass p-3 rounded-xl">
+            <div class="text-xs text-slate-400">Total Visits</div>
+            <div class="text-lg font-bold text-slate-100 mt-0.5">${(ev.visits/1000000).toFixed(2)}M</div>
+          </div>
+          <div class="glass p-3 rounded-xl">
+            <div class="text-xs text-slate-400">CCU / 1M Visits</div>
+            <div class="text-lg font-bold text-indigo-400 mt-0.5">${Math.round(ev.ratio).toLocaleString()}</div>
+          </div>
+          <div class="glass p-3 rounded-xl">
+            <div class="text-xs text-slate-400">Gamepasses</div>
+            <div class="text-lg font-bold text-slate-100 mt-0.5">${ev.passes !== null ? ev.passes : '?'}</div>
+          </div>
+        </div>
+
+        <!-- AI Verdict & Reasons -->
+        <div class="glass p-4 rounded-xl mt-5 border-l-4 ${ev.decline ? 'border-l-red-500' : 'border-l-indigo-500'}">
+          <div class="flex items-center gap-2 font-bold text-sm ${ev.decline ? 'text-red-400' : 'text-indigo-400'}">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+            <span>${ev.decline ? 'DECLINE REASON' : 'AI SCOUT EVALUATION'}</span>
+          </div>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+            ${ev.decline ? ev.decline : (ai.reason || 'Strong golden ratio and active player retention detected.')}
+          </p>
+          ${ai.hook ? `<div class="mt-3 p-2.5 rounded-lg bg-indigo-500/10 text-xs text-indigo-300 border border-indigo-500/20"><strong>Custom Hook:</strong> "${ai.hook}"</div>` : ''}
+        </div>
+
+        <!-- Other Games by Creator in Modal -->
+        ${data.other_games && data.other_games.length > 0 ? `
+          <div class="glass p-4 rounded-xl mt-4 border border-indigo-500/20">
+            <div class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center justify-between gap-2 mb-2">
+              <span class="flex items-center gap-1.5"><i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-indigo-400"></i> Other Games Owned by Creator (${data.other_games.length})</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+              ${data.other_games.slice(0, 6).map(og => `
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <img src="${og.thumbnail || 'https://tr.rbxcdn.com/default-avatar/Png'}" class="w-8 h-8 rounded-lg bg-slate-800 object-cover shrink-0">
+                    <div class="truncate">
+                      <div class="text-xs font-bold text-slate-200 truncate">${og.name}</div>
+                      <div class="text-[10px] text-slate-400">👥 ${(og.ccu || 0).toLocaleString()} CCU · 👁️ ${((og.visits || 0)/1000000).toFixed(2)}M</div>
+                    </div>
+                  </div>
+                  <a href="${og.url}" target="_blank" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-indigo-400 font-semibold shrink-0">
+                    View
+                  </a>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Owner Contacts Box -->
+        <div class="glass p-4 rounded-xl mt-4 space-y-3">
+          <div class="font-bold text-sm text-slate-200 flex items-center gap-2">
+            <i data-lucide="contact" class="w-4 h-4 text-emerald-400"></i>
+            <span>Contact Information</span>
+          </div>
+          <div class="text-xs text-slate-300 space-y-2">
+            <div>Owner: <strong>${c.owner_name || g.creator.name}</strong> ${c.owner_profile ? `<a href="${c.owner_profile}" target="_blank" class="text-indigo-400 hover:underline ml-1">Roblox Profile</a>` : ''}</div>
+            ${c.group_url ? `<div>Group: <a href="${c.group_url}" target="_blank" class="text-indigo-400 hover:underline">${c.group_url}</a> (join & ask other devs)</div>` : ''}
+            <div class="flex flex-wrap items-center gap-2 pt-1">Discord: ${discordLinks}</div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">Search on Discord/X: ${searchHints}</div>
+          </div>
+        </div>
+
+        <!-- Outreach Script Box with Anti-Ban Variations -->
+        <div class="glass p-4 rounded-xl mt-4 border border-indigo-500/20">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs uppercase tracking-wider text-slate-300">1. Personalized Outreach Pitch</span>
+              <span id="pitch-variant-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
+                🛡️ Anti-Ban Variant #1/5
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="copyCurrentPitch()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-md shadow-indigo-600/30">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy DM Script
+              </button>
+            </div>
+          </div>
+          <textarea id="pitch-textarea" readonly class="w-full h-48 p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs font-mono text-slate-300 resize-none focus:outline-none"></textarea>
+          <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>Official RoScouts standard outreach DM script with partner portfolios.</span>
+          </div>
+        </div>
+
+        <!-- Interested Script Box with Variations -->
+        <div class="glass p-4 rounded-xl mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs uppercase tracking-wider text-slate-300">2. If They Are Interested (Stats Request)</span>
+              <span id="stats-variant-badge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-medium">Variant #1/3</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="cycleStatsVariant()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5 text-slate-400"></i> Next Variant
+              </button>
+              <button onclick="copyCurrentStats()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Stats Request
+              </button>
+            </div>
+          </div>
+          <textarea id="stats-textarea" readonly class="w-full h-28 p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs font-mono text-slate-300 resize-none focus:outline-none"></textarea>
+        </div>
+
+        <!-- Negotiation Copilot & Deal Closer AI -->
+        <div class="glass p-5 rounded-2xl mt-5 border border-emerald-500/30 bg-emerald-950/15">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h4 class="font-bold text-sm text-slate-100 flex items-center gap-1.5">
+                <i data-lucide="brain-circuit" class="w-4 h-4 text-emerald-400"></i>
+                <span>Deal Closer & Negotiation Psychology Copilot</span>
+              </h4>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">AI Closer</span>
+            </div>
+            <button type="button" onclick="copyModalNegotiationPrompt('${encodeURIComponent(g.name)}', '${encodeURIComponent(c.owner_name || g.creator.name || 'Developer')}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1 transition-colors border border-slate-700" title="Copy prompt context">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Prompt
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-400 mb-3">
+            Paste whatever the developer said on Discord. The AI breaks down their sales psychology & hidden objections, then writes the exact irresistible response so they agree to proceed!
+          </p>
+
+          <!-- Quick Objection Pills -->
+          <div class="flex flex-wrap gap-1.5 mb-3">
+            <button type="button" onclick="setModalNegotiationInput('How much are you offering for my game?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "How much are you offering?"
+            </button>
+            <button type="button" onclick="setModalNegotiationInput('I don\'t want to sell, this game is my baby')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "Not selling / My baby"
+            </button>
+            <button type="button" onclick="setModalNegotiationInput('Is this a scam? Looks fake / like a bot')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "Is this a scam?"
+            </button>
+            <button type="button" onclick="setModalNegotiationInput('I\'m too busy with school and work right now')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "Too busy right now"
+            </button>
+            <button type="button" onclick="setModalNegotiationInput('I already have an offer from another publisher')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "I have another offer"
+            </button>
+            <button type="button" onclick="setModalNegotiationInput('I just made this for fun, not really for money')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors">
+              💬 "Just for fun / Solo dev"
+            </button>
+          </div>
+
+          <!-- Input Field & Action -->
+          <div class="flex gap-2">
+            <input type="text" id="modal-negotiation-input" placeholder="Type or paste what the developer said..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
+            <button type="button" id="btn-modal-negotiate" onclick="runModalNegotiation(${data.uid}, '${encodeURIComponent(g.name)}', '${encodeURIComponent(c.owner_name || g.creator.name || 'Developer')}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/30 whitespace-nowrap">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Get Best Reply</span>
+            </button>
+          </div>
+
+          <!-- Negotiation Result Box -->
+          <div id="modal-negotiation-result" class="hidden mt-4 space-y-3 pt-3 border-t border-slate-800/80">
+            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1 mb-1">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Psychology & True Objection Analysis
+              </div>
+              <div id="modal-neg-analysis" class="text-xs text-slate-300"></div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                  <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Recommended Reply (Send This)
+                </span>
+                <button type="button" onclick="copyModalNegotiationReply()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1 transition-colors shadow-sm">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Reply
+                </button>
+              </div>
+              <textarea id="modal-neg-reply" readonly class="w-full h-28 p-2.5 bg-slate-900 border border-emerald-500/20 rounded-lg text-xs font-mono text-emerald-200 resize-none focus:outline-none"></textarea>
+            </div>
+
+            <div id="modal-neg-alt-box" class="p-3 rounded-xl bg-slate-900 border border-slate-800 hidden">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Alternative Angle</span>
+                <button type="button" onclick="copyModalNegotiationAlt()" class="px-2.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                </button>
+              </div>
+              <div id="modal-neg-alt" class="text-xs text-slate-400 font-mono"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions & Teach AI feedback -->
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+          <div class="flex items-center gap-2">
+            <button onclick="announceGameNow(${data.uid})" class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/30 flex items-center gap-1.5 transition-all">
+              <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>📢 Announce</span>
+            </button>
+            <button onclick="removeLeadFromPipeline(${data.uid}, null); closeModal();" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold hover:bg-rose-500/30 flex items-center gap-1.5 transition-all" title="Remove game from pipeline">
+              <span class="text-sm font-black leading-none">✕</span>
+              <span>Remove from Pipeline</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Teach AI:</span>
+            <button onclick="teachAI(${data.uid}, '${encodeURIComponent(g.name)}', 'good', ${ev.ccu}, ${ev.visits})" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-600/30">
+              👍 Good Pick
+            </button>
+            <button onclick="teachAIBadModal(${data.uid}, '${encodeURIComponent(g.name)}', ${ev.ccu}, ${ev.visits})" class="px-3 py-1.5 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 text-xs font-semibold hover:bg-red-600/30">
+              👎 Bad Pick
+            </button>
+          </div>
+        </div>
+      `;
+
+      updatePitchUI();
+      updateStatsUI();
+      lucide.createIcons();
+    }
+
+    async function updateLeadStatus(uid, status) {
+      try {
+        await fetch('/api/lead/status', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ uid: uid, status: status })
+        });
+        showToast(`Lead marked as ${status}`);
+        const shouldHide = (status === 'bad') || (status === 'contacted' && !document.getElementById('show-contacted-toggle')?.checked);
+        if (shouldHide) {
+          const card = document.getElementById('game-card-' + uid);
+          if (card) {
+            card.style.transition = 'all 0.3s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.85)';
+            setTimeout(() => card.remove(), 300);
+          }
+        }
+        fetchStatus();
+      } catch (err) {
+        console.error("Lead update error", err);
+      }
+    }
+
+    let trainData = { uid: null, name: '', verdict: 'bad', ccu: 0, visits: 0 };
+
+    const TRAIN_QUICK_PILLS = {
+      bad: [
+        "Clone / Copycat",
+        "Dead CCU/Visits Ratio",
+        "IP / Copyright / DMCA Risk",
+        "Low Quality / Cashgrab",
+        "No Gamepasses / No Monetization",
+        "Mount Game in Name",
+        "Spiked Once and Died"
+      ],
+      good: [
+        "Great Golden Ratio",
+        "High Retention & Active Community",
+        "Original / Unique Concept",
+        "Strong Monetization (passes/products)",
+        "Exploding New Growth",
+        "Steady Long-Term Playerbase"
+      ]
+    };
+
+    function openTrainModal(uid, encodedName, verdict, ccu, visits) {
+      const name = decodeURIComponent(encodedName);
+      trainData = { uid, name, verdict, ccu: ccu || 0, visits: visits || 0 };
+      
+      const title = document.getElementById('train-modal-title');
+      const subtitle = document.getElementById('train-modal-subtitle');
+      const pillsBox = document.getElementById('train-quick-pills');
+      const input = document.getElementById('train-reason-input');
+      const submitBtn = document.getElementById('train-submit-btn');
+
+      const isGood = verdict === 'good';
+      title.innerHTML = `<i data-lucide="${isGood ? 'thumbs-up' : 'thumbs-down'}" class="w-6 h-6 ${isGood ? 'text-emerald-400' : 'text-red-400'}"></i><span>Teach AI: ${isGood ? 'Good Pick' : 'Bad Pick'}</span>`;
+      subtitle.innerHTML = `Teaching AI why <strong class="text-white">${name}</strong> is a <span class="${isGood ? 'text-emerald-400' : 'text-red-400'} font-bold">${verdict.toUpperCase()}</span> pick.`;
+      
+      submitBtn.className = isGood 
+        ? "w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition-all shadow-lg shadow-emerald-500/25"
+        : "w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm transition-all shadow-lg shadow-red-500/25";
+      submitBtn.innerText = `Train AI to ${isGood ? 'Seek Similar Games' : 'Auto-Skip Similar Games'}`;
+
+      pillsBox.innerHTML = '';
+      const pills = TRAIN_QUICK_PILLS[verdict] || [];
+      pills.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium transition-all cursor-pointer';
+        btn.innerText = p;
+        btn.onclick = () => {
+          input.value = p;
+          submitTrainFeedback();
+        };
+        pillsBox.appendChild(btn);
+      });
+
+      input.value = '';
+      document.getElementById('train-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTrainModal() {
+      document.getElementById('train-modal').classList.add('hidden');
+    }
+
+    async function submitTrainFeedback() {
+      const input = document.getElementById('train-reason-input');
+      const reason = input.value.trim() || (trainData.verdict === 'good' ? 'Great ratio and retention' : 'Disapproved by scout');
+
+      try {
+        const res = await fetch('/api/teach', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            uid: trainData.uid,
+            name: trainData.name,
+            verdict: trainData.verdict,
+            reason: reason,
+            ccu: trainData.ccu,
+            visits: trainData.visits
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`🧠 AI Scout Trained! Feedback saved for ${trainData.name}`);
+          closeTrainModal();
+
+          if (trainData.verdict === 'bad') {
+            const card = document.getElementById('game-card-' + trainData.uid);
+            if (card) {
+              card.style.transition = 'all 0.3s ease';
+              card.style.opacity = '0';
+              card.style.transform = 'scale(0.85)';
+              setTimeout(() => card.remove(), 300);
+            }
+          }
+
+          fetchStatus();
+          if (currentTab === 'training') {
+            loadTraining();
+          } else if (currentTab !== 'leads' && currentTab !== 'deals' && currentTab !== 'closer') {
+            // Re-search to bring in fresh candidates matching AI learning
+            refreshWithLearning(false);
+          }
+        }
+      } catch (err) {
+        console.error("Train feedback error", err);
+      }
+    }
+
+    async function loadTraining() {
+      const tbody = document.getElementById('training-tbody');
+      tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">Loading AI training memory...</td></tr>';
+
+      try {
+        const res = await fetch('/api/training');
+        const data = await res.json();
+
+        document.getElementById('train-total').innerText = data.stats.total;
+        document.getElementById('train-good').innerText = data.stats.good;
+        document.getElementById('train-bad').innerText = data.stats.bad;
+        document.getElementById('tab-training-count').innerText = data.stats.total;
+
+        // Table
+        tbody.innerHTML = '';
+        if (!data.items || data.items.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">No training data yet. Click 👍 Good or 👎 Bad on any game to start teaching the AI!</td></tr>';
+          return;
+        }
+
+        data.items.forEach(it => {
+          const isGood = it.verdict === 'good';
+          const dateStr = new Date(it.ts * 1000).toLocaleDateString();
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-900/40 transition-colors';
+          tr.innerHTML = `
+            <td class="px-5 py-4 font-bold text-slate-200">${it.name}</td>
+            <td class="px-4 py-4">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${isGood ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}">
+                ${isGood ? '👍 GOOD' : '👎 BAD'}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-xs text-slate-300 font-medium">${it.reason}</td>
+            <td class="px-4 py-4 text-xs text-slate-400 font-mono">${it.ccu.toLocaleString()} CCU / ${(it.visits/1000000).toFixed(2)}M</td>
+            <td class="px-4 py-4 text-xs text-slate-500">${dateStr}</td>
+            <td class="px-5 py-4 text-right">
+              <button onclick="deleteTrainingFeedback(${it.id})" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors" title="Delete Memory">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        lucide.createIcons();
+      } catch (err) {
+        console.error("Load training error", err);
+      }
+    }
+
+    async function deleteTrainingFeedback(id) {
+      if (!confirm("Remove this feedback memory?")) return;
+      try {
+        await fetch('/api/training/delete', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ id })
+        });
+        showToast("Feedback removed from AI memory");
+        loadTraining();
+        fetchStatus();
+      } catch (err) {
+        console.error("Delete feedback error", err);
+      }
+    }
+
+    async function teachAI(uid, encodedName, verdict, ccu, visits) {
+      openTrainModal(uid, encodedName, verdict, ccu, visits);
+    }
+
+    function teachAIBadModal(uid, encodedName, ccu, visits) {
+      openTrainModal(uid, encodedName, 'bad', ccu, visits);
+    }
+
+    async function loadLeads(showLoading = true) {
+      const filterElem = document.getElementById('lead-filter-select');
+      const st = filterElem ? filterElem.value : 'active';
+      const tbody = document.getElementById('leads-tbody');
+      if (!tbody) return;
+      if (showLoading && (!tbody.children.length || tbody.innerText.includes('No leads'))) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">Loading pipeline leads...</td></tr>';
+      }
+
+      try {
+        const res = await fetch(`/api/leads?status=${st}`);
+        const data = await res.json();
+        tbody.innerHTML = '';
+
+        if (!data.leads || data.leads.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">No leads in pipeline yet. Click "Scan & Add Games" to find fresh opportunities!</td></tr>';
+          return;
+        }
+
+        data.leads.forEach(l => {
+          const tr = document.createElement('tr');
+          tr.id = `lead-row-${l.uid}`;
+          tr.className = 'hover:bg-slate-900/40 transition-colors';
+          tr.innerHTML = `
+            <td class="px-5 py-4 font-semibold text-slate-200">${l.name}</td>
+            <td class="px-4 py-4"><span class="px-2 py-0.5 rounded font-mono text-xs font-bold bg-slate-800 text-indigo-400">${l.score}</span></td>
+            <td class="px-4 py-4">
+              <select onchange="updateLeadStatus(${l.uid}, this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+                <option value="new" ${l.status === 'new' ? 'selected' : ''}>New</option>
+                <option value="contacted" ${l.status === 'contacted' ? 'selected' : ''}>Contacted</option>
+                <option value="replied" ${l.status === 'replied' ? 'selected' : ''}>Replied</option>
+                <option value="interested" ${l.status === 'interested' ? 'selected' : ''}>Interested</option>
+                <option value="deal" ${l.status === 'deal' ? 'selected' : ''}>Deal</option>
+                <option value="bad" ${l.status === 'bad' ? 'selected' : ''}>Bad</option>
+              </select>
+            </td>
+            <td class="px-5 py-4 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <button onclick="openDiscordFinder('u:${l.uid}')" class="px-2.5 py-1.5 rounded-lg bg-violet-600/20 text-violet-300 text-xs font-semibold hover:bg-violet-600/30 flex items-center gap-1" title="Find Owner Discord">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <span>Discord</span>
+                </button>
+                <button onclick="deepScoutGame(${l.uid})" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 text-xs font-semibold hover:bg-indigo-600/30">
+                  View & Scripts
+                </button>
+                <button onclick="removeLeadFromPipeline(${l.uid}, this, event)" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 hover:text-white font-bold text-xs transition-all flex items-center gap-1" title="Remove from Pipeline">
+                  <span class="text-sm font-black leading-none">✕</span>
+                  <span>Remove</span>
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+        lucide.createIcons();
+      } catch (err) {
+        console.error("Load leads error", err);
+      }
+    }
+
+    async function removeLeadFromPipeline(uid, btn, ev) {
+      if (ev) {
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
+      const row = btn ? btn.closest('tr') : document.getElementById(`lead-row-${uid}`);
+      if (row) {
+        row.style.transition = 'all 0.25s ease';
+        row.style.opacity = '0';
+        row.style.transform = 'translateX(25px)';
+        setTimeout(() => { if (row) row.remove(); }, 260);
+      }
+      try {
+        const res = await fetch('/api/leads/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: Number(uid) })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fetchStatus();
+          const tbody = document.getElementById('leads-tbody');
+          if (tbody && tbody.querySelectorAll('tr').length <= 1) {
+            tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">No leads in pipeline yet.</td></tr>';
+          }
+        } else {
+          console.error("Delete lead error:", data);
+          if (row) {
+            row.style.opacity = '1';
+            row.style.transform = 'none';
+          }
+          alert(data.error || "Could not remove lead");
+        }
+      } catch (err) {
+        console.error("Remove lead error", err);
+        if (row) {
+          row.style.opacity = '1';
+          row.style.transform = 'none';
+        }
+      }
+    }
+
+    async function dismissGameCard(uid, btn, ev) {
+      if (ev) {
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
+      const card = btn ? btn.closest('.glass') : null;
+      if (card) {
+        card.style.transition = 'all 0.25s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.95)';
+        setTimeout(() => { if (card) card.remove(); }, 260);
+      }
+      try {
+        const res = await fetch('/api/leads/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: Number(uid) })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fetchStatus();
+          showToast("Lead removed from pipeline!");
+        } else {
+          console.error("Dismiss card error:", data);
+          if (card) {
+            card.style.opacity = '1';
+            card.style.transform = 'none';
+          }
+          alert(data.error || "Could not remove game");
+        }
+      } catch (err) {
+        console.error("Dismiss card network error", err);
+        if (card) {
+          card.style.opacity = '1';
+          card.style.transform = 'none';
+        }
+      }
+    }
+
+    async function loadDeals() {
+      const tbody = document.getElementById('deals-tbody');
+      tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-8 text-center text-slate-500">Loading closed deals...</td></tr>';
+
+      try {
+        const res = await fetch('/api/deals');
+        const data = await res.json();
+        
+        document.getElementById('deals-page-total').innerText = '$' + data.total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        document.getElementById('deals-page-cuts').innerText = '$' + data.commissions.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        document.getElementById('deals-page-count').innerText = `${data.count} deals recorded`;
+
+        tbody.innerHTML = '';
+        if (!data.deals || data.deals.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-8 text-center text-slate-500">No closed deals logged yet. Click "Log New Closed Deal" above.</td></tr>';
+          return;
+        }
+
+        data.deals.forEach(d => {
+          const dateStr = new Date(d.ts * 1000).toLocaleDateString();
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-900/40 transition-colors';
+          tr.innerHTML = `
+            <td class="px-5 py-4 font-mono text-xs text-slate-500">#${d.id}</td>
+            <td class="px-5 py-4 font-bold text-slate-200">${d.game}</td>
+            <td class="px-5 py-4 font-bold text-emerald-400">$${d.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            <td class="px-5 py-4 font-bold text-indigo-400">${d.my_cut > 0 ? '$' + d.my_cut.toLocaleString(undefined, {minimumFractionDigits: 2}) : '-'}</td>
+            <td class="px-5 py-4 text-xs text-slate-400">${d.user}</td>
+            <td class="px-5 py-4 text-xs text-slate-400">${dateStr}</td>
+            <td class="px-5 py-4 text-right">
+              <button onclick="deleteDeal(${d.id})" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        lucide.createIcons();
+      } catch (err) {
+        console.error("Load deals error", err);
+      }
+    }
+
+    function openDealModal() {
+      document.getElementById('deal-modal').classList.remove('hidden');
+    }
+
+    function closeDealModal() {
+      document.getElementById('deal-modal').classList.add('hidden');
+    }
+
+    async function submitDeal(e) {
+      if (e) e.preventDefault();
+      const gameInput = document.getElementById('deal-game');
+      const amountInput = document.getElementById('deal-amount');
+      const cutInput = document.getElementById('deal-cut');
+      const noteInput = document.getElementById('deal-note');
+      const submitBtn = document.getElementById('btn-submit-deal') || document.querySelector('#deal-modal button[type="submit"]');
+
+      const game = gameInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+      const my_cut = parseFloat(cutInput.value || 0);
+      const note = noteInput.value.trim();
+
+      if (!game) {
+        showToast("Please enter a game name or link");
+        gameInput.focus();
+        return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+        showToast("Please enter a valid deal amount ($)");
+        amountInput.focus();
+        return;
+      }
+
+      const origHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Saving & Broadcasting...</span>';
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/deals/add', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ game, amount, my_cut, note })
+        });
+        const data = await res.json();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
+        if (window.lucide) lucide.createIcons();
+
+        if (data.ok) {
+          showToast(`🤝 Deal closed for ${data.game || game}: $${amount.toLocaleString()}!`);
+          gameInput.value = '';
+          amountInput.value = '';
+          cutInput.value = '';
+          noteInput.value = '';
+          closeDealModal();
+          fetchStatus();
+          if (currentTab === 'deals') {
+            loadDeals();
+          }
+        } else {
+          alert(data.error || "Could not save deal. Please check input.");
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
+        if (window.lucide) lucide.createIcons();
+        console.error("Deal submit error", err);
+        alert("Network error saving deal: " + err.message);
+      }
+    }
+
+    async function deleteDeal(id) {
+      if (!confirm(`Delete deal #${id}?`)) return;
+      try {
+        await fetch('/api/deals/delete', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ id })
+        });
+        showToast("Deal deleted");
+        loadDeals();
+        fetchStatus();
+      } catch (err) {
+        console.error("Delete deal error", err);
+      }
+    }
+
+    async function triggerScan() {
+      const btn = document.getElementById('btn-scan');
+      const btnText = document.getElementById('scan-btn-text');
+      const scanIcon = document.getElementById('scan-icon');
+      const origText = btnText ? btnText.innerText : "Run Scanner";
+      if (btnText) btnText.innerText = "Scanning...";
+      if (scanIcon) scanIcon.classList.add('animate-spin');
+      if (btn) btn.disabled = true;
+
+      showToast("🔍 Scanning Roblox charts & creators for new games...");
+      try {
+        const res = await fetch('/api/scan', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.status === 'already_running') {
+          showToast("⚠️ Scan is already in progress, please wait...");
+        } else {
+          const added = data.added !== undefined ? data.added : 0;
+          const total = data.total_leads || 0;
+          const msg = data.message || `Scan finished: ${added} new games added to pipeline! (${total} total)`;
+          showToast(msg);
+          
+          // Instantly refresh pipeline table, game cards, and stats!
+          await Promise.all([
+            loadLeads(),
+            fetchGames(),
+            fetchStatus()
+          ]);
+        }
+      } catch (err) {
+        console.error("Scan error", err);
+        showToast("❌ Scan error. Check server logs.");
+      } finally {
+        if (btnText) btnText.innerText = origText;
+        if (scanIcon) scanIcon.classList.remove('animate-spin');
+        if (btn) btn.disabled = false;
+        fetchStatus();
+      }
+    }
+
+    function toggleAutoRefresh() {
+      const enabled = document.getElementById('auto-refresh-toggle').checked;
+      if (enabled) {
+        startAutoRefresh();
+      } else {
+        clearInterval(autoRefreshTimer);
+      }
+    }
+
+    function startAutoRefresh() {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = setInterval(() => {
+        fetchStatus();
+        if (currentTab === 'leads') {
+          loadLeads(false);
+        } else if (currentTab !== 'deals' && currentTab !== 'closer' && currentTab !== 'training') {
+          loadGames(currentTab);
+        }
+      }, 10000);
+    }
+
+    // ----------------------------------------------------
+    // Roblox Discord & Owner Contact Finder Client
+    // ----------------------------------------------------
+    function openDiscordFinder(query) {
+      setTab('discord-finder');
+      const input = document.getElementById('finder-input');
+      if (input) {
+        input.value = query;
+      }
+      executeDiscordFinder();
+    }
+
+    function setFinderPreset(query) {
+      const input = document.getElementById('finder-input');
+      if (input) {
+        input.value = query;
+        executeDiscordFinder();
+      }
+    }
+
+    async function executeDiscordFinder() {
+      const input = document.getElementById('finder-input');
+      const query = input ? input.value.trim() : '';
+      if (!query) {
+        showToast('Please enter a Roblox game, group, or user to search.');
+        return;
+      }
+
+      const loader = document.getElementById('finder-loader');
+      const results = document.getElementById('finder-results');
+      const btnText = document.getElementById('finder-btn-text');
+      const btnIcon = document.getElementById('finder-btn-icon');
+
+      loader.classList.remove('hidden');
+      results.classList.add('hidden');
+      if (btnText) btnText.textContent = 'Searching...';
+      if (btnIcon) btnIcon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch('/api/find_discord', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        loader.classList.add('hidden');
+        results.classList.remove('hidden');
+        renderDiscordFinderResults(data);
+      } catch (err) {
+        console.error('Finder error:', err);
+        loader.classList.add('hidden');
+        showToast('Failed to find contacts: ' + err.message);
+      } finally {
+        if (btnText) btnText.textContent = 'Find Owner Discord';
+        if (btnIcon) btnIcon.classList.remove('animate-spin');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function renderDiscordFinderResults(data) {
+      const container = document.getElementById('finder-results');
+      if (!data || data.target_type === 'unknown') {
+        container.innerHTML = `
+          <div class="glass p-8 rounded-3xl text-center border border-red-500/30 bg-red-950/10">
+            <div class="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="alert-circle" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-base font-bold text-white mb-1">Could Not Resolve Target</h4>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">
+              Roblox did not return an active game, group, or user for "${data?.query || ''}". Please check the URL, Place ID, or username and try again.
+            </p>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const hasDiscord = (data.discord_links && data.discord_links.length > 0) || (data.discord_tags && data.discord_tags.length > 0);
+      const isGame = data.target_type === 'game';
+      const isGroup = data.target_type === 'group';
+      const isUser = data.target_type === 'user';
+
+      const thumb = data.thumbnail || 'https://tr.rbxcdn.com/default-avatar/Png';
+      const targetTypeBadge = isGame ? '🎮 Game' : (isGroup ? '🏢 Group' : '👤 User');
+      const ownerName = data.owner?.username || data.name || 'Developer';
+      const ownerProfile = data.owner?.profile || `https://www.roblox.com/users/${data.owner?.id || ''}/profile`;
+
+      let statsHtml = '';
+      if (isGame && data.game) {
+        statsHtml = `
+          <div class="flex items-center gap-2 text-xs mt-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/20">
+              CCU: ${(data.game.ccu || 0).toLocaleString()}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold border border-slate-700">
+              Visits: ${((data.game.visits || 0) / 1000000).toFixed(2)}M
+            </span>
+          </div>
+        `;
+      } else if (data.group) {
+        statsHtml = `
+          <div class="flex items-center gap-2 text-xs mt-2">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-bold border border-indigo-500/20">
+              Members: ${(data.group.member_count || 0).toLocaleString()}
+            </span>
+            ${data.group.shout ? `
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] truncate max-w-sm">
+                📢 Shout: ${data.group.shout}
+              </span>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Direct Contacts Card
+      let contactsCardHtml = '';
+      if (hasDiscord) {
+        let linksList = (data.discord_links || []).map(l => `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-emerald-500/30">
+            <div class="flex items-center gap-2">
+              <i data-lucide="disc" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+              <span class="font-mono text-xs text-emerald-300 font-bold break-all">${l}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="${l}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Join Server
+              </a>
+              <button onclick="copyFinderText('${l}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Link
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        let tagsList = (data.discord_tags || []).map(t => `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-indigo-500/30">
+            <div class="flex items-center gap-2">
+              <i data-lucide="tag" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+              <span class="font-mono text-xs text-indigo-300 font-bold">${t}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">Discord Handle / Tag</span>
+            </div>
+            <button onclick="copyFinderText('${t}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Handle
+            </button>
+          </div>
+        `).join('');
+
+        contactsCardHtml = `
+          <div class="glass p-5 rounded-2xl border border-emerald-500/40 bg-emerald-950/10">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-white">Direct Discord Contacts Detected</h4>
+                <p class="text-xs text-slate-400">Extracted from public game description, shout, or developer bio.</p>
+              </div>
+            </div>
+            <div class="space-y-2 mt-3">
+              ${linksList}
+              ${tagsList}
+            </div>
+          </div>
+        `;
+      } else {
+        contactsCardHtml = `
+          <div class="glass p-5 rounded-2xl border border-amber-500/30 bg-amber-950/10">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
+                <i data-lucide="info" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-white">No Plaintext Discord in Public Description</h4>
+                <p class="text-xs text-slate-400">Roblox developers often hide raw links to prevent filter moderation. Use the 1-Click Locators below to find their server!</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 1-Click Locators
+      const loc = data.locators || {};
+      let locatorsHtml = `
+        <div class="glass p-5 rounded-2xl border border-indigo-500/30">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-white">1-Click Legal Search Locators (The Wall Breaker)</h4>
+                <p class="text-xs text-slate-400">Click to instantly discover their indexed Discord community or developer portfolio:</p>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3">
+            ${loc.devforum_profile ? `
+              <a href="${loc.devforum_profile}" target="_blank" class="p-3 rounded-xl bg-indigo-950/40 hover:bg-indigo-900/60 border border-indigo-500/40 hover:border-indigo-400 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">💼</span>
+                  <div>
+                    <div class="text-xs font-bold text-indigo-200 group-hover:text-white">DevForum Direct Profile</div>
+                    <div class="text-[11px] text-indigo-300/80">Message developer directly</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-indigo-400 group-hover:text-white"></i>
+              </a>
+            ` : ''}
+            ${loc.disboard ? `
+              <a href="${loc.disboard}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🎯</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Disboard Directory</div>
+                    <div class="text-[11px] text-slate-400">Search 500k+ Discord servers</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.disboard_owner ? `
+              <a href="${loc.disboard_owner}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">👤</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Disboard Creator Servers</div>
+                    <div class="text-[11px] text-slate-400">Search servers by owner name</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.google_discord ? `
+              <a href="${loc.google_discord}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🔎</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Google site:discord.gg</div>
+                    <div class="text-[11px] text-slate-400">Indexed game Discord invites</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.google_owner_discord ? `
+              <a href="${loc.google_owner_discord}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🔍</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Owner Discord Search</div>
+                    <div class="text-[11px] text-slate-400">Find owner Discord drops</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.devforum ? `
+              <a href="${loc.devforum}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">💼</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">DevForum Portfolios</div>
+                    <div class="text-[11px] text-slate-400">Creator hiring & contact posts</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.rolimons_owner ? `
+              <a href="${loc.rolimons_owner}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">📊</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Rolimon's Player Profile</div>
+                    <div class="text-[11px] text-slate-400">Linked Discord tag & socials</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.x_search ? `
+              <a href="${loc.x_search}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🐦</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">X (Twitter) Live Search</div>
+                    <div class="text-[11px] text-slate-400">Tweets mentioning Discord/DC</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.topgg ? `
+              <a href="${loc.topgg}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🏆</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Top.gg Servers</div>
+                    <div class="text-[11px] text-slate-400">Listed Discord communities</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.roblox_group ? `
+              <a href="${loc.roblox_group}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">👥</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Roblox Group Page</div>
+                    <div class="text-[11px] text-slate-400">Check community wall & shouts</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+            ${loc.roblox_owner ? `
+              <a href="${loc.roblox_owner}" target="_blank" class="p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-all group">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">✉️</span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-200 group-hover:text-indigo-400">Roblox Direct Profile</div>
+                    <div class="text-[11px] text-slate-400">Send direct message on Roblox</div>
+                  </div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400"></i>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      // Other Games Owned by Creator
+      let otherGamesHtml = '';
+      if (data.other_games && data.other_games.length > 0) {
+        let gameCards = data.other_games.map(og => `
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 flex flex-col justify-between transition-all group shadow-sm">
+            <div>
+              <div class="flex items-start gap-3 mb-2.5">
+                <img src="${og.thumbnail || 'https://tr.rbxcdn.com/default-avatar/Png'}" class="w-12 h-12 rounded-xl bg-slate-800 object-cover shrink-0 border border-slate-700">
+                <div class="flex-1 min-w-0">
+                  <h5 class="text-xs font-bold text-white group-hover:text-indigo-400 truncate" title="${og.name}">
+                    ${og.name}
+                  </h5>
+                  <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/20">
+                      👥 ${(og.ccu || 0).toLocaleString()} CCU
+                    </span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold border border-slate-700">
+                      👁️ ${((og.visits || 0) / 1000000).toFixed(2)}M
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-slate-500 mt-1 truncate">
+                    ${og.source || 'Creator Game'}
+                  </div>
+                </div>
+              </div>
+              ${og.discord && og.discord.length ? `
+                <div class="mb-2 p-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-[10px] text-emerald-300 flex items-center justify-between">
+                  <span class="truncate">🔗 ${og.discord[0]}</span>
+                  <button onclick="copyFinderText('${og.discord[0]}')" class="text-emerald-400 hover:text-emerald-300 shrink-0 ml-1">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-800/80 mt-1">
+              <a href="${og.url}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold text-center flex items-center justify-center gap-1 transition-colors">
+                <i data-lucide="play" class="w-3 h-3 text-indigo-400"></i> View Game
+              </a>
+              <button onclick="deepScoutGame(${og.id})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 transition-colors" title="Deep scout game & revenue potential">
+                <i data-lucide="zap" class="w-3 h-3"></i> Scout
+              </button>
+              <button onclick="searchPreset('${og.id}')" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/40 text-slate-300 text-[11px] font-semibold flex items-center gap-1 transition-colors" title="Find contacts for this specific game">
+                <i data-lucide="search" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        otherGamesHtml = `
+          <div class="glass p-5 rounded-2xl border border-indigo-500/30">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+                  <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Other Games Owned by Creator (${data.other_games.length} Discovered)</h4>
+                  <p class="text-xs text-slate-400">Cross-discovered across their personal profile and owned studio groups:</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mt-3">
+              ${gameCards}
+            </div>
+          </div>
+        `;
+      }
+
+      // Developer Staff
+      let staffHtml = '';
+      if (data.key_devs && data.key_devs.length > 0) {
+        let devCards = data.key_devs.map(d => `
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-start gap-3">
+            <img src="${d.avatar || 'https://tr.rbxcdn.com/default-avatar/Png'}" class="w-10 h-10 rounded-xl bg-slate-800 object-cover shrink-0 border border-slate-700">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <a href="${d.profile}" target="_blank" class="font-bold text-xs text-slate-100 hover:text-indigo-400 truncate">
+                  ${d.username}
+                </a>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold truncate shrink-0">
+                  ${d.role}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-400 line-clamp-2 mt-1">
+                ${d.bio || 'No public bio text'}
+              </div>
+              <div class="mt-2 flex items-center gap-2">
+                <a href="${d.profile}" target="_blank" class="text-[11px] text-indigo-400 hover:underline flex items-center gap-1">
+                  <i data-lucide="user" class="w-3 h-3"></i> Profile
+                </a>
+                ${d.discord && d.discord.length ? `
+                  <button onclick="copyFinderText('${d.discord[0]}')" class="text-[11px] text-emerald-400 hover:underline flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3"></i> Copy DC
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        staffHtml = `
+          <div class="glass p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-8 h-8 rounded-xl bg-violet-500/20 text-violet-400 flex items-center justify-center border border-violet-500/30">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-white">Identified Group Developers & Scripters (${data.key_devs.length})</h4>
+                <p class="text-xs text-slate-400">Extracted from public Roblox group roles. Reach out to them if the owner account is inactive!</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+              ${devCards}
+            </div>
+          </div>
+        `;
+      }
+
+      // Search Hints
+      let hintsHtml = '';
+      if (data.search_hints && data.search_hints.length > 0) {
+        let pills = data.search_hints.map(h => `
+          <button onclick="copyFinderText('${h}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 text-xs font-mono flex items-center gap-1 transition-colors" title="Click to copy handle">
+            <span>${h}</span>
+            <i data-lucide="copy" class="w-3 h-3 text-slate-500"></i>
+          </button>
+        `).join('');
+        hintsHtml = `
+          <div class="glass p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-slate-400">
+              <i data-lucide="search" class="w-4 h-4 text-indigo-400"></i>
+              <span class="font-semibold text-slate-300">Discord Search Handles:</span>
+              <span>Search these usernames directly in Discord DM search:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${pills}
+            </div>
+          </div>
+        `;
+      }
+
+      // Pitch Scripts
+      let scriptsHtml = '';
+      if (data.scripts && data.scripts.length > 0) {
+        let scriptItems = data.scripts.map((s) => `
+          <div class="glass p-4 rounded-2xl border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">
+                  Angle #${s.variant}: ${s.name}
+                </span>
+                <button onclick="copyFinderText(this.dataset.text)" data-text="${encodeURIComponent(s.text)}" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Script
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 mb-2">${s.desc}</p>
+              <pre class="bg-slate-950/80 p-3 rounded-xl text-[11px] text-slate-200 font-mono whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto border border-slate-900">${s.text}</pre>
+            </div>
+          </div>
+        `).join('');
+
+        scriptsHtml = `
+          <div class="glass p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Tailored Outreach DM Scripts (Anti-Spam Variations)</h4>
+                  <p class="text-xs text-slate-400">All 7 partner studio portfolios included · Zero lies · Ready to paste in Discord DM:</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+              ${scriptItems}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <!-- Target Overview Header -->
+        <div class="glass p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img src="${thumb}" class="w-16 h-16 rounded-2xl bg-slate-800 object-cover border border-slate-700 shadow-md">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-xl font-bold text-white">${data.name}</h3>
+                <span class="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  ${targetTypeBadge}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-400 mt-1">
+                <span>Owner:</span>
+                <a href="${ownerProfile}" target="_blank" class="text-indigo-400 font-bold hover:underline">
+                  ${ownerName}
+                </a>
+                ${data.group ? `
+                  <span>•</span>
+                  <span>Group:</span>
+                  <a href="${data.group.url}" target="_blank" class="text-slate-300 hover:underline">
+                    ${data.group.name}
+                  </a>
+                ` : ''}
+              </div>
+              ${statsHtml}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 w-full md:w-auto">
+            ${data.url ? `
+              <a href="${data.url}" target="_blank" class="w-full md:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors border border-slate-700">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Open Roblox Page</span>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+
+        ${contactsCardHtml}
+        ${otherGamesHtml}
+        ${locatorsHtml}
+        ${staffHtml}
+        ${hintsHtml}
+        ${scriptsHtml}
+      `;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyFinderText(text) {
+      const decoded = decodeURIComponent(text);
+      navigator.clipboard.writeText(decoded).then(() => {
+        showToast("📋 Copied to clipboard!");
+      });
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadAlertSettings();
+      setView('rare');
+      fetchStatus();
+      startAutoRefresh();
+    });
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,8 @@
+.env
+.venv/
+scout.db
+__pycache__/
+graphify-out/
+*.log
+
+

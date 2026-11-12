@@ -1,0 +1,184 @@
+"""Shared brain used by both the Discord bot and the website."""
+import asyncio
+import time
+from typing import Any
+
+import ai
+import db
+import scripts
+import sniper
+from roblox_api import Roblox
+from scoring import evaluate
+
+rbx = Roblox()
+_cache: dict[int, tuple[float, dict]] = {}   # uid -> (ts, analysis)
+CACHE_TTL = 1800
+state = {
+    "last_scan": 0,
+    "scanning": False,
+    "last_found": [],
+    "last_added": 0,
+    "last_scan_msg": "No scans run yet",
+    "pool_size": 0,
+    "error": "",
+    "games_analyzed": 0,
+}
+
+
+async def analyze(uid: int, game: dict | None = None, deep=True, force=False) -> dict[str, Any] | None:
+    hit = _cache.get(uid)
+    if hit and not force and time.time() - hit[0] < CACHE_TTL:
+        return hit[1]
+    if game is None:
+        g = await rbx.games([uid])
+        if not g:
+            return hit[1] if hit else None   # Roblox hiccup -> serve stale if available
+        game = g[0]
+    
+    # Snapshot CCU/visits
+    db.snapshot(uid, game.get("playing") or 0, game.get("visits") or 0)
+    
+    # Run gamepasses and votes lookup concurrently
+    if deep:
+        passes_res, votes_res = await asyncio.gather(
+            rbx.gamepasses(uid),
+            rbx.votes([uid]),
+            return_exceptions=True
+        )
+        passes = passes_res if isinstance(passes_res, list) else []
+        votes = votes_res.get(uid) if isinstance(votes_res, dict) else None
+    else:
+        passes = None
+        votes = None
+
+    ev = evaluate(game, passes, votes)
+    
+    review = None
+    contacts = None
+    other_games = []
+    if deep and not ev["decline"]:
+        creator = game.get("creator") or {}
+        c_type = creator.get("type")
+        c_id = creator.get("id")
+        owner_name = creator.get("name", "")
+        # Run AI review, contact discovery, and other games discovery concurrently for maximum speed!
+        review_res, contacts_res, other_res = await asyncio.gather(
+            ai.review(game, ev, passes),
+            rbx.find_contacts(game),
+            rbx.creator_other_games(
+                target_universe_id=uid,
+                user_id=c_id if c_type == "User" else None,
+                group_id=c_id if c_type == "Group" else None,
+                owner_name=owner_name
+            ),
+            return_exceptions=True
+        )
+        review = review_res if isinstance(review_res, dict) else None
+        contacts = contacts_res if isinstance(contacts_res, dict) else None
+        other_games = other_res if isinstance(other_res, list) else []
+
+        if review and (review.get("ip_risk") or review.get("clone_risk")):
+            ev["decline"] = f"AI: {review.get('reason')}"
+            ev["score"] = 0
+            
+    r = {"game": game, "ev": ev, "ai": review, "contacts": contacts, "passes": passes, "other_games": other_games}
+    _cache[uid] = (time.time(), r)
+    return r
+
+
+def dm_text(r: Any, variant: int | None = None) -> str:
+    """Always safe generator for the personalized outreach script."""
+    if not r or not isinstance(r, dict):
+        return scripts.opener("[User]", "[Game Name]", variant=variant)
+    c = r.get("contacts") or {}
+    hook = (r.get("ai") or {}).get("hook") if isinstance(r.get("ai"), dict) else None
+    game = r.get("game") or {}
+    creator = game.get("creator") or {}
+    owner = c.get("owner_name") or creator.get("name") or "[User]"
+    game_name = game.get("name") or "[Game Name]"
+    return scripts.opener(owner, game_name, hook, variant=variant)
+
+
+def dm_variants(r: Any) -> list[str]:
+    """Generates 5 distinct anti-spam pitch variations."""
+    if not r or not isinstance(r, dict):
+        return scripts.all_openers("[User]", "[Game Name]")
+    c = r.get("contacts") or {}
+    hook = (r.get("ai") or {}).get("hook") if isinstance(r.get("ai"), dict) else None
+    game = r.get("game") or {}
+    creator = game.get("creator") or {}
+    owner = c.get("owner_name") or creator.get("name") or "[User]"
+    game_name = game.get("name") or "[Game Name]"
+    return scripts.all_openers(owner, game_name, hook)
+
+
+async def run_scan(limit=8, only_new=True):
+    if state["scanning"]:
+        return []
+    state["scanning"] = True
+    state["error"] = ""
+    try:
+        games = await sniper.pool(rbx, max_age=60)
+        state["pool_size"] = len(games)
+        pre, used = [], set()
+        for v in sniper.PRIORITY:
+            for g, e, gr in sniper.apply(v, games):
+                if g["id"] in used:
+                    continue
+                if db.is_dismissed(g["id"]):
+                    continue
+                used.add(g["id"])
+                pre.append((v, g))
+
+        # Identify fresh candidates that are not yet in pipeline leads
+        fresh_pre = [(v, g) for v, g in pre if not db.get_lead(g["id"])]
+
+        # If fresh candidates run low, actively crawl fresh charts and emerging searches
+        attempts = 0
+        while len(fresh_pre) < limit and attempts < 2:
+            attempts += 1
+            games = await sniper.refresh_pool(rbx, force=True)
+            state["pool_size"] = len(games)
+            for v in sniper.PRIORITY:
+                for g, e, gr in sniper.apply(v, games):
+                    if g["id"] in used:
+                        continue
+                    if db.is_dismissed(g["id"]):
+                        continue
+                    used.add(g["id"])
+                    pre.append((v, g))
+            fresh_pre = [(v, g) for v, g in pre if not db.get_lead(g["id"])]
+
+        # Prioritize un-added candidates FIRST so every scan actively adds new games to pipeline!
+        candidates = fresh_pre + [(v, g) for v, g in pre if db.get_lead(g["id"])]
+        if only_new:
+            candidates = fresh_pre
+
+        out = []
+        new_leads_added = 0
+        for v, g in candidates:
+            is_new = not db.get_lead(g["id"])
+            # Fast candidate screening: deep=False skips heavy contacts/gamepasses/AI HTTP bursts
+            r = await analyze(g["id"], g, deep=False)
+            if r and not r["ev"]["decline"]:
+                r["view"] = sniper.VIEWS[v][0]
+                r["view_key"] = v
+                db.upsert_lead(g["id"], g["name"], r["ev"]["score"])
+                if is_new:
+                    new_leads_added += 1
+                out.append(r)
+            if len(out) >= limit:
+                break
+            
+        state["last_found"] = [r["game"]["id"] for r in out]
+        state["last_added"] = new_leads_added
+        state["last_scan_msg"] = f"{new_leads_added} new games added to pipeline" if new_leads_added > 0 else "0 new games added (all matching games already in pipeline)"
+        state["games_analyzed"] = len(used)
+        return out
+    except Exception as e:
+        state["error"] = str(e)
+        print("Scout run_scan error:", e)
+        return []
+    finally:
+        state["scanning"] = False
+        state["last_scan"] = int(time.time())
