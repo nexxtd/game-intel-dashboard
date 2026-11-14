@@ -5,19 +5,79 @@ from datetime import datetime, timezone
 import config
 import db
 
-# key: (label, min_ccu, max_ccu, max_visits, min_eff, sort_key, extra_filter)
-# Target: 300+ CCU, 100K-1M Visits
-VIEWS = {
-    "rare":   ("💎 Rare finds (High CCU / Visits)", 300, None, 500_000, 2.0, "eff", None),
-    "strong": ("💪 Stronger games (600+ CCU)",      600, None, 999_999, 0.5, "ccu", None),
-    "small":  ("🌱 Target range (300-600 CCU)",     300, 599,  999_999, 0.0, "eff", None),
-    "main":   ("🎯 Main sniper (300+ CCU)",          300, None, 999_999, 0.0, "eff", None),
-    # --- extra views (strictly 100K-1M visits and 300+ CCU) ---
-    "fresh":  ("🆕 Brand new (<45 days)",           300, None, 999_999, 0.0, "eff", "fresh"),
-    "rising": ("📈 Rising fast (+30% CCU / 24h)",   300, None, 999_999, 0.0, "growth", "rising"),
-    "gems":   ("🪙 Mid-size gems (500K–999K visits)", 300, None, 999_999, 0.0, "ccu", "mid"),
+# ---------------- Scan views (editable on the Settings page) ----------------
+# Efficiency = CCU per 1,000 total visits (stickiness: session length x return rate).
+# "recommended" values come from the research notes in RESEARCH_NOTES below.
+VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "max_age", "min_growth", "sort")
+RECOMMENDED_VIEWS = {
+    "main":   {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "max_age": None, "min_growth": None, "sort": "eff"},
+    "small":  {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "eff"},
+    "strong": {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "ccu"},
+    "rising": {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "max_age": None, "min_growth": 0.30, "sort": "growth"},
+    "fresh":  {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "max_age": 45,   "min_growth": None, "sort": "eff"},
+    "rare":   {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "max_age": None, "min_growth": None, "sort": "eff"},
+    "gems":   {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "max_age": None, "min_growth": None, "sort": "ccu"},
 }
-PRIORITY = ["rare", "rising", "strong", "fresh", "small", "gems", "main"]
+RESEARCH_NOTES = {
+    "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
+    "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
+    "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
+    "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
+    "fresh": "Under 45 days old. Young games naturally have high efficiency, so 0.5 keeps it loose.",
+    "rare": "Unusually sticky games: 2+ CCU per 1K visits (the guide's 'GOOD new' example is 3.2).",
+    "gems": "Bigger games that are still healthy. Only useful if Maximum total visits in Settings allows it.",
+}
+_saved_views = db.get_setting("views_json")
+try:
+    import json as _json
+    VIEW_RULES = {k: {**RECOMMENDED_VIEWS[k], **_json.loads(_saved_views).get(k, {})} for k in RECOMMENDED_VIEWS} if _saved_views         else {k: dict(v) for k, v in RECOMMENDED_VIEWS.items()}
+except Exception:
+    VIEW_RULES = {k: dict(v) for k, v in RECOMMENDED_VIEWS.items()}
+
+
+def _as_tuple(r):
+    # Old tuple shape kept for the Discord bot and older callers: (label, min_ccu, max_ccu, max_visits, min_eff, sort, extra)
+    return (r["label"], r["min_ccu"] or 0, r["max_ccu"], r["max_visits"], r["min_eff"] or 0.0, r["sort"], None)
+
+
+VIEWS = {k: _as_tuple(r) for k, r in VIEW_RULES.items()}
+
+
+def _num(v, typ):
+    if v in (None, "", "null"):
+        return None
+    return typ(v)
+
+
+def save_views(new: dict) -> dict:
+    """Validate and store edited views, then lower the global CCU floor if a view needs it."""
+    import json as _json
+    for k, r in new.items():
+        if k not in VIEW_RULES:
+            continue
+        cur = VIEW_RULES[k]
+        cur["label"] = str(r.get("label") or cur["label"])[:60]
+        for f, typ in (("min_ccu", int), ("max_ccu", int), ("min_visits", int), ("max_visits", int),
+                       ("min_eff", float), ("max_age", int), ("min_growth", float)):
+            if f in r:
+                cur[f] = _num(r[f], typ)
+        if r.get("sort") in ("eff", "ccu", "growth", "visits"):
+            cur["sort"] = r["sort"]
+        VIEWS[k] = _as_tuple(cur)
+    db.set_setting("views_json", _json.dumps(VIEW_RULES))
+    floor = min((r["min_ccu"] or 0) for r in VIEW_RULES.values())
+    if floor < config.MIN_CCU:
+        db.save_user_setting("MIN_CCU", max(1, floor))
+    return VIEW_RULES
+
+
+def reset_views() -> dict:
+    VIEW_RULES.clear()
+    VIEW_RULES.update({k: dict(v) for k, v in RECOMMENDED_VIEWS.items()})
+    return save_views({})
+
+
+PRIORITY = ["rare", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
 
 def blocked(g, rejected_set=None):
     if isinstance(g, dict):
@@ -26,7 +86,7 @@ def blocked(g, rejected_set=None):
         uid = g.get("id")
         v = g.get("visits") or 0
         ccu = g.get("playing") or 0
-        if v >= 1_000_000 or v < getattr(config, "MIN_VISITS", 100_000):
+        if v > config.MAX_VISITS or v < getattr(config, "MIN_VISITS", 100_000):
             return True
         if ccu < getattr(config, "MIN_CCU", 300):
             return True
@@ -38,10 +98,12 @@ def blocked(g, rejected_set=None):
     if is_blk:
         return True
     if uid:
+        if db.is_dismissed(uid):
+            return True
         if rejected_set is not None:
             if uid in rejected_set:
                 return True
-        elif db.is_game_rejected(uid) or db.is_dismissed(uid):
+        elif db.is_game_rejected(uid):
             return True
     return False
 
@@ -66,13 +128,30 @@ _cache = {
     "refreshing": False
 }
 
-# Pre-catalog universe IDs already known to have >=1M visits so we never query them again
+# Pre-catalog universe IDs already known to exceed MAX_VISITS (monotonically growing)
 try:
-    _known_big_ids = {r[0] for r in db.DB.execute("SELECT DISTINCT universe_id FROM snapshots WHERE visits >= 1000000").fetchall()}
+    _known_big_ids = {r[0] for r in db.DB.execute("SELECT DISTINCT universe_id FROM snapshots WHERE visits > ?", (config.MAX_VISITS,)).fetchall()}
 except Exception:
     _known_big_ids = set()
 
-_evaluated_uids: set[int] = set(_known_big_ids)
+EVALUATED_TTL_S = 4 * 3600
+_evaluated_ts: dict[int, float] = {}
+
+
+def _mark_evaluated(uids, now: float | None = None):
+    ts = now if now is not None else time.time()
+    for uid in uids:
+        if uid:
+            _evaluated_ts[int(uid)] = ts
+
+
+def _is_skip_uid(uid: int, now: float | None = None) -> bool:
+    if not uid or uid in _known_big_ids or db.is_dismissed(uid):
+        return True
+    ts = _evaluated_ts.get(uid)
+    if ts is None:
+        return False
+    return ((now if now is not None else time.time()) - ts) < EVALUATED_TTL_S
 
 
 def efficiency(g):
@@ -101,6 +180,7 @@ async def refresh_pool(rbx, force=False):
         return _cache["games"]
     _cache["refreshing"] = True
     try:
+        now = time.time()
         # Step 1: Fast discover from charts + omni search + previously seen active games
         chart_ids_task = rbx.discover(force=force)
         seen_ids = db.seen_ids(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, days=7, limit=1000)
@@ -110,28 +190,33 @@ async def refresh_pool(rbx, force=False):
         if not all_ids:
             return _cache["games"]
 
-        # Filter out any games already evaluated or known to exceed 1M visits
-        fresh_chart = [uid for uid in chart_ids if uid not in _evaluated_uids and not db.is_dismissed(uid)]
-        fresh_seen = [uid for uid in seen_ids if uid not in _evaluated_uids and not db.is_dismissed(uid)]
+        # Skip games evaluated within last 4h, dismissed, or permanently over MAX_VISITS
+        fresh_chart = [uid for uid in chart_ids if not _is_skip_uid(uid, now)]
+        fresh_seen = [uid for uid in seen_ids if not _is_skip_uid(uid, now)]
 
-        # If fresh candidates run low in current chart, force a fresh discovery with rotating queries
-        if len(fresh_chart) < 40:
+        # If fresh candidates run low in current sweep, force a fresh rotating discovery batch
+        if len(fresh_chart) < 50:
             chart_ids = await rbx.discover(force=True)
-            fresh_chart = [uid for uid in chart_ids if uid not in _evaluated_uids and not db.is_dismissed(uid)]
+            fresh_chart = [uid for uid in chart_ids if not _is_skip_uid(uid, now)]
 
-        fetch_list = list(dict.fromkeys(fresh_chart + fresh_seen))[:150]
+        fetch_list = list(dict.fromkeys(fresh_chart + fresh_seen))[:250]
         if not fetch_list:
-            fetch_list = [uid for uid in seen_ids if uid not in _evaluated_uids][:100]
+            # Recycle oldest seen candidates after 4h TTL
+            stale_seen = sorted((uid for uid in seen_ids if uid not in _known_big_ids and not db.is_dismissed(uid)),
+                                key=lambda u: _evaluated_ts.get(u, 0.0))
+            fetch_list = stale_seen[:120]
 
         if not fetch_list:
             return _cache["games"]
 
-        # Mark these IDs as evaluated so future iterations advance to next candidate games
-        _evaluated_uids.update(fetch_list)
+        _mark_evaluated(fetch_list, now)
 
         games = await rbx.games(fetch_list)
         if games:
-            _evaluated_uids.update(g["id"] for g in games)
+            _mark_evaluated([g["id"] for g in games if g.get("id")], now)
+            for g in games:
+                if (g.get("visits") or 0) > config.MAX_VISITS and g.get("id"):
+                    _known_big_ids.add(g["id"])
 
         # Step 2: Concurrently crawl top creator other games (crawl up to 3 promising creators)
         sem = asyncio.Semaphore(1)
@@ -158,19 +243,21 @@ async def refresh_pool(rbx, force=False):
             for r in crawled_results:
                 if isinstance(r, list):
                     for nid in r:
-                        if nid not in _evaluated_uids and not db.is_dismissed(nid):
+                        if not _is_skip_uid(nid, now):
                             new_ids.add(nid)
 
             if new_ids:
                 extra_fetch = list(new_ids)[:50]
-                _evaluated_uids.update(extra_fetch)
+                _mark_evaluated(extra_fetch, now)
                 extra_games = await rbx.games(extra_fetch)
                 games.extend(extra_games)
                 if extra_games:
-                    _evaluated_uids.update(eg["id"] for eg in extra_games)
+                    _mark_evaluated([eg["id"] for eg in extra_games if eg.get("id")], now)
 
-        # Record snapshots for ALL fetched games so big games (>=1M visits) are permanently cataloged
+        # Record snapshots & preserve metadata for ALL fetched games cleanly
         now_ts = int(time.time())
+        if games:
+            db.save_games_meta(games)
         all_snaps = [(g["id"], now_ts, g.get("playing") or 0, g.get("visits") or 0) for g in games if g.get("id")]
         db.batch_snapshot(all_snaps)
 
@@ -180,6 +267,12 @@ async def refresh_pool(rbx, force=False):
         # 3. Any games previously marked as Bad Pick by human scout
         rejected_set = db.all_rejected_uids()
         clean_games = [g for g in games if not blocked(g, rejected_set=rejected_set)]
+        # Young games below the lead floor go to the watchlist so they're tracked until they break out
+        try:
+            import watch
+            watch.consider(games)
+        except Exception as e:
+            print("watch consider error:", e)
 
         # Merge with existing cache to continuously accumulate discovery pool
         existing_map = {g["id"]: g for g in (_cache.get("games") or [])}
@@ -230,44 +323,58 @@ async def pool(rbx, max_age=300):
     return await refresh_pool(rbx)
 
 
-def apply(view, games):
-    _, mn, mx, maxv, mine, key, extra = VIEWS[view]
+def apply(view, games, sort: str | None = None):
+    r = VIEW_RULES[view]
+    mn, mx = r["min_ccu"] or 0, r["max_ccu"]
+    minv, maxv = r["min_visits"], r["max_visits"]
+    mine, max_age, min_gr = r["min_eff"] or 0.0, r["max_age"], r["min_growth"]
+    key = sort if sort in ("eff", "ccu", "growth", "visits", "visits_asc") else r["sort"]
     rejected_set = db.all_rejected_uids()
-    pos_keywords = set(db.learned_positive_keywords())
+    try:
+        import picker
+        picker.ensure_trained()
+    except Exception:
+        picker = None
+
     out = []
     for g in games:
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v > config.MAX_VISITS or ccu < mn or (mx and ccu > mx) or v > maxv or blocked(g, rejected_set=rejected_set):
+        if v > config.MAX_VISITS or ccu < mn or (mx and ccu > mx) or (maxv and v > maxv) or (minv and v < minv):
             continue
-        if extra == "mid" and (v < 500_000 or v > config.MAX_VISITS):
+        if blocked(g, rejected_set=rejected_set):
             continue
-        if extra == "fresh" and age_days(g) > 45:
+        if max_age and age_days(g) > max_age:
             continue
-        gr = growth(g) if extra == "rising" or key == "growth" else 0
-        if extra == "rising" and gr < 0.30:
+        gr = growth(g) if (min_gr is not None or key == "growth") else 0
+        if min_gr is not None and gr < min_gr:
             continue
         e = efficiency(g)
         if e < mine:
             continue
-        
-        # Calculate AI Learning bonus for games matching approved winner traits
-        name_low = (g.get("name") or "").lower()
-        bonus = sum(1 for k in pos_keywords if k in name_low and len(k) >= 5) * 0.25
+        # Rank boost from trained ML picker instead of noisy keyword substrings
+        bonus = 0.0
+        if picker is not None:
+            try:
+                ai_sc = picker.score(g).get("ai_score", 50)
+                bonus = ((ai_sc - 50) / 50.0) * 1.5
+            except Exception:
+                pass
         out.append((g, e, gr, bonus))
 
-    # Sort with learning bonus factored in
     if key == "eff":
         sk = lambda x: -(x[1] + x[3])
     elif key == "ccu":
-        sk = lambda x: -(x[0].get("playing") or 0)
+        sk = lambda x: (-(x[0].get("playing") or 0), -(x[1] + x[3]))
     elif key == "growth":
-        sk = lambda x: -x[2]
+        sk = lambda x: (-x[2], -(x[0].get("playing") or 0))
+    elif key == "visits":
+        sk = lambda x: (-(x[0].get("visits") or 0), -(x[0].get("playing") or 0))
+    elif key == "visits_asc":
+        sk = lambda x: ((x[0].get("visits") or 0), -(x[0].get("playing") or 0))
     else:
         sk = lambda x: -x[1]
-
     out.sort(key=sk)
-    # Return (g, e, gr) tuples for backward compatibility
     return [(item[0], item[1], item[2]) for item in out]
 
 

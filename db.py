@@ -5,6 +5,8 @@ import json
 import os
 import shutil
 
+import config
+
 DB_PATH = "scout.db"
 if os.environ.get("VERCEL"):
     tmp_db = "/tmp/scout.db"
@@ -30,9 +32,21 @@ CREATE TABLE IF NOT EXISTS seen(universe_id INTEGER PRIMARY KEY, last_ccu INTEGE
 CREATE TABLE IF NOT EXISTS crawled(creator_id INTEGER PRIMARY KEY, ts INTEGER);
 CREATE TABLE IF NOT EXISTS games_cache(universe_id INTEGER PRIMARY KEY, data_json TEXT, ccu INTEGER, visits INTEGER, updated_ts INTEGER);
 CREATE INDEX IF NOT EXISTS games_cache_ccu ON games_cache(ccu);
+CREATE TABLE IF NOT EXISTS games_meta(universe_id INTEGER PRIMARY KEY, data_json TEXT, votes_json TEXT, updated_ts INTEGER);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS dismissed(universe_id INTEGER PRIMARY KEY, ts INTEGER);
 """)
+
+# Preserve existing cached games into games_meta once on startup if archive is empty
+try:
+    if DB.execute("SELECT COUNT(*) FROM games_meta").fetchone()[0] == 0:
+        DB.execute(
+            "INSERT OR IGNORE INTO games_meta(universe_id, data_json, votes_json, updated_ts) "
+            "SELECT universe_id, data_json, NULL, updated_ts FROM games_cache WHERE data_json IS NOT NULL"
+        )
+        DB.commit()
+except Exception:
+    pass
 
 # Auto-seed if running on fresh deployment (e.g. Vercel)
 try:
@@ -61,6 +75,92 @@ def get_game_cache(uid: int):
     return None
 
 
+def get_game_meta(uid: int):
+    """Return preserved full game metadata (survives games_cache purges)."""
+    row = DB.execute("SELECT data_json FROM games_meta WHERE universe_id=?", (uid,)).fetchone()
+    if row and row[0]:
+        try:
+            return json.loads(row[0])
+        except Exception:
+            pass
+    return get_game_cache(uid)
+
+
+def save_games_meta(games: list[dict]):
+    now = int(time.time())
+    rows = [(g["id"], json.dumps(g), now) for g in games if g and g.get("id")]
+    if rows:
+        DB.executemany(
+            "INSERT INTO games_meta(universe_id, data_json, votes_json, updated_ts) VALUES(?,?,NULL,?) "
+            "ON CONFLICT(universe_id) DO UPDATE SET data_json=excluded.data_json, updated_ts=excluded.updated_ts",
+            rows,
+        )
+        DB.commit()
+
+
+def save_votes_meta(votes_map: dict[int, dict]):
+    if not votes_map:
+        return
+    now = int(time.time())
+    rows = [(int(uid), json.dumps(v), now) for uid, v in votes_map.items() if uid and isinstance(v, dict)]
+    if rows:
+        DB.executemany(
+            "INSERT INTO games_meta(universe_id, data_json, votes_json, updated_ts) VALUES(?,NULL,?,?) "
+            "ON CONFLICT(universe_id) DO UPDATE SET votes_json=excluded.votes_json, updated_ts=excluded.updated_ts",
+            rows,
+        )
+        DB.commit()
+
+
+def get_votes_meta(uid: int) -> dict | None:
+    row = DB.execute("SELECT votes_json FROM games_meta WHERE universe_id=?", (uid,)).fetchone()
+    if row and row[0]:
+        try:
+            return json.loads(row[0])
+        except Exception:
+            return None
+    return None
+
+
+def get_all_votes_meta() -> dict[int, dict]:
+    out = {}
+    for uid, vj in DB.execute("SELECT universe_id, votes_json FROM games_meta WHERE votes_json IS NOT NULL"):
+        try:
+            out[uid] = json.loads(vj)
+        except Exception:
+            pass
+    return out
+
+
+def get_all_games_meta() -> dict[int, dict]:
+    out = {}
+    for uid, dj in DB.execute("SELECT universe_id, data_json FROM games_meta WHERE data_json IS NOT NULL"):
+        try:
+            out[uid] = json.loads(dj)
+        except Exception:
+            pass
+    return out
+
+
+def _archive_meta_for(uids):
+    """Preserve metadata from games_cache into games_meta before cache deletion."""
+    clean = [int(u) for u in uids if u]
+    if not clean:
+        return
+    now = int(time.time())
+    for i in range(0, len(clean), 400):
+        chunk = clean[i:i + 400]
+        ph = ",".join("?" * len(chunk))
+        DB.execute(
+            f"INSERT INTO games_meta(universe_id, data_json, votes_json, updated_ts) "
+            f"SELECT universe_id, data_json, NULL, ? FROM games_cache WHERE universe_id IN ({ph}) "
+            f"ON CONFLICT(universe_id) DO UPDATE SET "
+            f"data_json=COALESCE(excluded.data_json, games_meta.data_json), "
+            f"updated_ts=MAX(games_meta.updated_ts, excluded.updated_ts)",
+            [now, *chunk],
+        )
+
+
 def get_games_cache_batch(uids: list[int]) -> list[dict]:
     if not uids:
         return []
@@ -86,10 +186,11 @@ def save_games_cache(games):
     ]
     if rows:
         DB.executemany("INSERT OR REPLACE INTO games_cache VALUES(?,?,?,?,?)", rows)
-        DB.commit()
+        save_games_meta(games)
 
 
-def load_games_cache(min_ccu=300, min_visits=100_000, max_visits=999_999, limit=3000):
+def load_games_cache(min_ccu=300, min_visits=100_000, max_visits=None, limit=3000):
+    max_visits = max_visits or config.MAX_VISITS
     rows = DB.execute("SELECT data_json FROM games_cache WHERE ccu>=? AND visits>=? AND visits<=? ORDER BY ccu DESC LIMIT ?", (min_ccu, min_visits, max_visits, limit)).fetchall()
     out = []
     for r in rows:
@@ -129,11 +230,11 @@ def seen_ids(min_ccu=300, min_visits=100_000, days=7, limit=3000):
             SELECT universe_id, MAX(visits) as max_v, MIN(visits) as min_v FROM snapshots GROUP BY universe_id
         ) snap ON s.universe_id = snap.universe_id
         WHERE s.last_ccu >= ? AND s.ts >= ? 
-          AND (snap.max_v IS NULL OR (snap.max_v < 1000000 AND snap.max_v >= ?))
+          AND (snap.max_v IS NULL OR (snap.max_v <= ? AND snap.max_v >= ?))
         ORDER BY s.last_ccu DESC 
         LIMIT ?
         """,
-        (min_ccu, since, min_visits, limit)
+        (min_ccu, since, config.MAX_VISITS, min_visits, limit)
     )]
 
 
@@ -186,15 +287,17 @@ def get_lead(uid):
 def upsert_lead(uid, name, score, status=None):
     if is_dismissed(uid):
         return
+    if status not in ("bad", "deal") and is_game_rejected(uid):
+        return
     now = int(time.time())
-    # Guard against inserting or updating leads with >= 1M visits or < 50 CCU
-    v_snap = DB.execute("SELECT visits, ccu FROM snapshots WHERE universe_id=? ORDER BY ts DESC LIMIT 1", (uid,)).fetchone()
-    if v_snap:
-        if (v_snap[0] or 0) >= 1_000_000 or (v_snap[1] or 0) < 50:
-            return
+    # Guard against inserting or updating leads outside configured bounds
     v_cache = DB.execute("SELECT visits, ccu FROM games_cache WHERE universe_id=?", (uid,)).fetchone()
     if v_cache:
-        if (v_cache[0] or 0) >= 1_000_000 or (v_cache[1] or 0) < 50:
+        if (v_cache[0] or 0) > config.MAX_VISITS or (v_cache[1] or 0) < 50:
+            return
+    else:
+        v_snap = DB.execute("SELECT visits, ccu FROM snapshots WHERE universe_id=? ORDER BY ts DESC LIMIT 1", (uid,)).fetchone()
+        if v_snap and ((v_snap[0] or 0) > config.MAX_VISITS or (v_snap[1] or 0) < 50):
             return
 
     if get_lead(uid):
@@ -206,15 +309,52 @@ def upsert_lead(uid, name, score, status=None):
     DB.commit()
 
 
-def set_status(uid, status, notes=""):
-    DB.execute("UPDATE leads SET status=?, notes=notes||?, updated_ts=? WHERE universe_id=?",
-               (status, (f"\n{notes}" if notes else ""), int(time.time()), uid))
+def update_lead_scores(scores: dict[int, float]):
+    if not scores:
+        return
+    now = int(time.time())
+    DB.executemany(
+        "UPDATE leads SET score=?, updated_ts=? WHERE universe_id=?",
+        [(float(sc), now, int(uid)) for uid, sc in scores.items() if uid],
+    )
+    DB.commit()
+
+
+def set_status(uid, status, notes="", name=None):
+    now = int(time.time())
+    uid = int(uid)
+    if get_lead(uid):
+        DB.execute(
+            "UPDATE leads SET status=?, notes=COALESCE(notes,'')||?, updated_ts=? WHERE universe_id=?",
+            (status, (f"\n{notes}" if notes else ""), now, uid),
+        )
+    else:
+        gname = name
+        if not gname:
+            meta = get_game_cache(uid) or get_game_meta(uid) or {}
+            gname = meta.get("name") or f"Universe {uid}"
+        DB.execute(
+            "INSERT INTO leads(universe_id,name,score,status,notes,posted_ts,updated_ts) VALUES(?,?,?,?,?,?,?)",
+            (uid, gname, 60, status, notes or "", now, now),
+        )
+    if status == "contacted":
+        try:
+            DB.execute(
+                "INSERT INTO outreach(universe_id, contacted_ts) VALUES(?, ?) "
+                "ON CONFLICT(universe_id) DO UPDATE SET contacted_ts=COALESCE(outreach.contacted_ts, excluded.contacted_ts)",
+                (uid, now),
+            )
+        except Exception:
+            pass
     DB.commit()
 
 
 def delete_lead(uid: int):
     """Permanently delete lead from pipeline and prevent scanner from re-adding it."""
+    uid = int(uid)
+    _archive_meta_for([uid])
     DB.execute("DELETE FROM leads WHERE universe_id=?", (uid,))
+    DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
     DB.execute("INSERT OR REPLACE INTO dismissed VALUES(?, ?)", (uid, int(time.time())))
     DB.commit()
 
@@ -226,35 +366,50 @@ def is_dismissed(uid: int) -> bool:
     return bool(row)
 
 
+def _lim():
+    return (config.MAX_VISITS, config.MIN_VISITS, config.MIN_CCU)
+
+
 def leads(status=None):
+    bounds_sql = """
+        l.universe_id NOT IN (SELECT universe_id FROM games_cache WHERE visits > ? OR visits < ? OR ccu < ?)
+        AND l.universe_id NOT IN (
+            SELECT s.universe_id FROM snapshots s
+            WHERE s.universe_id NOT IN (SELECT universe_id FROM games_cache)
+              AND s.rowid = (
+                  SELECT s2.rowid FROM snapshots s2
+                  WHERE s2.universe_id = s.universe_id
+                  ORDER BY s2.ts DESC, s2.rowid DESC LIMIT 1
+              )
+              AND (s.visits > ? OR s.visits < ? OR s.ccu < ?)
+        )
+    """
     if status and status not in ("all", "active"):
-        return DB.execute("""
+        return DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
             WHERE l.status=?
-              AND l.universe_id NOT IN (SELECT universe_id FROM snapshots WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-              AND l.universe_id NOT IN (SELECT universe_id FROM games_cache WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 100
-        """, (status,)).fetchall()
+              AND {bounds_sql}
+            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
+        """, (status, *_lim(), *_lim())).fetchall()
     elif status == "all":
-        return DB.execute("""
+        return DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
-            WHERE l.universe_id NOT IN (SELECT universe_id FROM snapshots WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-              AND l.universe_id NOT IN (SELECT universe_id FROM games_cache WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 100
-        """).fetchall()
+            WHERE {bounds_sql}
+            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
+        """, (*_lim(), *_lim())).fetchall()
     else:
-        # Main pipeline: DO NOT show contacted, bad games, games >= 1M visits, visits < 100K, or games < 300 CCU!
-        # Always show best score first!
-        return DB.execute("""
+        # Active scouting/outreach pipeline: exclude contacted, bad, declined, dealt, and rejected/dismissed games
+        return DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
-            WHERE l.status NOT IN ('contacted', 'bad')
-              AND l.universe_id NOT IN (SELECT universe_id FROM snapshots WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-              AND l.universe_id NOT IN (SELECT universe_id FROM games_cache WHERE visits >= 1000000 OR visits < 100000 OR ccu < 300)
-            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 100
-        """).fetchall()
+            WHERE l.status NOT IN ('contacted', 'bad', 'declined', 'deal')
+              AND l.universe_id NOT IN (SELECT universe_id FROM feedback WHERE verdict='bad')
+              AND l.universe_id NOT IN (SELECT universe_id FROM dismissed)
+              AND {bounds_sql}
+            ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
+        """, (*_lim(), *_lim())).fetchall()
 
 
 def is_game_rejected(uid):
@@ -270,7 +425,7 @@ def is_game_rejected(uid):
 
 
 def all_rejected_uids():
-    """Return a set of all universe IDs marked as bad in feedback or leads."""
+    """Return a set of all universe IDs marked as bad in feedback/leads or dismissed."""
     uids = set()
     for r in DB.execute("SELECT universe_id FROM feedback WHERE verdict='bad'").fetchall():
         if r[0]:
@@ -278,19 +433,22 @@ def all_rejected_uids():
     for r in DB.execute("SELECT universe_id FROM leads WHERE status='bad'").fetchall():
         if r[0]:
             uids.add(r[0])
+    for r in DB.execute("SELECT universe_id FROM dismissed").fetchall():
+        if r[0]:
+            uids.add(r[0])
     return uids
 
 
 def purge_bad_games():
-    """Permanently delete all rejected games from games_cache and snapshots."""
+    """Remove rejected games from active caches while preserving metadata for ML training."""
     bad_uids = all_rejected_uids()
     if not bad_uids:
         return 0
+    _archive_meta_for(bad_uids)
     count = 0
     for uid in bad_uids:
         cur = DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
         count += cur.rowcount
-        DB.execute("DELETE FROM snapshots WHERE universe_id=?", (uid,))
     DB.commit()
     return count
 
@@ -305,6 +463,7 @@ def add_feedback(uid, name, verdict, reason, ccu, visits):
         (uid, name, verdict, reason, ccu, visits, int(time.time()))
     )
     if verdict == "bad":
+        _archive_meta_for([uid])
         DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
     DB.commit()
 
@@ -334,12 +493,15 @@ def learned_negative_keywords():
 
 
 def learned_positive_keywords():
-    """Extract recurring patterns and keywords from good picks to boost promising games."""
-    rows = DB.execute("SELECT reason, name FROM feedback WHERE verdict='good' ORDER BY ts DESC LIMIT 150").fetchall()
+    """Extract recurring game-title keywords from good picks (excluding feedback prose)."""
+    rows = DB.execute("SELECT name FROM feedback WHERE verdict='good' ORDER BY ts DESC LIMIT 150").fetchall()
     keywords = set()
-    common_stops = {"the", "a", "an", "is", "of", "and", "in", "to", "for", "with", "game", "this", "good", "pick", "play", "roblox"}
-    for reason, name in rows:
-        words = re.findall(r"[A-Za-z0-9_]{3,}", (reason or "") + " " + (name or ""))
+    common_stops = {
+        "the", "a", "an", "is", "of", "and", "in", "to", "for", "with", "from", "your", "this", "that",
+        "game", "good", "pick", "play", "roblox", "new", "update", "beta", "alpha", "test", "untitled",
+    }
+    for (name,) in rows:
+        words = re.findall(r"[A-Za-z0-9_]{3,}", name or "")
         for w in words:
             lw = w.lower()
             if lw not in common_stops and len(lw) >= 4:
@@ -395,3 +557,32 @@ def toggle_alert_view(view: str) -> bool:
 def is_alert_enabled(view: str) -> bool:
     return str(view).strip() in get_alert_views()
 
+
+
+# ---------------- User settings (Settings page) ----------------
+def load_user_settings():
+    for key in config.SETTINGS:
+        raw = get_setting("cfg:" + key)
+        if raw is not None:
+            try:
+                config.apply_setting(key, raw)
+            except (ValueError, TypeError):
+                pass
+
+
+def save_user_setting(key: str, raw) -> None:
+    if key not in config.SETTINGS:
+        raise KeyError(key)
+    config.apply_setting(key, raw)          # validates the value
+    set_setting("cfg:" + key, "" if raw is None else str(raw))
+
+
+def user_settings() -> list[dict]:
+    out = []
+    for key, (typ, label, help_, group) in config.SETTINGS.items():
+        out.append({"key": key, "type": typ.__name__, "label": label, "help": help_, "group": group,
+                    "value": getattr(config, key), "default": config._DEFAULTS[key]})
+    return out
+
+
+load_user_settings()

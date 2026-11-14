@@ -16,28 +16,77 @@ PARTNERS_LIST = [
 PARTNERS = "Our Partners (Portfolios):\n" + "\n".join(PARTNERS_LIST)
 
 
-def opener(user: str, game: str, hook: str | None = None, variant: int | None = None) -> str:
-    """The single standard outreach prompt requested by user.
-    Truthful, clear, and without misrepresentation (Geneivat Da'at).
-    """
-    scout_name = config.SCOUT_NAME or "[Your Name]"
-    user_clean = user or "[User]"
-    game_clean = game or "[Game Name]"
+# Discord flags accounts that send the same text to many new people. The RoScouts guide
+# says to rotate at least 2-3 different scripts, so these are deliberately different
+# in structure, not just a word or two. All are truthful (no fake offers, no pricing).
+OPENER_TEMPLATES = [
+    """Hey {user},
 
-    return f"""Hey {user_clean},
+I'm {scout} from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
 
-I'm {scout_name} from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
-
-{game_clean} caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
+{game} caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
 
 If you're up for a quick look, happy to answer any questions.
 
-{PARTNERS}"""
+{partners}""",
+
+    """Hi {user}! Came across {game} and really liked it.
+
+I scout games for a few studios that partner with Roblox devs (buyouts, funding, or LiveOps help where you keep ownership). Would you be open to a quick chat about what that could look like for {game}? Totally fine if not.
+
+{partners}""",
+
+    """Hey {user}, hope you're doing well.
+
+Quick one: I work with RoScouts and we've been watching {game}, it's doing really nicely. Some of our partner studios are looking at games like yours for acquisition, investment or LiveOps partnerships.
+
+    No pressure at all, just let me know if you'd like to hear more.
+
+{partners}""",
+
+    # --- Short, no links. A wall of links from a stranger reads as spam; links go in message #2 (PARTNERS_REPLY). ---
+    """Hey {user}! I'm {scout} from RoScouts. I scout Roblox games for a few studios and {game} stood out, holding around {ccu} players is no joke.
+
+Are you the right person to talk to about funding, LiveOps help or a buyout offer for it?""",
+
+    """Hi {user}, quick question: are you the owner of {game}?
+
+I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support or acquisitions. Happy to share details if you're open to it, and totally fine if not.""",
+]
+OPENER_NAMES = ["Standard + links", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?"]
+
+# Sent AFTER they answer a short opener
+PARTNERS_REPLY = ("Sure! These are the studios we work with, you can check their portfolios:\n"
+                  + "\n".join(PARTNERS_LIST)
+                  + "\n\nWhich would you be more open to: funding, LiveOps support while you keep ownership, or a full buyout?")
 
 
-def all_openers(user: str, game: str, hook: str | None = None) -> list[str]:
-    """Returns the single standard opener."""
-    return [opener(user, game, hook)]
+def _round_ccu(ccu) -> str:
+    ccu = int(ccu or 0)
+    if ccu >= 1000:
+        return f"{round(ccu, -2):,}"
+    if ccu >= 500:
+        return f"{round(ccu, -1):,}"
+    return "a steady number of"
+
+
+def opener(user: str, game: str, hook: str | None = None, variant: int | None = None, ccu: int | None = None) -> str:
+    """Outreach opener. Truthful, clear, and without misrepresentation (Geneivat Da'at)."""
+    tpl = OPENER_TEMPLATES[(variant or 0) % len(OPENER_TEMPLATES)]
+    return tpl.format(user=user or "[User]", game=game or "[Game Name]", ccu=_round_ccu(ccu),
+                      scout=config.SCOUT_NAME or "[Your Name]", partners=PARTNERS).replace(", holding around a steady number of players is no joke", " to me")
+
+
+def all_openers(user: str, game: str, hook: str | None = None, ccu: int | None = None) -> list[str]:
+    return [opener(user, game, hook, variant=i, ccu=ccu) for i in range(len(OPENER_TEMPLATES))]
+
+
+# ---------------- When the owner replies (from the RoScouts guide) ----------------
+GO_TO = ("Before getting into further negotiations, I need to see some stats first. "
+         "Would you be able to give me the analytics role on the game? If not, screenshots work too.")
+
+STUDIOS_QUESTION = ("Just so I don't waste your time: which studios have already reached out to you about the game? "
+                    "And do you have any current offers on the table?")
 
 
 # ---------------- Stats Request Variations (Interested) ----------------

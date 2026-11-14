@@ -35,9 +35,10 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
             return hit[1] if hit else None   # Roblox hiccup -> serve stale if available
         game = g[0]
     
-    # Snapshot CCU/visits
+    # Snapshot CCU/visits and preserve metadata + votes cleanly for ML
     db.snapshot(uid, game.get("playing") or 0, game.get("visits") or 0)
-    
+    db.save_games_meta([game])
+
     # Run gamepasses and votes lookup concurrently
     if deep:
         passes_res, votes_res = await asyncio.gather(
@@ -47,9 +48,11 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
         )
         passes = passes_res if isinstance(passes_res, list) else []
         votes = votes_res.get(uid) if isinstance(votes_res, dict) else None
+        if isinstance(votes, dict) and votes:
+            db.save_votes_meta({uid: votes})
     else:
         passes = None
-        votes = None
+        votes = db.get_votes_meta(uid)
 
     ev = evaluate(game, passes, votes)
     
@@ -80,10 +83,31 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
         if review and (review.get("ip_risk") or review.get("clone_risk")):
             ev["decline"] = f"AI: {review.get('reason')}"
             ev["score"] = 0
+            _drop_from_queue(uid, ev["decline"])
             
     r = {"game": game, "ev": ev, "ai": review, "contacts": contacts, "passes": passes, "other_games": other_games}
     _cache[uid] = (time.time(), r)
     return r
+
+
+def _drop_from_queue(uid: int, reason: str) -> None:
+    """A queued (not yet contacted) lead that fails the AI clone/IP check leaves the queue."""
+    lead = db.get_lead(uid)
+    if lead and lead[3] == "new":
+        db.set_status(uid, "bad", reason)
+
+
+async def _ai_ok(g: dict, ev: dict) -> bool:
+    """Clone / IP check for scan candidates (cached 30 min, falls back to rules if the AI is rate-limited)."""
+    try:
+        rv = await ai.review(g, ev, None)
+    except Exception:
+        return True          # AI outage never blocks a scan; Find owner re-checks later
+    if rv and (rv.get("ip_risk") or rv.get("clone_risk")):
+        ev["decline"] = f"AI: {rv.get('reason')}"
+        _drop_from_queue(g["id"], ev["decline"])
+        return False
+    return True
 
 
 def dm_text(r: Any, variant: int | None = None) -> str:
@@ -149,18 +173,40 @@ async def run_scan(limit=8, only_new=True):
                     pre.append((v, g))
             fresh_pre = [(v, g) for v, g in pre if not db.get_lead(g["id"])]
 
+        # Rank fresh candidates by trained ML Picker score first so the best-fit deals reach your queue immediately
+        import picker
+        picker.ensure_trained()
+
+        def _cand_rank(item):
+            _, g = item
+            try:
+                ai_s = picker.score(g).get("ai_score", 50)
+            except Exception:
+                ai_s = 50
+            return (-ai_s, -sniper.efficiency(g))
+
+        fresh_pre.sort(key=_cand_rank)
+
         # Prioritize un-added candidates FIRST so every scan actively adds new games to pipeline!
-        candidates = fresh_pre + [(v, g) for v, g in pre if db.get_lead(g["id"])]
-        if only_new:
-            candidates = fresh_pre
+        existing_pre = [(v, g) for v, g in pre if db.get_lead(g["id"])]
+        candidates = fresh_pre if only_new else (fresh_pre + existing_pre)
 
         out = []
         new_leads_added = 0
         for v, g in candidates:
             is_new = not db.get_lead(g["id"])
+            # Fast candidate screening: skip obvious ultra-low-fit clones/slop before hitting LLM quota
+            if is_new and picker.STATE.get("n", 0) >= 60:
+                try:
+                    if picker.score(g).get("ai_score", 50) < 22:
+                        continue
+                except Exception:
+                    pass
             # Fast candidate screening: deep=False skips heavy contacts/gamepasses/AI HTTP bursts
             r = await analyze(g["id"], g, deep=False)
-            if r and not r["ev"]["decline"]:
+            # Only invoke OpenRouter AI screening on promising new leads (conserving daily quota)
+            need_ai = is_new and (r is not None) and (not r["ev"]["decline"]) and ((r["ev"].get("ai_match") or 50) >= 45 or (r["ev"].get("score") or 0) >= 55)
+            if r and not r["ev"]["decline"] and (not need_ai or await _ai_ok(g, r["ev"])):
                 r["view"] = sniper.VIEWS[v][0]
                 r["view_key"] = v
                 db.upsert_lead(g["id"], g["name"], r["ev"]["score"])

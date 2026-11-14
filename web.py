@@ -8,6 +8,9 @@ import config
 import db
 import engine
 import scripts
+import picker
+import watch
+import pipeline
 import sniper
 from engine import analyze, dm_text, dm_variants, rbx, run_scan, state
 
@@ -74,6 +77,11 @@ async def api_games(request: web.Request) -> web.Response:
     if view not in sniper.VIEWS:
         view = "rare"
 
+    sort = request.query.get("sort", "").strip().lower() or None
+    if sort not in ("eff", "ccu", "growth", "visits", "visits_asc"):
+        sort = None
+    effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
+
     show_contacted = request.query.get("show_contacted", "0").lower() in ("1", "true")
     try:
         page = int(request.query.get("page", 1))
@@ -89,7 +97,7 @@ async def api_games(request: web.Request) -> web.Response:
         page_size = 24
 
     games = await sniper.pool(rbx)
-    filtered = sniper.apply(view, games)
+    filtered = sniper.apply(view, games, sort=sort)
     rejected_set = db.all_rejected_uids()
 
     all_qualifying = []
@@ -99,7 +107,7 @@ async def api_games(request: web.Request) -> web.Response:
             continue
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v >= 1_000_000 or ccu < 50:
+        if v > config.MAX_VISITS or ccu < config.MIN_CCU:
             continue
         lead = db.get_lead(g["id"])
         if not show_contacted and lead and lead[3] == "contacted":
@@ -133,6 +141,7 @@ async def api_games(request: web.Request) -> web.Response:
 
     return web.json_response({
         "view": view,
+        "sort": effective_sort,
         "games": out,
         "total": len(out),
         "total_qualifying": total_qualifying,
@@ -150,6 +159,8 @@ async def api_deep_analyze(request: web.Request) -> web.Response:
     r = await analyze(uid, deep=True)
     if not r:
         return web.json_response({"error": "Game not found"}, status=404)
+    if db.get_lead(uid):
+        pipeline.save_intel(uid, r)
 
     # Format analysis for web frontend
     g = r["game"]
@@ -193,7 +204,10 @@ async def api_scout_url(request: web.Request) -> web.Response:
     if not r:
         return web.json_response({"error": "Game not found"}, status=404)
 
-    db.upsert_lead(uid, r["game"]["name"], r["ev"]["score"])
+    # Only games that pass the checks go into the outreach queue
+    if not r["ev"]["decline"]:
+        db.upsert_lead(uid, r["game"]["name"], r["ev"]["score"])
+        pipeline.save_intel(uid, r)
     pitch_vars = dm_variants(r)
     return web.json_response({
         "uid": uid,
@@ -237,16 +251,24 @@ async def api_scan(request: web.Request) -> web.Response:
 
 async def api_leads(request: web.Request) -> web.Response:
     st = request.query.get("status", "active")
+    sort = request.query.get("sort", "score").strip().lower()
+    if sort not in ("score", "ccu"):
+        sort = "score"
     rows = db.leads(st)
     out = []
     for u, n, sc, s in rows:
+        info = pipeline.game_info(u)
         out.append({
             "uid": u,
             "name": n,
             "score": sc,
             "status": s,
+            "ccu": info.get("ccu") or 0,
+            "visits": info.get("visits") or 0,
         })
-    return web.json_response({"leads": out, "filter": st, "total": len(out)})
+    if sort == "ccu":
+        out.sort(key=lambda x: (-(x.get("ccu") or 0), -(x.get("score") or 0)))
+    return web.json_response({"leads": out, "filter": st, "sort": sort, "total": len(out)})
 
 
 async def api_update_lead(request: web.Request) -> web.Response:
@@ -255,10 +277,11 @@ async def api_update_lead(request: web.Request) -> web.Response:
         uid = int(body["uid"])
         status = str(body["status"])
         notes = str(body.get("notes", ""))
+        name = str(body.get("name", "")).strip() or None
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
-    db.set_status(uid, status, notes)
+    db.set_status(uid, status, notes, name=name)
     return web.json_response({"ok": True, "uid": uid, "status": status})
 
 
@@ -270,6 +293,7 @@ async def api_delete_lead(request: web.Request) -> web.Response:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
     db.delete_lead(uid)
+    sniper.purge_bad_from_cache()
     return web.json_response({"ok": True, "uid": uid, "total": len(db.leads())})
 
 
@@ -314,7 +338,14 @@ async def api_add_deal(request: web.Request) -> web.Response:
                 gl = await asyncio.wait_for(rbx.games([uid]), timeout=4.0)
                 if gl:
                     game = gl[0]["name"]
+                    db.save_games_meta([gl[0]])
+                    db.upsert_lead(uid, game, 95, status="deal")
+                    picker.remember(uid, 1, gl[0], source="deal")
+                    _retrain_soon()
+                else:
                     db.set_status(uid, "deal", f"closed ${amount:,.0f}")
+                    picker.remember(uid, 1, source="deal")
+                    _retrain_soon()
         except Exception:
             pass
 
@@ -359,17 +390,24 @@ async def api_teach(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
+    g = db.get_game_meta(uid) or db.get_game_cache(uid) or {"id": uid, "name": name, "playing": ccu, "visits": visits}
+    picker.remember(uid, 1 if verdict == "good" else 0, g, source="pick")
     db.add_feedback(uid, name, verdict, reason, ccu, visits)
     # Automatically update lead status
-    db.set_status(uid, "bad" if verdict == "bad" else "contacted", f"AI Trained: {verdict.upper()} ({reason})")
+    if verdict == "bad":
+        db.set_status(uid, "bad", f"AI Trained: BAD ({reason})")
+    elif not db.get_lead(uid):
+        # A good pick goes into the outreach queue; it was NOT contacted yet
+        db.upsert_lead(uid, name, 60)
 
-    # If marked as bad pick, immediately purge from DB and in-memory sniper cache
+    # If marked as bad pick, immediately purge from DB and in-memory sniper cache (games_meta is preserved!)
     if verdict == "bad":
         db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
         db.DB.commit()
         sniper.purge_bad_from_cache()
 
-    return web.json_response({"ok": True, "message": f"AI trained on {name} ({verdict})" })
+    _retrain_soon()
+    return web.json_response({"ok": True, "message": f"AI trained on {name} ({verdict})"})
 
 
 async def api_refresh_learning(request: web.Request) -> web.Response:
@@ -378,9 +416,10 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
     if view not in sniper.VIEWS:
         view = "rare"
 
-    # Step 1: Purge all bad games from DB cache and memory cache
+    # Step 1: Purge all bad games from DB cache and memory cache, then retrain ML Picker
     purged_db = db.purge_bad_games()
     purged_mem = sniper.purge_bad_from_cache()
+    picker_st = picker.train()
 
     # Step 2: Redo pool search applying latest AI learning
     try:
@@ -404,7 +443,12 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
     if page_size < 1 or page_size > 100:
         page_size = 24
 
-    filtered = sniper.apply(view, fresh_games)
+    sort = request.query.get("sort", "").strip().lower() or None
+    if sort not in ("eff", "ccu", "growth", "visits", "visits_asc"):
+        sort = None
+    effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
+
+    filtered = sniper.apply(view, fresh_games, sort=sort)
     rejected_set = db.all_rejected_uids()
 
     all_qualifying = []
@@ -414,7 +458,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
             continue
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v >= 1_000_000 or ccu < 50:
+        if v > config.MAX_VISITS or ccu < config.MIN_CCU:
             continue
         lead = db.get_lead(g["id"])
         if not show_contacted and lead and lead[3] == "contacted":
@@ -458,7 +502,9 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
         "page": page,
         "total_pages": total_pages,
         "view": view,
+        "sort": effective_sort,
         "stats": stats,
+        "picker_status": picker_st,
         "learned_positive_keywords": pos_kw[:20],
     })
 
@@ -639,9 +685,230 @@ async def api_find_discord(request: web.Request) -> web.Response:
         return web.json_response({"error": str(e)}, status=500)
 
 
+# ---------------- AI Picks ----------------
+_train_task = {"t": None}
+
+
+def _retrain_soon():
+    """Debounced retrain on the event loop (the shared SQLite connection is not thread-safe)."""
+    t = _train_task["t"]
+    if t is not None and not t.done():
+        t.cancel()
+
+    async def _later():
+        await asyncio.sleep(2)
+        picker.train()
+    _train_task["t"] = asyncio.create_task(_later())
+
+
+async def api_picks(request: web.Request) -> web.Response:
+    games = await sniper.pool(rbx)
+    try:
+        n = max(1, min(100, int(request.query.get("n", 30))))
+    except ValueError:
+        n = 30
+    if not picker.STATE["trained_ts"]:
+        picker.train()
+    rows = picker.picks(games, n, request.query.get("sort", "payout"))
+    return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
+
+
+async def api_picks_next(request: web.Request) -> web.Response:
+    games = await sniper.pool(rbx)
+    nxt = picker.next_to_label(games)
+    return web.json_response({"game": nxt, "status": picker.status()})
+
+
+async def api_picks_label(request: web.Request) -> web.Response:
+    try:
+        b = await request.json()
+        uid, label = int(b["uid"]), int(bool(b["label"]))
+        reason = str(b.get("reason", "")).strip() or ("AI training: good" if label else "AI training: bad")
+    except Exception:
+        return web.json_response({"error": "Invalid payload"}, status=400)
+    g = db.get_game_meta(uid) or db.get_game_cache(uid) or {}
+    picker.remember(uid, label, g or None, source="training")
+    db.add_feedback(uid, g.get("name", ""), "good" if label else "bad", reason, g.get("playing") or 0, g.get("visits") or 0)
+    if label:
+        if not db.get_lead(uid):
+            db.upsert_lead(uid, g.get("name", ""), 60)
+    else:
+        if db.get_lead(uid):
+            db.set_status(uid, "bad", reason)
+        sniper.purge_bad_from_cache()
+    _retrain_soon()
+    return web.json_response({"ok": True, "status": picker.status()})
+
+
+async def api_picks_train(request: web.Request) -> web.Response:
+    st = picker.train()
+    return web.json_response(st)
+
+
+# ---------------- Watchlist ----------------
+async def api_watch(request: web.Request) -> web.Response:
+    if request.method == "POST":
+        b = await request.json()
+        if b.get("action") == "seen":
+            watch.mark_seen()
+        elif b.get("action") == "check":
+            asyncio.create_task(watch.cycle(rbx))
+        elif b.get("action") == "seed":
+            games = await sniper.pool(rbx)
+            n = watch.consider(games)
+            return web.json_response({"added": n})
+    return web.json_response(watch.summary())
+
+
+# ---------------- Scan views ----------------
+async def api_views(request: web.Request) -> web.Response:
+    if request.method == "POST":
+        try:
+            b = await request.json()
+            rules = sniper.reset_views() if b.get("reset") else sniper.save_views(b.get("views") or {})
+        except (ValueError, TypeError) as e:
+            return web.json_response({"error": f"Invalid value: {e}"}, status=400)
+    else:
+        rules = sniper.VIEW_RULES
+    return web.json_response({"views": rules, "notes": sniper.RESEARCH_NOTES, "recommended": sniper.RECOMMENDED_VIEWS,
+                              "min_ccu": config.MIN_CCU, "max_visits": config.MAX_VISITS})
+
+
+# ---------------- Outreach Desk ----------------
+
+
+def _page(name: str) -> web.Response:
+    with open(f"templates/{name}", encoding="utf-8") as f:
+        return web.Response(text=f.read(), content_type="text/html",
+                            headers={"Cache-Control": "no-cache"})
+
+
+async def handle_app(request: web.Request) -> web.Response:
+    return _page("app.html")
+
+
+async def handle_desk(request: web.Request) -> web.Response:
+    raise web.HTTPFound("/#outreach")
+
+
+async def api_get_settings(request: web.Request) -> web.Response:
+    return web.json_response({"settings": db.user_settings(), "studios": pipeline.studios()})
+
+
+async def api_save_settings(request: web.Request) -> web.Response:
+    try:
+        b = await request.json()
+        changed = b.get("values") or {}
+        for k, v in changed.items():
+            db.save_user_setting(k, v)
+    except (KeyError, ValueError, TypeError) as e:
+        return web.json_response({"error": f"Invalid value: {e}"}, status=400)
+    # Limits changed -> drop cached pool entries that no longer qualify
+    sniper.purge_bad_from_cache()
+    return web.json_response({"ok": True, "settings": db.user_settings()})
+
+
+_icon_cache: dict[int, str | None] = {}
+
+
+async def api_icons(request: web.Request) -> web.Response:
+    """Batch game icons (public thumbnails API, one request per 50 games, cached in memory)."""
+    ids = [int(x) for x in request.query.get("ids", "").split(",") if x.strip().isdigit()][:100]
+    need = [i for i in ids if i not in _icon_cache]
+    for k in range(0, len(need), 50):
+        chunk = need[k:k + 50]
+        d = await rbx.get("https://thumbnails.roblox.com/v1/games/icons",
+                          universeIds=",".join(map(str, chunk)), size="150x150", format="Png")
+        got = {i["targetId"]: i.get("imageUrl") for i in (d or {}).get("data", [])}
+        for i in chunk:
+            _icon_cache[i] = got.get(i)
+    return web.json_response({str(i): _icon_cache.get(i) for i in ids},
+                             headers={"Cache-Control": "max-age=3600"})
+
+
+async def api_desk(request: web.Request) -> web.Response:
+    try:
+        n = max(1, min(200, int(request.query.get("n", 40))))
+    except ValueError:
+        n = 40
+    sort = request.query.get("sort", "fit").strip().lower()
+    if sort not in ("fit", "ccu"):
+        sort = "fit"
+    return web.json_response(pipeline.board(queue_size=n, sort=sort))
+
+
+async def api_desk_action(request: web.Request) -> web.Response:
+    """Single endpoint for desk actions. None of these send a Discord message."""
+    try:
+        b = await request.json()
+        act = str(b.get("action"))
+        uid = int(b["uid"]) if b.get("uid") is not None else None
+    except Exception:
+        return web.json_response({"error": "Invalid payload"}, status=400)
+
+    if act == "opener":
+        return web.json_response(pipeline.opener_for(uid))
+    if act == "followup":
+        return web.json_response(pipeline.followup_for(uid))
+    if act == "sent":
+        return web.json_response(pipeline.log_sent(
+            uid, str(b.get("kind", "opener")), int(b.get("variant", 0)),
+            str(b.get("account", "main")), str(b.get("owner", "")), str(b.get("contact", ""))))
+    if act == "replied":
+        pipeline.mark_replied(uid)
+        _retrain_soon()
+        return web.json_response({"ok": True, "go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION})
+    if act == "status":
+        db.set_status(uid, str(b["status"]), str(b.get("notes", "")))
+        _retrain_soon()
+        return web.json_response({"ok": True})
+    if act == "update":
+        return web.json_response(pipeline.update(uid, **(b.get("fields") or {})))
+    if act == "proof":
+        return web.json_response({"text": pipeline.progress_proof(uid)})
+    if act == "ticket":
+        return web.json_response({"text": pipeline.ticket(uid, str(b["studio"]))})
+    if act == "submitted":
+        return web.json_response(pipeline.mark_submitted(uid, str(b["studio"]), bool(b.get("on", True))))
+    if act == "save_studio":
+        pipeline.save_studio(str(b["name"]), str(b.get("wants", "")))
+        return web.json_response({"studios": pipeline.studios()})
+    if act == "delete_studio":
+        pipeline.delete_studio(str(b["name"]))
+        return web.json_response({"studios": pipeline.studios()})
+    if act == "prefetch":
+        asyncio.create_task(pipeline.prefetch_once())
+        return web.json_response({"ok": True, "prefetch": pipeline.PREFETCH})
+    if act == "opener_all":
+        info = pipeline.game_info(uid)
+        o = pipeline._row(uid)
+        owner = o["owner"] or info["creator"] or "there"
+        return web.json_response({"texts": scripts.all_openers(owner, info["name"], ccu=info["ccu"]),
+                                  "names": scripts.OPENER_NAMES})
+    if act == "scripts":
+        return web.json_response({"go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION,
+                                  "stats": scripts.stats_request(), "partners": scripts.PARTNERS_REPLY})
+    return web.json_response({"error": f"Unknown action {act}"}, status=400)
+
+
 def create_app() -> web.Application:
     app = web.Application()
-    app.router.add_get("/", handle_index)
+    app.router.add_get("/desk", handle_desk)
+    app.router.add_get("/api/desk", api_desk)
+    app.router.add_get("/api/icons", api_icons)
+    app.router.add_get("/api/picks", api_picks)
+    app.router.add_get("/api/picks/next", api_picks_next)
+    app.router.add_post("/api/picks/label", api_picks_label)
+    app.router.add_post("/api/picks/train", api_picks_train)
+    app.router.add_get("/api/views", api_views)
+    app.router.add_get("/api/watch", api_watch)
+    app.router.add_post("/api/watch", api_watch)
+    app.router.add_post("/api/views", api_views)
+    app.router.add_post("/api/desk", api_desk_action)
+    app.router.add_get("/", handle_app)
+    app.router.add_get("/classic", handle_index)
+    app.router.add_get("/api/settings", api_get_settings)
+    app.router.add_post("/api/settings", api_save_settings)
     app.router.add_get("/api/status", api_status)
     app.router.add_get("/api/games", api_games)
     app.router.add_get("/api/analyze", api_deep_analyze)
@@ -682,7 +949,10 @@ async def start_server(port: int | None = None):
         except OSError:
             pass
     if started_any:
+        picker.ensure_trained()
         asyncio.create_task(sniper.pool(rbx))
+        asyncio.create_task(pipeline.prefetch_loop())
+        asyncio.create_task(watch.loop(rbx))
         return runner
     print(f"ℹ️ Web dashboard ports {p} and {p+1} already occupied.")
     return None

@@ -31,6 +31,31 @@ def trend(uid):
     return "stable", change
 
 
+# Golden Ratio from the RoScouts guide, as CCU per 1M total visits.
+#   GOOD new: 800 CCU / 250K  = 3200     BAD new: 150 CCU / 3M  = 50
+#   GOOD old: 4000 CCU / 25M  = 160      BAD old: 300 CCU / 50M = 6
+# A bigger game naturally has a lower ratio, so the bar drops as visits grow.
+DEAD_RATIO_TIERS = [          # (visits up to, minimum CCU per 1M visits)
+    (1_000_000, 150),
+    (10_000_000, 80),
+    (100_000_000, 40),
+    (float("inf"), 20),
+]
+
+
+def dead_check(ccu: int, visits: int) -> str | None:
+    """Returns a decline reason if the game counts as 'dead' under the golden ratio."""
+    if not visits:
+        return None
+    ratio = ccu / (visits / 1_000_000)
+    for cap, need in DEAD_RATIO_TIERS:
+        if visits <= cap:
+            if ratio < need:
+                return f"Dead game: {ratio:,.0f} CCU per 1M visits (needs {need}+ at this size)"
+            return None
+    return None
+
+
 def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float | None = None, hr_arpdau: float | None = None) -> dict:
     name = game.get("name", "")
     ccu = game.get("playing") or 0
@@ -46,11 +71,9 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
     if past_rejection:
         decline = f"Learned from your feedback: previously marked Bad Pick ({past_rejection})"
 
-    # Check for learned positive patterns from approved good picks
+    # Check for learned positive patterns from approved good picks (clean game-title tokens only)
     pos_keys = db.learned_positive_keywords()
     matches_good = [k for k in pos_keys if k in low and len(k) >= 5]
-    if matches_good:
-        reasons.append(f"🧠 AI Learned preference: matches approved winner traits ({', '.join(matches_good[:2])})")
 
     if not decline:
         desc = game.get("description") or ""
@@ -66,6 +89,9 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
 
     if not decline and ccu < config.MIN_CCU:
         decline = f"CCU too low ({ccu} < {config.MIN_CCU})"
+
+    if not decline and config.DEAD_CHECK:
+        decline = dead_check(ccu, visits)
 
     if not decline:
         if ratio >= config.RATIO_HOT:
@@ -117,15 +143,16 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
         else:
             flags.append(f"⚠️ HR ARPDAU: {hr_arpdau:.2f} (Below {config.MIN_HR_ARPDAU:.2f} target)")
 
-    # score 0-100
+    # score 0-100: combine RoScouts rules + trained AI Picker match score
     score = 0
+    ai_match = None
+    p_info = None
     if not decline:
         score = min(40, int(ratio / config.RATIO_GOOD * 15))
         score += min(25, int(ccu / 300 * 8))
         score += {"rising": 15, "stable": 8, "unknown": 6, "declining": 0}.get(tr, 0)
         score += 10 if n_passes else 0
         score += 5 if (like or 0) >= 0.85 else 0
-        score += min(15, len(matches_good) * 5)
         if hr_d1 is not None and hr_d1 >= config.MIN_HR_D1:
             score += 10
         if hr_arpdau is not None and hr_arpdau >= config.MIN_HR_ARPDAU:
@@ -133,9 +160,27 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
         score -= 5 * len(flags)
         score = max(1, min(100, score))
 
+        try:
+            import picker
+            if picker.STATE.get("n", 0) == 0:
+                picker.ensure_trained() if hasattr(picker, "ensure_trained") else None
+            p_info = picker.score(game)
+            ai_match = p_info.get("ai_score")
+            if ai_match is not None:
+                score = max(1, min(100, round(0.55 * score + 0.45 * ai_match)))
+                if ai_match >= 72 and p_info.get("why"):
+                    reasons.append(f"🤖 AI Fit {ai_match}%: {', '.join(p_info['why'][:2])}")
+                elif ai_match < 38 and p_info.get("against"):
+                    flags.append(f"🤖 Low AI Fit {ai_match}%: {', '.join(p_info['against'][:2])}")
+        except Exception:
+            pass
+        if matches_good and (ai_match is None or ai_match >= 50):
+            reasons.append(f"🏷️ Approved genre/title traits: {', '.join(matches_good[:2])}")
+
     return {"name": name, "ccu": ccu, "visits": visits, "ratio": ratio, "age": age,
             "trend": tr, "passes": n_passes, "like": like, "decline": decline,
             "reasons": reasons, "flags": flags, "score": score,
+            "ai_match": ai_match, "picker": p_info,
             "kind": "new" if age < 180 else "old",
             "hr_d1": hr_d1, "hr_arpdau": hr_arpdau}
 

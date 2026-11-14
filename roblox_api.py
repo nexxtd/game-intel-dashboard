@@ -8,13 +8,18 @@ import aiohttp
 import config
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    # Identify honestly instead of pretending to be a browser. Public endpoints only, with 429 back-off below.
+    "User-Agent": "RoScoutsDashboard/1.0 (personal game-scouting tool; public data only)",
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
 }
 
 DISCORD_URL_RE = re.compile(
-    r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord\.com/invite|dsc\.gg|invite\.gg|discord\.me|discord\.io)/[A-Za-z0-9_-]+",
+    r"(?:https?://)?(?:www\.)?(?:discord\.gg|discord\.com/invite|dsc\.gg|invite\.gg|discord\.me|discord\.io)/(?:invite/)?[A-Za-z0-9_-]+",
+    re.I,
+)
+DISCORD_OBFUSCATED_RE = re.compile(
+    r"(?:discord\s*(?:\(\s*dot\s*\)|\.)\s*gg\s*/\s*|(?:\bgg|discord)\s*/\s*)([A-Za-z0-9_-]{3,32})",
     re.I,
 )
 DISCORD_SHORT_RE = re.compile(
@@ -22,7 +27,7 @@ DISCORD_SHORT_RE = re.compile(
     re.I,
 )
 DISCORD_TAG_RE = re.compile(
-    r"(?:^|[\s,;|(])(?:dc|discord|disc|cord|tag)\s*[:=\-–—]\s*@?([A-Za-z0-9_.\-#]{2,32})",
+    r"(?:^|[\s,;|(])(?:dc|dsc|dis|dizzy|discord|disc|cord|tag|blue\s*app)\s*[:=\-–—]\s*@?([A-Za-z0-9_.\-#]{2,32})",
     re.I,
 )
 DISCORD_COMMS_RE = re.compile(
@@ -30,7 +35,7 @@ DISCORD_COMMS_RE = re.compile(
     re.I,
 )
 SOCIAL_RE = re.compile(
-    r"https?://(?:www\.)?(?:x\.com|twitter\.com|youtube\.com|tiktok\.com|guilded\.gg|github\.com)/[^\s)]+",
+    r"https?://(?:www\.)?(?:x\.com|twitter\.com|youtube\.com|tiktok\.com|guilded\.gg|github\.com|bsky\.app|instagram\.com|twitch\.tv)/[^\s)]+",
     re.I,
 )
 DISCORD_RE = DISCORD_URL_RE  # Backward compatibility
@@ -57,6 +62,12 @@ def extract_contacts_from_text(text: str | None) -> dict:
             u = f"https://{u}"
         links.append(u)
 
+    # 1b. Spaced / obfuscated invites like "discord . gg / xyz" or "discord(dot)gg/xyz"
+    for m in DISCORD_OBFUSCATED_RE.finditer(text):
+        code = m.group(1).strip().rstrip(".,;)")
+        if code and code.lower() not in ("invite", "server", "community", "link"):
+            links.append(f"https://discord.gg/{code}")
+
     # 2. .gg/code shorthand
     for m in DISCORD_SHORT_RE.finditer(text):
         code = m.group(1).strip().rstrip(".,;)")
@@ -73,7 +84,7 @@ def extract_contacts_from_text(text: str | None) -> dict:
     for m in DISCORD_TAG_RE.finditer(text):
         raw_tag = m.group(1).strip().rstrip(".,;)")
         if raw_tag and not raw_tag.startswith("http") and not any(raw_tag in l for l in links):
-            if len(raw_tag) >= 2 and raw_tag.lower() not in ("link", "server", "code", "join", "chat"):
+            if len(raw_tag) >= 2 and raw_tag.lower() not in ("link", "server", "code", "join", "chat", "community", "below", "bio"):
                 tags.append(raw_tag)
 
     # 5. External socials (X, YouTube, etc.)
@@ -114,6 +125,7 @@ def make_locators(game_name: str = "", owner_name: str = "", group_id: int | Non
 
 
 _roblox_429_until = 0.0
+_social_links_401_until = 0.0
 
 
 class Roblox:
@@ -195,7 +207,7 @@ class Roblox:
         if not universe_ids:
             return []
         # Roblox games endpoint limits universeIds to 50 max per request
-        ids_to_fetch = list(dict.fromkeys(universe_ids))[:150]
+        ids_to_fetch = list(dict.fromkeys(universe_ids))[:300]
         chunks = [ids_to_fetch[i:i + 50] for i in range(0, len(ids_to_fetch), 50)]
         out = []
         found_ids = set()
@@ -209,12 +221,21 @@ class Roblox:
                     found_ids.add(g.get("id"))
             await asyncio.sleep(0.35)
 
-        # Fast batch fallback to local games_cache if Roblox rate-limits public /v1/games
+        # Fast batch fallback to local games_cache / games_meta if Roblox rate-limits public /v1/games
         missing = [uid for uid in universe_ids if uid not in found_ids]
         if missing:
             import db
             cached_batch = db.get_games_cache_batch(missing)
-            out.extend(cached_batch)
+            for cg in cached_batch:
+                if cg.get("id") and cg["id"] not in found_ids:
+                    out.append(cg)
+                    found_ids.add(cg["id"])
+            still = [uid for uid in missing if uid not in found_ids]
+            for uid in still:
+                mg = db.get_game_meta(uid)
+                if mg:
+                    out.append(mg)
+                    found_ids.add(uid)
         return out
 
     async def votes(self, universe_ids: list[int]) -> dict[int, dict]:
@@ -245,16 +266,91 @@ class Roblox:
         d = await self.get(f"https://games.roblox.com/v1/games/{universe_id}/game-passes", limit=100, sortOrder="Asc")
         return (d or {}).get("data", [])
 
+    async def _probe_social_endpoint(self, url: str) -> list[dict]:
+        """Query Roblox social-links endpoints once; back off cleanly for 30m if anonymous 401."""
+        global _social_links_401_until
+        now = time.time()
+        if now < _social_links_401_until:
+            return []
+        s = await self._s()
+        try:
+            async with s.get(url, timeout=aiohttp.ClientTimeout(total=6)) as r:
+                if r.status in (401, 403):
+                    _social_links_401_until = time.time() + 1800
+                    return []
+                if r.status == 200:
+                    d = await r.json(content_type=None)
+                    return (d or {}).get("data", [])
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            pass
+        return []
+
     async def game_social_links(self, universe_id: int) -> list[dict]:
-        d = await self.get(f"https://games.roblox.com/v1/games/{universe_id}/social-links/list")
-        return (d or {}).get("data", [])
+        return await self._probe_social_endpoint(f"https://games.roblox.com/v1/games/{universe_id}/social-links/list")
 
     async def group(self, group_id: int) -> dict | None:
         return await self.get(f"https://groups.roblox.com/v1/groups/{group_id}")
 
     async def group_social_links(self, group_id: int) -> list[dict]:
-        d = await self.get(f"https://groups.roblox.com/v1/groups/{group_id}/social-links")
-        return (d or {}).get("data", [])
+        return await self._probe_social_endpoint(f"https://groups.roblox.com/v1/groups/{group_id}/social-links")
+
+    async def friends_contacts(self, user_id: int, limit: int = 12) -> list[dict]:
+        """Scan the owner's public friends / co-dev circle for bios containing Discord/socials, capped to avoid 429s."""
+        d = await self.get(f"https://friends.roblox.com/v1/users/{user_id}/friends")
+        friends = [f for f in (d or {}).get("data", []) if f.get("id")][:limit]
+        if not friends:
+            gr = await self.get(f"https://groups.roblox.com/v2/users/{user_id}/groups/roles")
+            seen = {user_id}
+            # Prioritize groups where the owner holds a studio/owner rank first
+            grp_rows = sorted(
+                ((g.get("group") or {}).get("id"), (g.get("role") or {}).get("rank") or 0)
+                for g in ((gr or {}).get("data") or [])
+                if (g.get("group") or {}).get("id")
+            )
+            grp_rows.sort(key=lambda x: -x[1])
+            for gid, _ in grp_rows[:2]:
+                roles = await self.group_roles(gid)
+                dev_first = sorted(
+                    roles,
+                    key=lambda r: (
+                        any(kw in (r.get("name") or "").lower() for kw in DEV_ROLE_KEYWORDS),
+                        r.get("rank") or 0,
+                    ),
+                    reverse=True,
+                )
+                for role in dev_first[:2]:
+                    if (role.get("rank") or 0) <= 1:
+                        continue
+                    for m in await self.group_role_users(gid, role["id"], limit=6):
+                        mid = m.get("userId") or m.get("id")
+                        if mid and mid not in seen:
+                            seen.add(mid)
+                            friends.append({"id": mid, "name": m.get("username") or m.get("name")})
+                            if len(friends) >= limit:
+                                break
+                    if len(friends) >= limit:
+                        break
+                if len(friends) >= limit:
+                    break
+            friends = friends[:limit]
+        sem = asyncio.Semaphore(2)
+
+        async def check(f):
+            async with sem:
+                u = await self.user(f["id"])
+            if not u:
+                return None
+            c = extract_contacts_from_text(u.get("description") or "")
+            if not (c["discord_links"] or c["discord_tags"] or c["socials"]):
+                return None
+            return {"id": f["id"], "username": u.get("name") or f.get("name"),
+                    "profile": f"https://www.roblox.com/users/{f['id']}/profile",
+                    "discord": c["discord_links"] + c["discord_tags"], "socials": c["socials"][:3]}
+
+        out = await asyncio.gather(*[check(f) for f in friends], return_exceptions=True)
+        hits = [o for o in out if isinstance(o, dict)]
+        hits.sort(key=lambda h: -len(h["discord"]))
+        return hits[:8]
 
     async def user(self, user_id: int) -> dict | None:
         return await self.get(f"https://users.roblox.com/v1/users/{user_id}")
@@ -420,6 +516,7 @@ class Roblox:
 
     # ---------- discovery (Roblox Charts / Home sorts) ----------
     _discover_cache: tuple[float, list[int]] | None = None
+    _discover_cursor: int = 0
 
     async def discover(self, force: bool = False) -> list[int]:
         now = time.time()
@@ -431,8 +528,8 @@ class Roblox:
         sid = str(uuid.uuid4())
         ids: set[int] = set()
         token = ""
-        # 1. Paging get-sorts: reliably pulls ~1,000+ games in fast requests with 0% rate limits
-        for _ in range(7):
+        # 1. Paging get-sorts: pulls broad explore sorts quickly with minimal rate limits
+        for _ in range(8):
             d = await self.get("https://apis.roblox.com/explore-api/v1/get-sorts",
                                sessionId=sid, device="computer", country="all", sortsPageToken=token)
             if not d:
@@ -449,7 +546,8 @@ class Roblox:
         # 2. Targeted sorts with gentle throttle
         sort_ids = (
             "up-and-coming", "top-trending", "trending-in-rpg", "trending-in-simulation",
-            "trending-in-action", "trending-in-strategy", "trending-in-tycoon"
+            "trending-in-action", "trending-in-strategy", "trending-in-tycoon",
+            "trending-in-horror", "trending-in-adventure", "trending-in-sports",
         )
         sort_sem = asyncio.Semaphore(2)
 
@@ -467,8 +565,7 @@ class Roblox:
                         if g.get("universeId"):
                             ids.add(int(g["universeId"]))
 
-        # 3. High-yield queries specifically targeting emerging games (<1M visits, 50+ CCU)
-        import random
+        # 3. Deterministic rotating search sweep across niche indie genres + pagination
         emerging_terms = [
             "early access", "release", "beta", "alpha", "testing", "demo", "remake",
             "reborn", "revamp", "v1", "indie", "sandbox", "prototype", "experimental",
@@ -477,21 +574,48 @@ class Roblox:
             "battleground", "arena", "boxing", "racing", "obby", "survival", "horror",
             "shooter", "tactical", "roguelike", "deck", "crafting", "builder", "mining",
             "evolution", "raising", "cleaning", "heist", "stealth", "puzzle", "strategy",
-            "open world", "driving", "frontier", "odyssey", "quest", "chronicles"
+            "open world", "driving", "frontier", "odyssey", "quest", "chronicles",
+            "factory", "automation", "farming", "fishing", "cooking", "restaurant",
+            "bakery", "shop", "delivery", "truck", "train", "aviation", "flight",
+            "naval", "pirate", "medieval", "knight", "wizard", "magic", "alchemy",
+            "mech", "sci-fi", "space", "colony", "kingdom", "empire", "management",
+            "physics", "destruction", "ragdoll", "drift", "rally", "arcade", "rhythm",
+            "coop", "extraction", "survivors", "deckbuilder", "mechanics",
         ]
-        sample_terms = random.sample(emerging_terms, 6)
+        n_terms = len(emerging_terms)
+        start = Roblox._discover_cursor % n_terms
+        batch_size = 12
+        sample_terms = [emerging_terms[(start + i) % n_terms] for i in range(batch_size)]
+        Roblox._discover_cursor = (start + batch_size) % n_terms
+
         emerging_ids: list[int] = []
-        for term in sample_terms:
-            d = await self.get(f"https://apis.roblox.com/search-api/omni-search?searchQuery={term}&sessionId={sid}")
-            if d and "searchResults" in d:
-                for sr in d["searchResults"]:
+        for idx_t, term in enumerate(sample_terms):
+            page_token = ""
+            max_pages = 2 if idx_t < 4 else 1
+            for _ in range(max_pages):
+                params = {
+                    "SearchQuery": term,
+                    "SessionId": sid,
+                    "PageType": "Game",
+                    "PageSize": 40,
+                }
+                if page_token:
+                    params["PageToken"] = page_token
+                d = await self.get("https://apis.roblox.com/search-api/omni-search", **params)
+                if not d:
+                    break
+                for sr in d.get("searchResults", []):
                     for content in sr.get("contents", []):
                         uid = content.get("universeId")
                         if uid:
                             emerging_ids.append(int(uid))
-            await asyncio.sleep(0.12)
+                page_token = d.get("nextPageToken") or ""
+                if not page_token:
+                    break
+                await asyncio.sleep(0.1)
+            await asyncio.sleep(0.1)
 
-        # Prioritize emerging game IDs at the very front of discovery!
+        # Prioritize fresh rotating emerging game IDs ahead of explore sorts
         res_ids = list(dict.fromkeys(emerging_ids + list(ids)))
         Roblox._discover_cache = (time.time(), res_ids)
         return res_ids
@@ -745,6 +869,18 @@ class Roblox:
                             if not res["discord_source"]:
                                 res["discord_source"] = r_item[1]
                             break
+
+        # Step 4: owner's co-devs/friends ONLY if no direct Discord invite or tag was found
+        res["friend_contacts"] = []
+        if res["owner_id"] and not res["discord"] and not res["discord_tags"]:
+            try:
+                res["friend_contacts"] = await self.friends_contacts(res["owner_id"], limit=10)
+            except Exception as e:
+                print("friends lookup:", e)
+            for fc in res["friend_contacts"]:
+                if fc["discord"]:
+                    res["discord_source"] = res["discord_source"] or f"Friend {fc['username']}'s bio (ask them for an intro)"
+                    break
 
         # Deduplicate results
         res["discord"] = list(dict.fromkeys(filter(None, res["discord"])))

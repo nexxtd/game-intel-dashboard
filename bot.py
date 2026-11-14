@@ -6,6 +6,8 @@ from discord.ext import tasks
 import config
 import db
 import ai
+import picker
+import pipeline
 import scripts
 import sniper
 import engine
@@ -88,9 +90,10 @@ def lead_view(uid: int):
     for label, cid, style in [("📨 DM script", "dm", discord.ButtonStyle.primary),
                               ("👍 Good pick", "good", discord.ButtonStyle.success),
                               ("👎 Bad pick", "bad", discord.ButtonStyle.danger),
+                              ("✅ Contacted", "contacted", discord.ButtonStyle.secondary),
                               ("💬 Replied", "replied", discord.ButtonStyle.secondary),
                               ("🤝 Interested", "interested", discord.ButtonStyle.success),
-                              ("❌ Remove", "remove", discord.ButtonStyle.secondary)]:
+                              ("⏭️ Skip", "skip", discord.ButtonStyle.secondary)]:
         v.add_item(discord.ui.Button(label=label, custom_id=f"lead:{cid}:{uid}", style=style))
     return v
 
@@ -105,7 +108,8 @@ async def scout(i: discord.Interaction, game: str):
     r = await analyze(uid, deep=True, force=True)
     if not r:
         return await i.followup.send("Game not found or Roblox API temporarily unavailable.")
-    db.upsert_lead(uid, r["game"]["name"], r["ev"]["score"])
+    if not r["ev"]["decline"]:
+        db.upsert_lead(uid, r["game"]["name"], r["ev"]["score"])
     await i.followup.send(embed=build_embed(r), view=lead_view(uid))
 
 
@@ -276,13 +280,16 @@ async def teach(i: discord.Interaction, game: str, verdict: app_commands.Choice[
     g = gl[0] if gl else None
     if not g:
         return await i.followup.send("Game not found.")
+    db.save_games_meta([g])
+    picker.remember(uid, 1 if verdict.value == "good" else 0, g, source="feedback")
     db.add_feedback(uid, g["name"], verdict.value, reason, g.get("playing", 0), g.get("visits", 0))
     if verdict.value == "bad":
         db.set_status(uid, "bad")
         db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
         db.DB.commit()
         sniper.purge_bad_from_cache()
-    await i.followup.send(f"Learned: **{g['name']}** = {verdict.value} ({reason}). Database and sniper cache updated.")
+    picker.train()
+    await i.followup.send(f"Learned: **{g['name']}** = {verdict.value} ({reason}). AI model retrained ({picker.STATE['n']} labels).")
 
 
 @tree.command(name="refresh", description="Purge bad games and re-search pool applying AI learning")
@@ -316,7 +323,7 @@ async def snipe(i: discord.Interaction, view: app_commands.Choice[str], top: int
     games = await sniper.pool(rbx)
     res = sniper.apply(view.value, games)[:min(top, 25)]
     label, mn, mx, maxv, mine, key, _ = sniper.VIEWS[view.value]
-    rule = f"{mn}{'–' + str(mx) if mx else '+'} CCU · ≤{maxv:,} visits · eff ≥ {mine} · sorted by {key}"
+    rule = f"{mn}{'–' + str(mx) if mx else '+'} CCU · ≤{(maxv or config.MAX_VISITS):,} visits · eff ≥ {mine} · sorted by {key}"
     if not res:
         return await i.followup.send(f"**{label}** — nothing right now ({rule}). Pool size: {len(games)} games.")
     lines = []
@@ -373,14 +380,24 @@ async def broadcast_announcement(r: dict, view_name: str = "Rare finds", note: s
                        my_cut="Your commission in $ (optional)", note="Optional note (buyer, type...)")
 async def closed_deal(i: discord.Interaction, game: str, amount: float, my_cut: float = 0.0, note: str = ""):
     name = game
+    resolved_uid = None
+    resolved_game = None
     if "roblox.com" in game or game.isdigit():
         uid = await rbx.universe_from_input(game)
         if uid:
+            resolved_uid = uid
             gl = await rbx.games([uid])
             if gl:
-                name = gl[0]["name"]
+                resolved_game = gl[0]
+                name = resolved_game["name"]
+                db.save_games_meta([resolved_game])
+                db.upsert_lead(uid, name, 95, status="deal")
+            else:
                 db.set_status(uid, "deal", f"closed ${amount:,.0f}")
-                
+    if resolved_uid:
+        picker.remember(resolved_uid, 1, resolved_game, source="deal")
+        picker.train()
+
     db.add_deal(name, amount, my_cut, i.user.id, str(i.user), note)
     n, total, cuts = db.deal_totals()
     _, my_total, my_cuts = db.deal_totals(i.user.id)
@@ -438,12 +455,18 @@ async def on_interaction(i: discord.Interaction):
         pitch_text = dm_text(r)
         await i.followup.send(f"📨 **RoScouts Outreach DM Script:**\n```\n{pitch_text}\n```", ephemeral=True)
     elif action == "good":
+        await i.response.defer(ephemeral=True)
         gl = await rbx.games([uid])
-        g = gl[0] if gl else {}
+        g = gl[0] if gl else (db.get_game_meta(uid) or {})
         gname = g.get("name", f"universe {uid}")
+        if g.get("id"):
+            db.save_games_meta([g])
+        picker.remember(uid, 1, g or None, source="pick")
         db.add_feedback(uid, gname, "good", "Approved by human scout", g.get("playing", 0), g.get("visits", 0))
-        db.set_status(uid, "contacted")
-        await i.response.send_message(f"🧠 **AI Scout Trained:** Recorded **{gname}** as a **GOOD PICK**! Future reviews will look for similar traits.", ephemeral=True)
+        if not db.get_lead(uid):
+            db.upsert_lead(uid, gname, 75)
+        picker.train()
+        await i.followup.send(f"🧠 **AI Scout Trained:** Recorded **{gname}** as a **GOOD PICK** and retrained AI Picker ({picker.STATE['n']} labels). Kept in Outreach Queue!", ephemeral=True)
     elif action == "interested":
         db.set_status(uid, "interested")
         stats_txt = scripts.stats_request()
@@ -451,13 +474,13 @@ async def on_interaction(i: discord.Interaction):
     elif action == "bad":
         db.set_status(uid, "bad")
         await i.response.send_modal(BadModal(uid))
-    elif action == "remove":
+    elif action in ("remove", "skip"):
         db.delete_lead(uid)
         try:
-            await i.response.edit_message(content=f"❌ **Lead Removed from Pipeline & Dismissed** (by {i.user.mention})", embed=None, view=None)
+            await i.response.edit_message(content=f"⏭️ **Game Skipped & Dismissed** (by {i.user.mention})", embed=None, view=None)
         except Exception:
             try:
-                await i.response.send_message(f"❌ Lead removed from pipeline and dismissed.", ephemeral=True)
+                await i.response.send_message(f"⏭️ Game skipped and dismissed.", ephemeral=True)
             except Exception:
                 pass
     else:
@@ -473,15 +496,20 @@ class BadModal(discord.ui.Modal, title="Why is it bad? (teaches the AI)"):
         self.uid = uid
 
     async def on_submit(self, i: discord.Interaction):
+        await i.response.defer(ephemeral=True)
         gl = await rbx.games([self.uid])
-        g = gl[0] if gl else {}
+        g = gl[0] if gl else (db.get_game_meta(self.uid) or {})
         gname = g.get("name", f"universe {self.uid}")
+        if g.get("id"):
+            db.save_games_meta([g])
+        picker.remember(self.uid, 0, g or None, source="feedback")
         db.add_feedback(self.uid, gname, "bad", str(self.reason), g.get("playing", 0), g.get("visits", 0))
         db.set_status(self.uid, "bad")
         db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (self.uid,))
         db.DB.commit()
         sniper.purge_bad_from_cache()
-        await i.response.send_message(f"🧠 **AI Scout Trained:** **{gname}** marked as **BAD PICK** ('{self.reason}'). Removed from pool and database!", ephemeral=True)
+        picker.train()
+        await i.followup.send(f"🧠 **AI Scout Trained:** **{gname}** marked as **BAD PICK** ('{self.reason}') and AI retrained!", ephemeral=True)
 
 
 # ---------------- non-stop continuous auto scanner ----------------
@@ -501,14 +529,26 @@ async def auto_scan():
         mention = f"<@{tag_user}>" if tag_user else ""
 
         for r in found:
-            # Enrich winning game posts with full contacts for Discord
+            # Enrich winning game posts with full contacts & AI hook, and persist into Outreach Desk
             deep_r = await analyze(r["game"]["id"], r["game"], deep=True)
             if deep_r:
                 r.update(deep_r)
+                if db.get_lead(r["game"]["id"]):
+                    pipeline.save_intel(r["game"]["id"], deep_r)
             v_key = r.get("view_key")
             v_label = r.get("view") or "Alert"
-            # If alerts are enabled for this section, tag the user in Discord!
-            if v_key in alert_views:
+            try:
+                import picker
+                pick = picker.score(r["game"])
+            except Exception:
+                pick = None
+            hot = pick and config.HOT_PICK_SCORE and pick["ai_score"] >= config.HOT_PICK_SCORE
+            if hot:
+                why = ", ".join(pick["why"][:2])
+                content = (f"⚡ **HOT PICK {pick['ai_score']}/100** {mention}\nThe AI rates this new game highly"
+                           f"{f' ({why})' if why else ''}. Reach the owner before other scouts do.")
+            elif v_key in alert_views:
+                # If alerts are enabled for this section, tag the user in Discord!
                 content = f"🚨 **NEW {v_label.upper()} ALERT!** {mention}\nA new game has just been added to **{v_label}**!"
             else:
                 content = None

@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoScouts Scout · M&amp;A Scouting Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090e;
+  --panel: rgba(15, 19, 30, 0.78);
+  --panel-solid: #0f131e;
+  --panel-2: rgba(22, 28, 43, 0.85);
+  --panel-2-solid: #161c2b;
+  --hover: rgba(30, 38, 58, 0.72);
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --text: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+  --accent: #6366f1;
+  --accent-2: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --green: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --red: #f43f5e;
+  --red-soft: rgba(244, 63, 94, 0.14);
+  --r: 14px;
+  --r-sm: 9px;
+  --shadow-card: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 32px -18px rgba(0,0,0,.7);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.14), transparent),
+    radial-gradient(ellipse 50% 35% at 85% 0%, rgba(16, 185, 129, 0.06), transparent);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 14px/1.55 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .brand, .page-h h1 { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+.mono, code, pre, textarea.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, textarea, select {
+  font: inherit;
+  color: var(--text);
+  background: rgba(11, 14, 23, 0.85);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  padding: 9px 12px;
+  width: 100%;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+  background: rgba(13, 17, 28, 0.96);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+select option { background: #0f131e; color: var(--text); }
+.num { font-variant-numeric: tabular-nums; }
+svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.18); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.34); }
+
+/* ---------- shell ---------- */
+.shell { display: grid; grid-template-columns: 256px 1fr; min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh;
+  border-right: 1px solid var(--line);
+  background: rgba(10, 13, 22, 0.88);
+  backdrop-filter: blur(18px);
+  display: flex; flex-direction: column;
+  padding: 20px 14px 16px;
+  overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 20px; }
+.brand-text { display: grid; line-height: 1.15; }
+.brand-top { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 16px; letter-spacing: -.02em; }
+.brand-pro { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 99px; background: var(--accent-soft); color: #a5b4fc; border: 1px solid rgba(99,102,241,.28); }
+.brand-sub { font-size: 11px; font-weight: 500; color: var(--text-3); margin-top: 2px; font-family: 'Inter', sans-serif; }
+.logo {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  display: grid; place-items: center;
+  box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 22px -6px rgba(99, 102, 241, .75);
+  flex: none;
+}
+.logo svg { width: 17px; height: 17px; stroke: #fff; }
+
+.nav-sec { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 12px 10px 6px; }
+.nav-sec:first-child { padding-top: 0; }
+.nav {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: var(--r-sm);
+  color: var(--text-2); font-weight: 500; font-size: 13.5px;
+  width: 100%; text-align: left;
+  border: 1px solid transparent;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.nav:hover { background: var(--hover); color: var(--text); }
+.nav.on {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.18), rgba(99, 102, 241, 0.06));
+  border-color: rgba(99, 102, 241, 0.28);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
+}
+.nav.on svg { color: #818cf8; }
+.nav .step { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--text-3); width: 14px; text-align: center; }
+.nav.on .step { color: #a5b4fc; }
+.nav .badge {
+  margin-left: auto; font-size: 11px; font-weight: 600;
+  padding: 1px 7px; border-radius: 99px;
+  background: var(--amber-soft); color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+.side-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; }
+.pace {
+  padding: 12px; border-radius: var(--r);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
+}
+.pace-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; }
+.bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 8px; }
+.bar > i { display: block; height: 100%; border-radius: 99px; transition: width .3s ease; }
+
+.main { min-width: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 30px 34px 72px; }
+.page-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.page-h h1 { font-size: 25px; letter-spacing: -.025em; font-weight: 800; color: #f8fafc; }
+.page-h p { color: var(--text-2); margin-top: 3px; font-size: 13.5px; }
+.mobile-top { display: none; }
+
+/* ---------- pieces ---------- */
+.card {
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-card);
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 35px; padding: 0 13px; border-radius: var(--r-sm);
+  font-weight: 600; font-size: 13px; white-space: nowrap;
+  transition: transform .1s, background .14s, border-color .14s, filter .14s, opacity .14s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.btn-p {
+  background: linear-gradient(180deg, #6b6eff, #4f46e5);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 8px 20px -8px rgba(99, 102, 241, .75);
+}
+.btn-p:hover { filter: brightness(1.08); }
+.btn-g {
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #03150e;
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 20px -8px rgba(16, 185, 129, .6);
+}
+.btn-g:hover { filter: brightness(1.08); }
+.btn-s { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text); }
+.btn-s:hover { background: var(--hover); border-color: rgba(255,255,255,.2); }
+.btn-q { color: var(--text-2); border: 1px solid transparent; }
+.btn-q:hover { background: var(--hover); color: var(--text); border-color: var(--line); }
+.btn-x { color: var(--text-3); width: 34px; justify-content: center; padding: 0; border: 1px solid transparent; }
+.btn-x:hover { background: var(--red-soft); color: var(--red); border-color: rgba(244, 63, 94, .25); }
+.btn-sm { height: 29px; padding: 0 10px; font-size: 12px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+  background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line-2); white-space: nowrap;
+}
+.pill.g { background: var(--green-soft); color: #34d399; border-color: rgba(16, 185, 129, .24); }
+.pill.a { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245, 158, 11, .24); }
+.pill.r { background: var(--red-soft); color: #fb7185; border-color: rgba(244, 63, 94, .24); }
+.pill.v { background: var(--accent-soft); color: #a5b4fc; border-color: rgba(99, 102, 241, .28); }
+.dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; }
+
+.thumb {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: rgba(22, 28, 43, 0.9) center/cover;
+  border: 1px solid var(--line-2); flex: none;
+  box-shadow: 0 4px 12px -4px rgba(0,0,0,.6);
+}
+.thumb.lg { width: 56px; height: 56px; border-radius: 13px; }
+.muted { color: var(--text-2); } .faint { color: var(--text-3); } .small { font-size: 12px; }
+.empty { padding: 48px 20px; text-align: center; color: var(--text-2); }
+.empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+.link { color: #a5b4fc; font-weight: 500; } .link:hover { text-decoration: underline; color: #c7d2fe; }
+.row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  border: 1px solid var(--line-2);
+  background: rgba(7, 9, 14, 0.55);
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-left: 5px;
+  color: inherit;
+  opacity: .75;
+}
+
+/* search */
+.search { display: flex; align-items: center; gap: 10px; padding: 6px 7px 6px 15px; }
+.search input { border: 0; background: transparent; padding: 9px 0; box-shadow: none; font-size: 14.5px; }
+.search input:focus { background: transparent; box-shadow: none; }
+.search svg { color: var(--text-3); }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 22px; }
+.stat { padding: 15px 17px; position: relative; overflow: hidden; }
+.stat::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.09), transparent); }
+.stat .v { font-size: 23px; font-weight: 700; letter-spacing: -.025em; margin-top: 3px; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+/* focus metric strip */
+.mstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mcell { padding: 11px 13px; border-radius: var(--r-sm); background: rgba(11, 14, 23, 0.65); border: 1px solid var(--line); }
+.mcell .label { font-size: 10.5px; }
+.mcell .mv { font-size: 16px; font-weight: 700; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+/* segmented */
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: rgba(11, 14, 23, 0.8); border: 1px solid var(--line); border-radius: 11px; flex-wrap: wrap; }
+.seg button { padding: 6px 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--text-2); transition: background .14s, color .14s; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--panel-2-solid); color: var(--text); font-weight: 600; border: 1px solid var(--line-2); box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 4px 12px -4px rgba(0,0,0,.5); }
+.seg .c { font-size: 11px; color: var(--text-3); margin-left: 5px; font-family: 'JetBrains Mono', monospace; }
+.seg button.on .c { color: #a5b4fc; }
+
+/* game table */
+.tbl { overflow: hidden; }
+.thead, .trow { display: grid; grid-template-columns: minmax(0, 1fr) 74px 74px 132px 58px 316px; gap: 14px; align-items: center; padding: 0 18px; }
+.thead { height: 40px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; border-bottom: 1px solid var(--line); background: rgba(11, 14, 23, 0.45); }
+.th-sort { display: inline-flex; align-items: center; gap: 4px; text-transform: inherit; letter-spacing: inherit; font-weight: inherit; color: inherit; cursor: pointer; padding: 3px 0; transition: color .14s; }
+.th-sort:hover { color: var(--text); }
+.th-sort.on { color: #a5b4fc; }
+.trow { min-height: 70px; border-bottom: 1px solid var(--line); transition: background .12s; }
+.trow:last-child { border-bottom: 0; }
+.trow:hover { background: rgba(255, 255, 255, 0.025); }
+.tgame { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; color: #f8fafc; }
+.tname:hover { color: #a5b4fc; }
+.tsub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tnum { font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.tnum small { display: block; font-weight: 400; font-family: 'Inter', sans-serif; color: var(--text-3); font-size: 11px; }
+.health { display: grid; gap: 5px; }
+.health .bar { margin: 0; height: 5px; }
+.health span { font-size: 12px; font-weight: 600; }
+.tact { display: flex; gap: 6px; justify-content: flex-end; }
+.detail { padding: 18px 18px 20px 74px; border-bottom: 1px solid var(--line); background: rgba(9, 12, 20, 0.72); display: grid; gap: 14px; }
+.verdict { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(22, 28, 43, 0.45); border: 1px solid var(--line); }
+.verdict ul { margin: 6px 0 0 18px; padding: 0; color: var(--text-2); font-size: 13px; }
+.verdict li.flag { color: var(--amber); }
+.contact { display: grid; gap: 9px; padding: 13px 15px; border-radius: var(--r-sm); background: rgba(17, 22, 35, 0.8); border: 1px solid var(--line); font-size: 13px; }
+.contact .links { display: flex; flex-wrap: wrap; gap: 6px; }
+.chiplink {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 99px;
+  background: rgba(11, 14, 23, 0.85); border: 1px solid var(--line-2);
+  font-size: 12px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: border-color .14s, background .14s;
+}
+.chiplink:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.12); }
+.chiplink.hot { background: rgba(88, 101, 242, .18); border-color: rgba(88, 101, 242, .45); color: #c7d2fe; }
+.pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: rgba(11, 14, 23, 0.35); border-top: 1px solid var(--line); }
+
+/* outreach cards */
+.ocard { padding: 18px; display: grid; gap: 14px; }
+.ohead { display: flex; gap: 12px; align-items: center; }
+.ohead .meta { flex: 1; min-width: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.check { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-2); cursor: pointer; padding: 3px 0; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); padding: 0; }
+.check:has(input:checked) { color: var(--text); }
+.sec-t { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin-bottom: 8px; }
+
+/* settings */
+.form-sec { padding: 22px; display: grid; grid-template-columns: 230px 1fr; gap: 24px; }
+.form-sec + .form-sec { border-top: 1px solid var(--line); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.field .help { font-size: 12px; color: var(--text-3); margin-top: 5px; }
+.switch { position: relative; width: 40px; height: 22px; display: inline-block; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: rgba(255,255,255,.14); border-radius: 99px; transition: .2s; cursor: pointer; }
+.switch span::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 99px; transition: .2s; }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::before { transform: translateX(18px); }
+
+/* modal (Quick-Feedback Teach Modal) */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(4, 6, 11, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal-bg.hidden { display: none; }
+.modal-box {
+  width: 100%; max-width: 460px;
+  padding: 24px;
+  background: #0f131e;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255,255,255,.06) inset;
+  display: grid; gap: 14px;
+}
+.chip-btn {
+  padding: 6px 11px; border-radius: 8px;
+  background: var(--panel-2-solid); border: 1px solid var(--line-2);
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  transition: all .14s;
+}
+.chip-btn:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+
+/* toast */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
+  opacity: 0; pointer-events: none; transition: .25s; z-index: 70;
+  background: #141926; border: 1px solid var(--line-2);
+  padding: 11px 17px; border-radius: 12px; font-weight: 500;
+  display: flex; gap: 9px; align-items: center;
+  box-shadow: 0 16px 44px -8px rgba(0,0,0,.75); max-width: calc(100vw - 32px);
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast .dot { width: 8px; height: 8px; }
+
+@media (max-width: 980px) {
+  .thead { display: none; }
+  .trow { grid-template-columns: 1fr auto; grid-template-areas: "g a" "n n"; padding: 12px 14px; row-gap: 10px; }
+  .trow .tgame { grid-area: g; } .trow .tact { grid-area: a; }
+  .trow .tn { display: none; }
+  .trow .tmob { grid-area: n; display: flex !important; gap: 14px; font-size: 12px; color: var(--text-2); flex-wrap: wrap; }
+  .detail { padding-left: 14px; }
+  .grid3, .form-grid, .focus-grid, .mstrip { grid-template-columns: 1fr !important; }
+  .vgrid { grid-template-columns: repeat(2, 1fr) !important; }
+  .form-sec { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .mobile-top { display: flex; position: sticky; top: 0; z-index: 30; background: rgba(10,13,22,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 10px 16px; align-items: center; justify-content: space-between; gap: 10px; }
+  .mobile-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: rgba(10,13,22,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .mobile-nav .nav { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 4px; justify-content: center; text-align: center; }
+  .mobile-nav .nav .badge { position: absolute; margin: -4px 0 0 18px; }
+  .wrap { padding: 20px 16px 96px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .tact .btn-q span { display: none; }
+}
+@media (min-width: 761px) { .mobile-nav { display: none; } }
+.tmob { display: none !important; }
+</style>
+</head>
+<body>
+<div id="toast"><span class="dot"></span><span id="toast-msg"></span></div>
+
+<!-- Custom Quick-Feedback Modal -->
+<div id="teach-modal" class="modal-bg hidden" onclick="if(event.target===this)closeTeachModal()">
+  <div class="modal-box">
+    <div class="row-gap" style="justify-content:space-between">
+      <div class="row-gap">
+        <span id="teach-pill" class="pill g">Good pick</span>
+        <b id="teach-title" style="font-size:16px">Teach scanner</b>
+      </div>
+      <button class="btn btn-x btn-sm" onclick="closeTeachModal()">
+        <svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p id="teach-sub" class="small muted">Why is this game a good or bad match?</p>
+    <div id="teach-chips" class="row-gap"></div>
+    <input id="teach-reason" placeholder="Or type a custom reason..." onkeydown="if(event.key==='Enter')submitTeachModal();if(event.key==='Escape')closeTeachModal()">
+    <div class="row-gap" style="justify-content:flex-end">
+      <button class="btn btn-q" onclick="closeTeachModal()">Cancel</button>
+      <button id="teach-submit" class="btn btn-p" onclick="submitTeachModal()">Save &amp; Teach</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+      <div class="brand-text">
+        <div class="brand-top">RoScouts <span class="brand-pro">PRO</span></div>
+        <div class="brand-sub">M&amp;A Scouting Suite</div>
+      </div>
+    </div>
+    <nav id="nav" style="display:grid;gap:2px"></nav>
+    <div class="side-foot">
+      <button class="btn btn-s" style="justify-content:center;width:100%" onclick="scanNow(this)">
+        <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+        Scan Roblox
+      </button>
+      <div>
+        <div class="label" style="margin-bottom:6px">Sending from</div>
+        <select id="account"><option value="main">Main account</option><option value="alt">Alt account</option></select>
+      </div>
+      <div class="pace" id="pace"></div>
+      <a class="small link" href="/classic" style="padding:2px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span>Full Sniper Dashboard</span>
+        <span>→</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="mobile-top">
+      <div class="brand" style="padding:0"><div class="logo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div><span style="font-weight:800">RoScouts</span></div>
+      <span id="pace-mini" class="pill"></span>
+    </div>
+    <div class="wrap" id="page"></div>
+  </div>
+</div>
+<nav class="mobile-nav" id="mnav"></nav>
+
+<script>
+// ================= icons =================
+const IC = {
+  find: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>',
+  deal: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  ext: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  skip: '<path d="m5 4 10 8-10 8V4z"/><path d="M19 5v14"/>',
+  later: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+};
+const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
+
+// ================= core =================
+const S = { page: 'find', view: 'rare', sub: 'queue', gsort: '', qsort: 'fit', games: null, board: null, settings: null, deals: null, contacts: {}, checks: {}, open: {}, scout: null, icons: {} };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n || 0).toLocaleString();
+const short = n => n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n || 0);
+const acct = () => $('#account').value;
+const empty = (t, m) => `<div class="card empty"><b>${t}</b>${m || ''}</div>`;
+
+function toast(msg, bad) {
+  const t = $('#toast'); $('#toast-msg').textContent = msg;
+  t.querySelector('.dot').style.background = bad ? 'var(--red)' : 'var(--green)';
+  t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3800);
+}
+async function copy(text, msg) { try { await navigator.clipboard.writeText(text); toast(msg || 'Copied'); } catch { prompt('Copy this:', text); } }
+async function api(url, body) {
+  const r = await fetch(url, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(j.error || ('Error ' + r.status), true); throw new Error(j.error); }
+  return j;
+}
+const desk = body => api('/api/desk', body);
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } finally { if (btn) btn.disabled = false; } }
+
+// thumbnails: render a placeholder, then fill from one batched request
+const thumb = (uid, lg) => `<div class="thumb${lg ? ' lg' : ''}" data-uid="${uid}" ${S.icons[uid] ? `style="background-image:url('${esc(S.icons[uid])}')"` : ''}></div>`;
+async function fillThumbs() {
+  const need = [...document.querySelectorAll('.thumb[data-uid]')].map(e => e.dataset.uid).filter(u => !(u in S.icons));
+  if (need.length) Object.assign(S.icons, await api('/api/icons?ids=' + [...new Set(need)].join(',')).catch(() => ({})));
+  document.querySelectorAll('.thumb[data-uid]').forEach(e => { const u = S.icons[e.dataset.uid]; if (u) e.style.backgroundImage = `url('${u}')`; });
+}
+
+// ================= nav =================
+const PAGES = [
+  ['focus', 'Scout now', 'bolt', '', 'WORKFLOW'],
+  ['picks', 'AI Picks', 'spark', '', 'WORKFLOW'],
+  ['watch', 'Watchlist', 'eye', '', 'WORKFLOW'],
+  ['find', 'Find games', 'find', '1', 'WORKFLOW'],
+  ['outreach', 'Outreach', 'send', '2', 'WORKFLOW'],
+  ['deals', 'Deals', 'deal', '3', 'WORKFLOW'],
+  ['settings', 'Settings', 'gear', '', 'CONFIGURE'],
+];
+function navBtn([k, l, i, n]) {
+  const due = S.board ? S.board.followups.length : 0;
+  return `<button class="nav ${S.page === k ? 'on' : ''}" onclick="go('${k}')">
+    <span class="step">${n}</span>${ic(i)}<span>${l}</span>${k === 'outreach' && due ? `<span class="badge">${due}</span>` : ''}${k === 'focus' && S.board?.queue_total ? `<span class="badge" style="background:var(--accent-soft);color:#a5b4fc">${S.board.queue_total}</span>` : ''}${k === 'watch' && S.watch?.unseen ? `<span class="badge" style="background:var(--green-soft);color:var(--green)">${S.watch.unseen} new</span>` : ''}</button>`;
+}
+function navHtml(grouped = true) {
+  if (!grouped) return PAGES.map(navBtn).join('');
+  let last = '';
+  return PAGES.map(p => {
+    const hdr = p[4] !== last ? `<div class="nav-sec">${p[4]}</div>` : '';
+    last = p[4];
+    return hdr + navBtn(p);
+  }).join('');
+}
+function go(p) {
+  S.page = p; if (location.hash.slice(1) !== p) location.hash = p;
+  render(); ({focus: loadBoard, picks: loadPicks, watch: loadWatch, find: loadGames, outreach: loadBoard, deals: loadDeals, settings: loadSettings})[p]();
+}
+function render() {
+  $('#nav').innerHTML = navHtml(true);
+  $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+  $('#page').innerHTML = ({focus: pFocus, picks: pPicks, watch: pWatch, find: pFind, outreach: pOutreach, deals: pDeals, settings: pSettings})[S.page]();
+  pacingTick(); fillThumbs();
+}
+
+// ================= pacing =================
+function pacingTick() {
+  if (!S.board) return;
+  const p = S.board.pacing[acct()];
+  const wait = Math.max(0, p.next_ok_ts - Math.floor(Date.now() / 1000));
+  const pct = Math.min(100, p.used / p.cap * 100);
+  const col = wait <= 0 ? 'var(--green)' : 'var(--amber)';
+  const t = wait <= 0 ? 'Ready to DM' : `Wait ${Math.floor(wait/60)}:${String(wait%60).padStart(2,'0')}`;
+  $('#pace').innerHTML = `<div class="pace-top"><span style="color:${col};display:flex;gap:7px;align-items:center"><span class="dot"></span>${t}</span></div>
+    <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--red)' : 'var(--accent)'}"></i></div>
+    <div class="small faint" style="margin-top:6px">${p.used} of ${p.cap} DMs used · ${p.window_h}h window</div>`;
+  const m = $('#pace-mini'); m.className = 'pill ' + (wait <= 0 ? 'g' : 'a'); m.innerHTML = `<span class="dot"></span>${t} · ${p.used}/${p.cap}`;
+}
+setInterval(pacingTick, 1000);
+$('#account').onchange = pacingTick;
+function canSend() {
+  const p = S.board?.pacing[acct()];
+  if (!p || p.next_ok_ts <= Date.now() / 1000) return true;
+  return confirm('The timer says wait before your next DM (Discord bans accounts that DM too fast). Copy anyway?');
+}
+
+// ================= shared =================
+function health(eff) {           // eff = CCU per 1K visits -> per 1M = eff*1000
+  const r = eff * 1000;
+  const [t, c] = r >= 1000 ? ['Hot', 'var(--green)'] : r >= 300 ? ['Healthy', 'var(--green)'] : r >= 150 ? ['Okay', 'var(--amber)'] : ['Slow', 'var(--red)'];
+  const pct = Math.max(6, Math.min(100, Math.log10(Math.max(r, 50) / 50) / Math.log10(5000 / 50) * 100));
+  return `<div class="health"><span style="color:${c}">${t} <span class="faint num mono" style="font-weight:500">${eff.toFixed(1)}/1K</span></span><div class="bar"><i style="width:${pct}%;background:${c}"></i></div></div>`;
+}
+function contactBox(uid, lean) {
+  const c = S.contacts[uid]; if (!c) return '';
+  const L = c.locators || {};
+  const chip = (u, t, hot) => `<a class="chiplink${hot ? ' hot' : ''}" target="_blank" href="${esc(u)}">${t}</a>`;
+  const links = [
+    ...(c.discord || []).map(u => chip(u, ic('msg', 13) + esc(u.replace(/^https?:\/\//, '')), true)),
+    ...(c.discord_tags || []).map(t => `<span class="chiplink hot">${ic('msg', 13)}${esc(t)}</span>`),
+    ...(c.socials || []).slice(0, 4).map(u => chip(u, ic('ext', 13) + esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)))),
+    c.owner_profile ? chip(c.owner_profile, ic('user', 13) + 'Owner profile') : '',
+    c.group_url ? chip(c.group_url, ic('ext', 13) + 'Group') : '',
+    !lean && L.disboard_owner ? chip(L.disboard_owner, 'Disboard') : '',
+    !lean && L.x_owner ? chip(L.x_owner, 'X search') : '',
+    !lean && L.devforum_profile ? chip(L.devforum_profile, 'DevForum') : '',
+  ].filter(Boolean).join('');
+  const devs = (c.key_devs || []).slice(0, 4).map(d => `<a class="link" target="_blank" href="${esc(d.profile)}">${esc(d.username)}</a> <span class="faint">(${esc(d.role)})</span>`).join(', ');
+  const hints = (c.search_hints || []).slice(0, 6).map(esc).join(' · ');
+  return `<div class="contact">
+    <div class="row-gap"><span class="faint">Owner</span><b>${esc(c.owner_name || 'Unknown')}</b>
+      ${c.discord_source ? `<span class="pill g"><span class="dot"></span>Discord via ${esc(c.discord_source)}</span>` : '<span class="pill">No Discord link found</span>'}</div>
+    <div class="links">${links || '<span class="faint">No direct links. Try the searches, ask other devs, or skip it.</span>'}</div>
+    ${devs ? `<div><span class="faint">Other devs you can ask:</span> ${devs}</div>` : ''}
+    ${(c.friend_contacts || []).length ? `<div><span class="faint">People close to the owner (group co-devs) with contacts, ask for an intro:</span>
+      <div class="links" style="margin-top:6px">${c.friend_contacts.map(f => `<a class="chiplink${f.discord.length ? ' hot' : ''}" target="_blank" href="${esc(f.profile)}">${ic('user', 13)}${esc(f.username)}${f.discord.length ? ' · ' + esc(f.discord[0].replace(/^https?:\/\//, '')) : ''}</a>`).join('')}</div></div>` : ''}
+    ${hints && !lean ? `<div class="faint small">Search on Discord / X: ${hints}</div>` : ''}
+  </div>`;
+}
+function verdictBox(r) {
+  const ev = r.ev || {}, ai = r.ai || {};
+  const pts = [...(ev.reasons || []).map(x => `<li>${esc(x)}</li>`), ...(ev.flags || []).map(x => `<li class="flag">${esc(x)}</li>`)].join('');
+  const aiTxt = ai.reason || ai.summary || ai.verdict;
+  const badge = ev.decline ? `<span class="pill r">Skip</span>` : `<span class="pill g">Score ${ev.score}</span>`;
+  return `<div class="verdict">${badge}<div style="flex:1">
+      <b>${ev.decline ? esc(ev.decline) : `Looks good · ${esc(ev.trend || 'unknown')} trend`}</b>
+      ${pts ? `<ul>${pts}</ul>` : ''}${aiTxt ? `<div class="small muted" style="margin-top:6px">AI: ${esc(aiTxt)}</div>` : ''}
+    </div></div>`;
+}
+async function checkGame(uid, btn) {
+  if (S.open[uid] && S.checks[uid]) { S.open[uid] = false; render(); return; }
+  await busy(btn, async () => {
+    const r = await api('/api/analyze?uid=' + uid);
+    S.checks[uid] = r; S.contacts[uid] = r.contacts || {}; S.open[uid] = true; render();
+  });
+}
+
+// ================= Custom Quick-Feedback Modal =================
+const TEACH_CHIPS = {
+  good: ['Strong Golden Ratio', 'Original Concept', 'High Retention', 'Fast Growth'],
+  bad: ['Clone / Copycat', 'Dead CCU/Visits', 'IP / Copyright', 'Low Quality / Cashgrab'],
+};
+function openTeachModal(uid, verdict, game) {
+  S.teach = {uid, verdict, game};
+  const isGood = verdict === 'good';
+  const pill = $('#teach-pill');
+  pill.className = 'pill ' + (isGood ? 'g' : 'r');
+  pill.textContent = isGood ? 'Good pick' : 'Bad pick';
+  $('#teach-title').textContent = game?.name || 'Game #' + uid;
+  $('#teach-sub').textContent = isGood
+    ? 'What makes this a great pick? The scanner will look for more like it.'
+    : 'Why should the scanner hide and avoid games like this?';
+  $('#teach-chips').innerHTML = TEACH_CHIPS[verdict].map(r =>
+    `<button type="button" class="chip-btn" onclick="submitTeachModal('${esc(r)}')">${esc(r)}</button>`
+  ).join('');
+  const input = $('#teach-reason');
+  input.value = isGood ? 'original concept, growing' : 'clone / dead / IP';
+  const sub = $('#teach-submit');
+  sub.className = 'btn ' + (isGood ? 'btn-g' : 'btn-p');
+  $('#teach-modal').classList.remove('hidden');
+  setTimeout(() => { input.focus(); input.select(); }, 20);
+}
+function closeTeachModal() {
+  S.teach = null;
+  $('#teach-modal').classList.add('hidden');
+}
+async function submitTeachModal(presetReason) {
+  if (!S.teach) return;
+  const {uid, verdict, game} = S.teach;
+  const reason = (presetReason ?? $('#teach-reason').value).trim() || (verdict === 'good' ? 'good pick' : 'bad pick');
+  closeTeachModal();
+  await api('/api/teach', {uid, name: game?.name || '', verdict, reason, ccu: game?.ccu || 0, visits: game?.visits || 0});
+  toast(verdict === 'good' ? 'Thanks, the scanner will look for more like this.' : 'Hidden. It won\'t show again.');
+  loadGames(S.games?.page); loadBoard();
+}
+
+// ================= SCOUT NOW (focus mode) =================
+// One game at a time: owner + contacts already looked up, DM already written.
+S.fx = 0; S.later = []; S.dm = {};
+function focusList() {
+  const byOrder = arr => S.qsort === 'ccu' ? [...arr].sort((a, b) => (b.ccu || 0) - (a.ccu || 0)) : arr;
+  const q = byOrder((S.board?.queue || []).filter(g => !S.later.includes(g.uid)));
+  const later = byOrder((S.board?.queue || []).filter(g => S.later.includes(g.uid)));
+  return [...q, ...later];
+}
+const kbd = k => `<span class="kbd">${k}</span>`;
+function pFocus() {
+  const B = S.board;
+  if (!B) return `<div class="empty">Loading…</div>`;
+  const L = focusList();
+  const p = B.pacing[acct()];
+  const goal = p.cap, done = p.used;
+  const prog = `<div class="card" style="padding:15px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px">
+      <div style="flex:1;min-width:200px"><div class="row-gap" style="justify-content:space-between"><b style="font-size:13.5px">Today: <span class="mono">${done} / ${goal}</span> DMs</b>
+        <span class="small faint">${B.ready_total} of ${B.queue_total} queued games have a Discord or social link found</span></div>
+        <div class="bar"><i style="width:${Math.min(100, done / goal * 100)}%;background:linear-gradient(90deg,var(--accent),var(--green))"></i></div></div>
+      <span class="small muted">${B.prefetch?.running ? `${ic('spark', 13)} Finding owners: ${esc(B.prefetch.current)}` : `${B.followups.length} follow-ups due`}</span>
+      ${B.followups.length ? `<button class="btn btn-s btn-sm" onclick="S.sub='followups';go('outreach')">Do follow-ups</button>` : ''}
+    </div>`;
+  if (!L.length) return `<div class="page-h"><div><h1>Scout now</h1><p>Contact games one at a time.</p></div></div>${prog}
+    ${empty('Your queue is empty', `<div style="margin-top:12px"><button class="btn btn-p" onclick="go('find')">${ic('find', 14)}Find games</button> <button class="btn btn-s" onclick="scanNow(this)">${ic('refresh', 14)}Scan Roblox</button></div>`)}`;
+  if (S.fx >= L.length) S.fx = 0;
+  const g = L[S.fx], c = S.contacts[g.uid], it = g.outreach.intel || {};
+  if (!c && !S.fetching?.[g.uid]) setTimeout(() => focusFetch(g.uid), 0);
+  if (!S.dm[g.uid] && !S.dmLoading?.[g.uid]) { S.dmLoading = S.dmLoading || {}; S.dmLoading[g.uid] = 1; setTimeout(() => focusDm(g.uid), 0); }
+  const dm = S.dm[g.uid];
+  const discordUrl = c && (c.discord || [])[0];
+  const reasons = [...(it.reasons || []).slice(0, 4).map(x => `<li>${esc(x)}</li>`), ...(it.flags || []).slice(0, 3).map(x => `<li class="flag">${esc(x)}</li>`)].join('');
+  const name = (c && c.owner_name) || g.outreach.owner || g.creator || '';
+  const enc = encodeURIComponent(name);
+  const searches = name ? [
+    ['Disboard', `https://disboard.org/search?keyword=${enc}`],
+    ['X / Twitter', `https://x.com/search?q=%22${enc}%22&f=user`],
+    ['Google', `https://www.google.com/search?q=%22${enc}%22+discord`],
+    ['DevForum', `https://devforum.roblox.com/u/${enc}/summary`],
+  ] : [];
+  const variants = name ? [...new Set([name, name + 'Dev', 'Dev' + name, name + '_dev', name.toLowerCase()])] : [];
+  const others = (it.other_games || []).filter(x => x.name);
+  const ratio = g.visits ? (g.ccu / (g.visits / 1000)).toFixed(1) : '0.0';
+  return `<div class="page-h"><div><h1>Scout now</h1><p>Game ${S.fx + 1} of ${L.length} in focus · Contacts and DM script ready.</p></div>
+      <div class="row-gap">
+        <div class="seg"><button class="${(S.qsort || 'fit') === 'fit' ? 'on' : ''}" onclick="S.qsort='fit';S.fx=0;loadBoard(true)">Best fit</button><button class="${S.qsort === 'ccu' ? 'on' : ''}" onclick="S.qsort='ccu';S.fx=0;loadBoard(true)">CCU ↓</button></div>
+        <button class="btn btn-s btn-sm" onclick="focusMove(-1)">← Prev${kbd('←')}</button><button class="btn btn-s btn-sm" onclick="focusMove(1)">Next →${kbd('→')}</button></div></div>
+    ${prog}
+    <div style="display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px" class="focus-grid">
+      <div class="card ocard" style="align-content:start">
+        <div class="ohead">${thumb(g.uid, 1)}<div class="meta">
+          <a class="tname" style="font-size:17px" target="_blank" href="${esc(g.url)}">${esc(g.name)} ${ic('ext', 13)}</a>
+          <div class="tsub" style="margin-top:3px;display:flex;gap:6px;align-items:center">
+            <span class="pill" style="padding:1px 7px;font-size:10px">${g.creator_type === 'Group' ? 'Group' : 'Creator'}</span>
+            <span>${esc(g.creator || '?')}</span>
+          </div></div>${scorePill(g.score)}</div>
+        <div class="mstrip">
+          <div class="mcell"><div class="label">Active CCU</div><div class="mv" style="color:var(--green)">${fmt(g.ccu)}</div></div>
+          <div class="mcell"><div class="label">Total Visits</div><div class="mv">${short(g.visits)}</div></div>
+          <div class="mcell"><div class="label">CCU / 1K Visits</div><div class="mv" style="color:#a5b4fc">${ratio}</div></div>
+        </div>
+        ${reasons ? `<div class="verdict"><ul style="margin:0 0 0 18px">${reasons}</ul></div>` : ''}
+        ${it.ai ? `<div class="small muted" style="padding:10px 12px;border-radius:var(--r-sm);background:var(--accent-soft);border:1px solid rgba(99,102,241,.22)"><b style="color:#c7d2fe">AI Scout:</b> ${esc(it.ai)}</div>` : ''}
+        <div>
+          <div class="sec-t">Direct Contacts</div>
+          ${c ? contactBox(g.uid, true) : `<div class="contact faint">${ic('spark', 14)} Looking up the owner on public Roblox pages…</div>`}
+        </div>
+        ${name ? `<div><div class="sec-t">1-Click Search Locators for ${esc(name)}</div>
+          <div class="links row-gap">${searches.map(([l, u]) => `<a class="chiplink" target="_blank" href="${u}">${ic('find', 13)}${l}</a>`).join('')}</div>
+          <div class="small faint" style="margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span>Discord handle variants:</span>
+            ${variants.map(v => `<button class="chiplink mono" style="cursor:copy;font-size:11px" onclick="copy('${esc(v).replace(/'/g, '')}', 'Copied ${esc(v).replace(/'/g, '')}')">${esc(v)}</button>`).join('')}</div></div>` : ''}
+        ${others.length ? `<div><div class="sec-t">Owner's Other Games</div>
+          <div class="links row-gap">${others.map(o => `<a class="chiplink" target="_blank" href="${esc(o.url)}">${esc(o.name).slice(0, 34)} <span class="faint mono">${fmt(o.ccu)}</span></a>`).join('')}</div></div>` : ''}
+      </div>
+
+      <div class="card ocard" style="align-content:start;position:sticky;top:20px">
+        <div class="row-gap" style="justify-content:space-between">
+          <div class="row-gap"><b>DM Studio</b><span class="pill v" id="dm-name">${esc(dm?.name || '')}</span></div>
+          <button class="btn btn-s btn-sm" onclick="focusVariant(${g.uid})">${ic('refresh', 13)}Another script</button></div>
+        <textarea id="dm-text" class="mono" rows="11" style="font-size:12.5px;line-height:1.55">${esc(dm ? dm.text : 'Writing…')}</textarea>
+        <input id="contact-${g.uid}" placeholder="Where you're DMing them (e.g. @name on Discord)" value="${esc(g.outreach.contact)}">
+        <div style="display:grid;gap:8px">
+          ${discordUrl ? `<button class="btn btn-p" style="justify-content:center;height:41px" onclick="focusCopy(${g.uid}, true)">${ic('copy', 15)}Copy DM &amp; open their Discord${kbd('C')}</button>`
+                        : `<button class="btn btn-p" style="justify-content:center;height:41px" onclick="focusCopy(${g.uid})">${ic('copy', 15)}Copy DM${kbd('C')}</button>`}
+          <button class="btn btn-g" style="justify-content:center;height:41px" onclick="focusSent(${g.uid})">${ic('check', 15)}I sent it, next game${kbd('S')}</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn btn-s" style="justify-content:center" onclick="markContacted(${g.uid}, this)">${ic('check', 14)}Mark contacted</button>
+            <button class="btn btn-s" style="justify-content:center" onclick="focusSkip(${g.uid})">${ic('skip', 14)}Skip game${kbd('K')}</button>
+          </div>
+          <button class="btn btn-s" style="justify-content:center" onclick="focusLater(${g.uid})">${ic('later', 14)}No contact yet${kbd('L')}</button>
+        </div>
+        <div class="small faint">"I sent it" logs the DM, moves the game to Waiting, and copies your contact proof for ⏳progress. Press ${kbd('L')} if you can't find a contact yet.</div>
+      </div>
+    </div>`;
+}
+async function focusFetch(uid) {
+  S.fetching = S.fetching || {}; S.fetching[uid] = true;
+  try { const r = await api('/api/analyze?uid=' + uid); S.contacts[uid] = r.contacts || {}; S.checks[uid] = r;
+        if (r.ev?.decline) toast('Heads up: ' + r.ev.decline, true);
+        await loadBoard(true); } catch {}
+}
+async function focusDm(uid) {
+  const r = await desk({action: 'opener', uid});
+  S.dm[uid] = {text: r.text, variant: r.variant, name: r.name, all: null};
+  if (S.page === 'focus' && !typing()) { const t = $('#dm-text'); if (t) t.value = r.text; const n = $('#dm-name'); if (n) n.textContent = r.name; }
+}
+async function focusVariant(uid) {
+  const d = S.dm[uid]; if (!d) return;
+  if (!d.all) { const r = await desk({action: 'opener_all', uid}); d.all = r.texts; d.names = r.names; }
+  d.variant = (d.variant + 1) % d.all.length; d.text = d.all[d.variant]; d.name = d.names[d.variant];
+  $('#dm-text').value = d.text; $('#dm-name').textContent = d.name; toast(`Script ${d.variant + 1} of ${d.all.length}: ${d.name}`);
+}
+async function focusCopy(uid, openDiscord) {
+  if (!canSend()) return;
+  const text = $('#dm-text').value; S.dm[uid].text = text; pending[uid] = {variant: S.dm[uid].variant};
+  await copy(text, 'DM copied. Paste it, send, then press S.');
+  const c = S.contacts[uid]; if (openDiscord && c?.discord?.[0]) window.open(c.discord[0], '_blank');
+}
+async function focusSent(uid) {
+  pending[uid] = pending[uid] || {variant: S.dm[uid]?.variant || 0};
+  await sent(uid, 'opener');           // logs, copies proof, reloads board (game leaves the queue)
+}
+function focusLater(uid) { if (!S.later.includes(uid)) S.later.push(uid); toast('Moved to the end of the queue'); render(); }
+async function focusSkip(uid) { return skipGame(uid); }
+function focusMove(d) { const n = focusList().length; S.fx = (S.fx + d + n) % Math.max(1, n); render(); }
+document.addEventListener('keydown', e => {
+  if (S.teach) return;
+  if (S.page !== 'focus' || typing() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const g = focusList()[S.fx]; if (!g) return;
+  const k = e.key.toLowerCase();
+  if (k === 'c') { const c = S.contacts[g.uid]; focusCopy(g.uid, !!c?.discord?.[0]); }
+  else if (k === 's') focusSent(g.uid);
+  else if (k === 'l') focusLater(g.uid);
+  else if (k === 'k') focusSkip(g.uid);
+  else if (k === 'arrowright') focusMove(1);
+  else if (k === 'arrowleft') focusMove(-1);
+  else return;
+  e.preventDefault();
+});
+
+// ================= AI PICKS =================
+S.trained = 0;
+async function loadPicks() {
+  const [a, b] = await Promise.all([api('/api/picks?n=40&sort=' + (S.psort || 'payout')), api('/api/picks/next')]);
+  S.picks = a; S.tnext = b.game; if (S.page === 'picks') render();
+}
+const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
+function pPicks() {
+  const P = S.picks;
+  if (!P) return `<div class="empty">Ranking games…</div>`;
+  const st = P.status, T = S.tnext;
+  const chips = (arr, cls) => arr.map(([l]) => `<span class="pill ${cls}">${esc(l)}</span>`).join(' ');
+  const model = `<div class="card" style="padding:18px;display:grid;gap:14px">
+    <div class="row-gap" style="justify-content:space-between">
+      <div><b>Your AI scout</b><div class="small muted">Learns most from real results: a deal counts 6x, studio interest 4x, a reply 2.5x, your own pick 1x.</div></div>
+      <button class="btn btn-s btn-sm" onclick="retrain(this)">${ic('refresh', 13)}Retrain now</button></div>
+    <div class="stats" style="grid-template-columns:repeat(4,1fr);margin:0">
+      <div class="card stat"><div class="label">Examples</div><div class="v num">${st.n}</div><div class="small faint">${st.pos} good · ${st.neg} bad${st.by_claude ? ` · ${st.by_claude} from Claude` : ''}</div></div>
+      <div class="card stat"><div class="label">Accuracy</div><div class="v num">${st.accuracy == null ? '–' : pct(st.accuracy)}</div><div class="small faint">on games it didn't train on</div></div>
+      <div class="card stat"><div class="label">Trust in model</div><div class="v num">${pct(st.trust)}</div><div class="small faint">the rest uses the guide's rules</div></div>
+      <div class="card stat"><div class="label">Real outcomes</div><div class="v num">${st.outcomes || 0}</div><div class="small faint">replies and deals it learned from</div></div>
+    </div>
+    ${st.ready ? `<div class="row-gap small"><span class="muted">Learned it likes:</span> ${chips(st.top_pos, 'g') || '<span class="faint">nothing yet</span>'}</div>
+      <div class="row-gap small"><span class="muted">Learned it avoids:</span> ${chips(st.top_neg, 'r') || '<span class="faint">nothing yet</span>'}</div>`
+    : `<div class="small" style="color:var(--amber)">Not trained yet: it needs at least 2 good and 2 bad examples (you have ${st.pos} good, ${st.neg} bad). Label games below. Until then, picks use the guide's golden-ratio rules.</div>`}
+  </div>`;
+  const effOf = g => g.visits ? (g.ccu / (g.visits / 1000)) : 0;
+  const days = iso => iso ? Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 864e5)) : null;
+  const B = v => `<b style="color:var(--text)">${v}</b>`;
+  const train = T ? `<div class="card ocard" style="border-color:rgba(99,102,241,.28)">
+      <div class="row-gap" style="justify-content:space-between"><b>${ic('spark', 15)} Train the AI</b><span class="small faint">It shows the games it's least sure about, so each click teaches the most.</span></div>
+      <div class="ohead">${thumb(T.id, 1)}<div class="meta"><a class="tname" style="font-size:16px" target="_blank" href="https://www.roblox.com/games/${T.placeId}">${esc(T.name)} ${ic('ext', 13)}</a>
+        <div class="tsub">${esc(T.creator || '')}${T.genre ? ' · ' + esc(T.genre) : ''}</div></div>
+        <span class="pill v">AI guess: ${T.ai_score}% good</span></div>
+      <div class="row-gap small muted num" style="gap:10px">
+        <span class="pill g">${fmt(T.ccu)} CCU</span>
+        <span class="pill">${short(T.visits)} visits</span>
+        <span class="pill v">${effOf(T).toFixed(1)} CCU/1K</span>
+        ${T.favorites != null && T.visits ? `<span class="pill">${(T.favorites / T.visits * 1000).toFixed(0)} fav/1K</span>` : ''}
+        ${days(T.created) ? `<span class="pill">${days(T.created)}d old</span>` : ''}
+        ${days(T.updated) ? `<span class="pill">updated ${days(T.updated)}d ago</span>` : ''}</div>
+      ${T.description ? `<div class="small faint" style="max-height:60px;overflow:hidden">${esc(T.description)}</div>` : ''}
+      ${T.why && T.why.length ? `<div class="row-gap small"><span class="muted">AI leans good because:</span> ${T.why.map(w => `<span class="pill g">${esc(w)}</span>`).join('')}</div>` : ''}
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px">
+        <button class="btn btn-g" style="justify-content:center;height:42px" onclick="label(${T.id}, 1)">${ic('check', 15)}Good game${kbd('G')}</button>
+        <button class="btn btn-s" style="justify-content:center;height:42px;color:var(--red)" onclick="label(${T.id}, 0)">${ic('x', 15)}Bad game${kbd('B')}</button>
+        <button class="btn btn-q" style="height:42px" onclick="skipLabel()">Skip${kbd('→')}</button></div>
+      <div class="small faint">Good = you'd contact it (added to your queue). Bad = clone, dead, IP, or not worth it (hidden for good).</div>
+    </div>` : empty('Nothing left to label', 'Run a scan to bring in new games.');
+  const col = v => v >= 70 ? 'var(--green)' : v >= 45 ? 'var(--amber)' : 'var(--red)';
+  const pickGrid = '28px minmax(0,1fr) 112px 76px 76px 264px';
+  const rows = P.picks.map((g, i) => `<div class="trow" style="grid-template-columns:${pickGrid}">
+      <span class="faint num mono">${i + 1}</span>
+      <div class="tgame">${thumb(g.id)}<div style="min-width:0"><a class="tname" target="_blank" href="https://www.roblox.com/games/${g.placeId}">${esc(g.name)}</a>
+        <div class="tsub">${g.why.map(esc).join(' · ') || esc(g.creator || '')}${g.against.length ? ` <span style="color:var(--amber)">· ${g.against.map(esc).join(', ')}</span>` : ''}</div></div></div>
+      <div class="health"><span style="color:${col(g.ai_score)}">${g.ai_score}<span class="faint" style="font-weight:500">/100</span></span>
+        <div class="bar"><i style="width:${g.ai_score}%;background:${col(g.ai_score)}"></i></div></div>
+      <div class="tn tnum num">${fmt(g.ccu)}<small>CCU</small></div>
+      <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
+      <div class="tact">${g.queued ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="queuePick(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
+        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-s btn-sm" title="Skip game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-x btn-sm" title="Bad game (teaches the AI)" onclick="label(${g.id}, 0, true)">${ic('x', 14)}</button></div>
+    </div>`).join('');
+  return `<div class="page-h"><div><h1>AI Picks</h1><p>Every scanned game ranked by how likely you'd call it good. The more you train it, the better it gets.</p></div>
+      <div class="row-gap"><div class="seg"><button class="${(S.psort || 'payout') === 'payout' ? 'on' : ''}" onclick="S.psort='payout';loadPicks()">Biggest expected payout</button>
+        <button class="${S.psort === 'chance' ? 'on' : ''}" onclick="S.psort='chance';loadPicks()">Best chance</button>
+        <button class="${S.psort === 'ccu' ? 'on' : ''}" onclick="S.psort='ccu';loadPicks()">Highest CCU ↓</button></div>
+      <button class="btn btn-p" onclick="queueTop(this)">${ic('plus', 14)}Queue top 10</button></div></div>
+    <div style="display:grid;gap:16px">${model}${train}
+      <div class="card tbl">${P.picks.length ? `<div class="thead" style="grid-template-columns:${pickGrid}"><span>#</span><span>Game &amp; Signals</span><span>AI Score</span><span>Players</span><span>Visits</span><span></span></div>` + rows : '<div class="empty">No games to rank yet. Run a scan.</div>'}</div></div>`;
+}
+async function label(uid, good, fromList) {
+  await api('/api/picks/label', {uid, label: good});
+  S.trained++; toast(good ? 'Good: added to your queue and the AI learned it' : 'Bad: hidden, and the AI learned it');
+  if (fromList) S.picks.picks = S.picks.picks.filter(x => x.id !== uid);
+  const nx = await api('/api/picks/next'); S.tnext = nx.game; S.picks.status = nx.status; render();
+  if (S.trained % 5 === 0) setTimeout(loadPicks, 1500);   // re-rank every few labels (the model retrains in the background)
+}
+function skipLabel() {
+  S.skipT = S.skipT || []; if (S.tnext) S.skipT.push(S.tnext.id);
+  const L = S.picks.picks.filter(x => !x.labelled && !S.skipT.includes(x.id));
+  S.tnext = L.length ? {...L[Math.floor(L.length / 2)]} : null; render();
+}
+async function retrain(btn) { await busy(btn, async () => { await api('/api/picks/train', {}); await loadPicks(); toast('Retrained'); }); }
+async function queuePick(uid, btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/scout', {target: 'u:' + uid});
+    toast(r.ev.decline ? 'Not queued: ' + r.ev.decline : 'Queued', !!r.ev.decline); await loadPicks(); loadBoard();
+  });
+}
+async function queueTop(btn) {
+  await busy(btn, async () => {
+    const top = S.picks.picks.filter(g => !g.queued).slice(0, 10); let ok = 0;
+    for (const g of top) { try { const r = await api('/api/scout', {target: 'u:' + g.id}); if (!r.ev.decline) ok++; } catch (e) {} }
+    toast(`Queued ${ok} of ${top.length} (the rest failed a check)`); await loadPicks(); loadBoard();
+  });
+}
+document.addEventListener('keydown', e => {
+  if (S.teach) return;
+  if (S.page !== 'picks' || typing() || e.ctrlKey || e.metaKey || e.altKey || !S.tnext) return;
+  const k = e.key.toLowerCase();
+  if (k === 'g') label(S.tnext.id, 1); else if (k === 'b') label(S.tnext.id, 0); else if (k === 'arrowright') skipLabel(); else return;
+  e.preventDefault();
+});
+
+// ================= WATCHLIST =================
+async function loadWatch() {
+  S.watch = await api('/api/watch');
+  if (S.page === 'watch') { render(); if (S.watch.unseen) { api('/api/watch', {action: 'seen'}); S.watchSeenAt = S.watch.breakouts_total; } }
+}
+function spark(vals, w = 110, h = 30) {
+  if (!vals || vals.length < 2) return `<svg width="${w}" height="${h}"><line x1="0" y1="${h - 2}" x2="${w}" y2="${h - 2}" stroke="var(--line-2)" stroke-dasharray="3 3"/></svg>`;
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = (mx - mn) || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - mn) / r * (h - 6)).toFixed(1)}`).join(' ');
+  const up = vals[vals.length - 1] >= vals[0];
+  const col = up ? 'var(--green)' : 'var(--red)';
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+const ago = ts => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+function pWatch() {
+  const W = S.watch;
+  if (!W) return `<div class="empty">Loading watchlist…</div>`;
+  const stat = (l, v, sub, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="small faint">${sub || ''}</div></div>`;
+  const growth = gr => gr == null ? '' : `<span class="pill ${gr > 0.05 ? 'g' : gr < -0.05 ? 'r' : ''}">${gr > 0 ? '+' : ''}${Math.round(gr * 100)}%</span>`;
+  const bo = W.breakouts.map(r => `<div class="card ocard" style="border-color:rgba(62,207,142,.35)">
+      <div class="ohead">${thumb(r.universe_id, 1)}<div class="meta">
+        <a class="tname" style="font-size:15px" target="_blank" href="https://www.roblox.com/games/${r.place_id}">${esc(r.name)} ${ic('ext', 13)}</a>
+        <div class="tsub">${esc(r.creator || '')} · ${r.age != null ? r.age + 'd old · ' : ''}broke out ${ago(r.breakout_ts)}</div></div>
+        ${spark(r.spark, 130, 36)}</div>
+      <div class="row-gap"><span class="pill g"><span class="dot"></span>${esc(r.breakout_reason)}</span>
+        <span class="small muted num">${fmt(r.base_ccu)} → <b style="color:var(--text)">${fmt(r.last_ccu)}</b> CCU · AI ${r.ai_score}/100</span>
+        <span style="flex:1"></span>
+        <button class="btn btn-p btn-sm" onclick="go('focus')">${ic('bolt', 13)}Contact now</button></div>
+    </div>`).join('');
+  const row = r => `<div class="trow" style="grid-template-columns:minmax(0,1fr) 120px 110px 70px 70px">
+      <div class="tgame">${thumb(r.universe_id)}<div style="min-width:0"><a class="tname" target="_blank" href="https://www.roblox.com/games/${r.place_id}">${esc(r.name)}</a>
+        <div class="tsub">${esc(r.creator || '')}${r.age != null ? ' · ' + r.age + 'd old' : ''} · watching since ${ago(r.added_ts)}</div></div></div>
+      <div>${spark(r.spark)}</div>
+      <div class="tnum num">${fmt(r.base_ccu)} → ${fmt(r.last_ccu)}<small>CCU (start → now)</small></div>
+      <div>${growth(r.growth_24h)}</div>
+      <div class="tnum num" style="color:${r.ai_score >= 70 ? 'var(--green)' : r.ai_score >= 45 ? 'var(--amber)' : 'var(--text-2)'}">${r.ai_score ?? '–'}<small>AI</small></div>
+    </div>`;
+  const st = W.state;
+  return `<div class="page-h"><div><h1>Watchlist</h1><p>New games under ${W.max_age} days old that the AI follows every ${W.cycle_min} minutes. When one takes off, it lands here, in your queue, and pings you on Discord.</p></div>
+      <div class="row-gap"><button class="btn btn-s" onclick="watchAct('seed', this)">${ic('plus', 14)}Add from current scan</button>
+        <button class="btn btn-p" onclick="watchAct('check', this)">${ic('refresh', 14)}Check all now</button></div></div>
+    <div class="stats" style="margin-top:0">
+      ${stat('Watching', fmt(W.watching), 'young games being tracked')}
+      ${stat('Breakouts today', W.breakouts_24h, `${W.breakouts_total} all time`, W.breakouts_24h ? 'var(--green)' : '')}
+      ${stat('Last check', st.last_ts ? ago(st.last_ts) : 'starting…', st.running ? 'checking now…' : `${st.checked || 0} games checked`)}
+      ${stat('Dropped', fmt(W.dropped), 'never took off, no longer tracked')}
+    </div>
+    ${W.breakouts.length ? `<div class="sec-t" style="font-size:13px;margin-bottom:10px">${ic('spark', 14)} Breakouts</div><div style="display:grid;gap:12px;margin-bottom:22px">${bo}</div>` : ''}
+    <div class="sec-t" style="font-size:13px;margin-bottom:10px">Rising fastest (24h)</div>
+    <div class="card" style="margin-bottom:22px">${W.rising.length ? W.rising.map(row).join('') : `<div class="empty"><b>Nothing tracked yet</b>The watchlist fills up as scans run. Click "Add from current scan" to start now.</div>`}</div>
+    ${W.newest.length ? `<div class="sec-t" style="font-size:13px;margin-bottom:10px">Just added</div><div class="card">${W.newest.map(row).join('')}</div>` : ''}
+    <div class="small faint" style="margin-top:14px">Breakout = CCU tripled to 150+, or +80% in 24h at 100+ CCU, or crossed your CCU floor with strong stickiness, or an AI score of ${S.settings?.settings?.find?.(s => s.key === 'HOT_PICK_SCORE')?.value ?? 88}+ at 100+ CCU. Games that stay flat for 5 days are dropped.</div>`;
+}
+async function watchAct(action, btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/watch', {action});
+    toast(action === 'seed' ? `Added ${r.added} new games to the watchlist` : 'Checking every watched game now…');
+    setTimeout(loadWatch, action === 'check' ? 6000 : 300);
+  });
+}
+// Poll for breakouts everywhere in the app: toast + nav badge the moment one appears
+S.lastBreakouts = null;
+async function pollBreakouts() {
+  try {
+    const W = await api('/api/watch'); S.watch = W;
+    if (S.lastBreakouts != null && W.breakouts_total > S.lastBreakouts && W.breakouts[0]) {
+      toast(`📈 Breakout: ${W.breakouts[0].name}. ${W.breakouts[0].breakout_reason}`);
+      try { if (window.Notification && Notification.permission === 'granted') new Notification('Watchlist breakout', {body: W.breakouts[0].name + ': ' + W.breakouts[0].breakout_reason}); } catch (e) {}
+    }
+    S.lastBreakouts = W.breakouts_total;
+    $('#nav').innerHTML = navHtml(true);
+    $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+    if (S.page === 'watch' && !typing()) render();
+  } catch (e) {}
+}
+setInterval(pollBreakouts, 60000); setTimeout(pollBreakouts, 1500);
+try { if (window.Notification && Notification.permission === 'default') setTimeout(() => Notification.requestPermission(), 4000); } catch (e) {}
+
+// ================= 1. FIND =================
+const VIEWS = [['rare','Rare'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
+const GAME_SORTS = [['','View sort'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
+const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
+function pFind() {
+  const B = S.board, G = S.games, sc = S.scout;
+  const stat = (l, v, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div></div>`;
+  return `
+  <div class="page-h"><div><h1>Find games</h1><p>Rising, alive, original games that partner studios want.</p></div>
+    <button class="btn btn-s" onclick="scanNow(this)">${ic('refresh')}Scan Roblox</button></div>
+
+  <div class="card" style="padding:14px">
+    <div class="row-gap" style="justify-content:space-between;margin-bottom:10px">
+      <div class="seg">
+        <button class="${S.smode !== 'owner' ? 'on' : ''}" onclick="S.smode='game';render()">Check a game</button>
+        <button class="${S.smode === 'owner' ? 'on' : ''}" onclick="S.smode='owner';render()">Find an owner's contacts</button>
+      </div>
+      <div class="small faint">Also look on ${SOURCES.map(([n,u]) => `<a class="link" target="_blank" href="${u}">${n}</a>`).join(' · ')}</div>
+    </div>
+    <div class="search" style="background:rgba(11,14,23,.75);border:1px solid var(--line-2);border-radius:var(--r-sm)">${ic('find', 18)}
+      <input id="scout-in" placeholder="${S.smode === 'owner' ? 'Roblox username, profile link, group link, or game link' : 'Paste a Roblox game link or place ID to check it'}" onkeydown="if(event.key==='Enter')this.nextElementSibling.click()">
+      <button class="btn btn-p" onclick="${S.smode === 'owner' ? 'ownerLookup(this)' : 'scoutUrl(this)'}">${S.smode === 'owner' ? 'Find contacts' : 'Check game'}</button>
+    </div>
+  </div>
+  ${S.smode === 'owner' && S.finder ? finderResult() : ''}
+  ${sc ? `<div class="card" style="margin-top:14px;overflow:hidden">
+      <div class="ohead" style="padding:16px">${thumb(sc.uid, 1)}<div class="meta">
+        <a class="tname" target="_blank" href="https://www.roblox.com/games/${sc.game.rootPlaceId}">${esc(sc.game.name)}</a>
+        <div class="tsub num">${fmt(sc.game.playing)} CCU · ${fmt(sc.game.visits)} visits · ${esc(sc.game.creator?.name)}</div></div>
+        ${sc.ev.decline ? '' : `<button class="btn btn-g" onclick="go('outreach')">In your queue →</button>`}
+        <button class="btn btn-s btn-sm" onclick="markContacted(${sc.uid}, this)">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-s btn-sm" onclick="skipGame(${sc.uid}, this)">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-x" onclick="S.scout=null;render()">${ic('x')}</button></div>
+      <div class="detail" style="padding-left:16px;border-bottom:0">${verdictBox(sc)}${contactBox(sc.uid)}${otherGames(sc.other_games)}</div></div>` : ''}
+
+  <div class="stats">
+    ${stat('Matching games', G ? fmt(G.total_qualifying) : '–')}
+    ${stat('Ready to contact', B ? fmt(B.queue_total) : '–')}
+    ${stat('Follow-ups due', B ? B.followups.length : '–', B && B.followups.length ? 'var(--amber)' : '')}
+    ${stat('In conversation', B ? B.talking.length : '–')}
+  </div>
+
+  <div class="row-gap" style="justify-content:space-between;margin-bottom:12px">
+    <div class="seg">${VIEWS.map(([k,l]) => `<button class="${S.view===k?'on':''}" onclick="S.view='${k}';S.games=null;render();loadGames()">${l}</button>`).join('')}</div>
+    <div class="row-gap">
+      <div class="seg">${GAME_SORTS.map(([k,l]) => `<button class="${(S.gsort||'')===k?'on':''}" onclick="S.gsort='${k}';S.games=null;render();loadGames(1)">${l}</button>`).join('')}</div>
+      <label class="check small"><input type="checkbox" ${S.showContacted ? 'checked' : ''} onchange="S.showContacted=this.checked;loadGames()">Show contacted</label>
+      ${G ? `<span class="small faint">${G.total_qualifying} games · page ${G.page} of ${G.total_pages}</span>` : ''}</div>
+  </div>
+  <div class="card tbl" id="games">${gamesList()}</div>`;
+}
+function gamesList() {
+  const G = S.games;
+  if (!G) return `<div class="empty">Loading games…</div>`;
+  if (!G.games.length) return `<div class="empty"><b>Nothing here right now</b>Try another view or run a scan.</div>`;
+  const activeSort = S.gsort || G.sort || '';
+  const th = (k, label) => `<button type="button" class="th-sort ${activeSort === k ? 'on' : ''}" onclick="setGameSort('${k}')">${label}${activeSort === k ? ' ↓' : ''}</button>`;
+  return `<div class="thead"><span>Game</span>${th('ccu', 'Players')}${th('visits', 'Visits')}${th('eff', 'Health')}${th('growth', '24h')}<span></span></div>` +
+  G.games.map(g => {
+    const st = g.lead_status;
+    const pill = st === 'new' ? '<span class="pill v">Queued</span>' : st ? `<span class="pill">${esc(st)}</span>` : '';
+    const gr = g.growth ? `<span class="pill ${g.growth > 0 ? 'g' : 'r'}">${g.growth > 0 ? '+' : ''}${Math.round(g.growth*100)}%</span>` : '<span class="faint">—</span>';
+    const open = S.open[g.id] && S.checks[g.id];
+    return `<div class="trow">
+      <div class="tgame">${thumb(g.id)}<div style="min-width:0">
+        <a class="tname" target="_blank" href="https://www.roblox.com/games/${g.placeId}" title="${esc(g.name)}">${esc(g.name)}</a>
+        <div class="tsub" style="display:flex;gap:8px;align-items:center">${pill}<span style="overflow:hidden;text-overflow:ellipsis">${esc(g.creator?.name || '')}</span></div></div></div>
+      <div class="tn tnum num">${fmt(g.ccu)}<small>CCU</small></div>
+      <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
+      <div class="tn">${health(g.eff)}</div>
+      <div class="tn">${gr}</div>
+      <div class="tmob num"><b>${fmt(g.ccu)} CCU</b><span>${short(g.visits)} visits</span><span>${g.eff.toFixed(1)}/1K</span></div>
+      <div class="tact">
+        <button class="btn btn-q btn-sm" onclick="checkGame(${g.id}, this)">${ic(open ? 'x' : 'eye', 14)}<span>${open ? 'Close' : 'Check'}</span></button>
+        ${st ? '' : `<button class="btn btn-p btn-sm" onclick="queueGame(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
+        ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>`}
+        <button class="btn btn-s btn-sm" title="Skip this game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-x btn-sm" title="Bad pick (hide and teach the scanner)" onclick="badPick(${g.id})">${ic('x', 14)}</button>
+      </div></div>
+      ${open ? `<div class="detail">${verdictBox(S.checks[g.id])}${contactBox(g.id)}${otherGames(S.checks[g.id].other_games)}
+        <div class="row-gap"><button class="btn btn-s btn-sm" onclick="goodPick(${g.id})">${ic('star', 13)}Good pick (teach the scanner)</button>
+          <button class="btn btn-s btn-sm" onclick="announce(${g.id}, this)">${ic('bell', 13)}Post to Discord channel</button>
+          ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-g btn-sm" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Mark contacted</button>`}
+          <button class="btn btn-s btn-sm" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}Skip game</button></div></div>` : ''}`;
+  }).join('') +
+  (G.total_pages > 1 ? `<div class="pager"><button class="btn btn-s btn-sm" ${G.page<=1?'disabled':''} onclick="loadGames(${G.page-1})">← Previous</button>
+    <span class="small faint">Page ${G.page} of ${G.total_pages}</span>
+    <button class="btn btn-s btn-sm" ${G.page>=G.total_pages?'disabled':''} onclick="loadGames(${G.page+1})">Next →</button></div>` : '');
+}
+function setGameSort(sortKey) {
+  S.gsort = S.gsort === sortKey ? '' : sortKey;
+  S.games = null; render(); loadGames(1);
+}
+async function loadGames(page) {
+  S.games = await api(`/api/games?view=${S.view}&page=${page || 1}&page_size=20&show_contacted=${S.showContacted ? 1 : 0}&sort=${encodeURIComponent(S.gsort || '')}`);
+  if (S.page === 'find') render();
+}
+function otherGames(list) {
+  const L = (list || []).filter(x => x && x.name).slice(0, 6);
+  if (!L.length) return '';
+  return `<div><div class="sec-t">Same owner's other games</div><div class="links row-gap">${L.map(o =>
+    `<a class="chiplink${(o.discord || []).length ? ' hot' : ''}" target="_blank" href="${esc(o.url)}">${esc(o.name).slice(0, 34)} <span class="faint num">${fmt(o.ccu)} CCU</span>${(o.discord || []).length ? ' · has Discord' : ''}</a>`).join('')}</div></div>`;
+}
+async function ownerLookup(btn) {
+  const query = $('#scout-in').value.trim(); if (!query) return;
+  await busy(btn, async () => { S.finder = await api('/api/find_discord', {query}); render(); });
+}
+function finderResult() {
+  const F = S.finder, o = F.owner || {};
+  const key = 'finder';
+  S.contacts[key] = {owner_name: o.username || F.name, owner_profile: o.profile, discord: F.discord_links, discord_tags: F.discord_tags,
+                     socials: F.socials, key_devs: F.key_devs, search_hints: F.search_hints, locators: F.locators,
+                     discord_source: (F.discord_links || []).length ? 'their public pages' : null, group_url: F.group?.url};
+  return `<div class="card" style="margin-top:14px;padding:18px;display:grid;gap:12px">
+    <div class="ohead">${F.thumbnail ? `<div class="thumb lg" style="background-image:url('${esc(F.thumbnail)}')"></div>` : ''}<div class="meta">
+      <a class="tname" target="_blank" href="${esc(F.url || '#')}">${esc(F.name)}</a>
+      <div class="tsub">${esc(F.target_type)}${o.displayName ? ' · ' + esc(o.displayName) : ''}${(F.past_aliases || []).length ? ' · previously ' + F.past_aliases.map(esc).join(', ') : ''}</div></div>
+      <button class="btn btn-x" onclick="S.finder=null;render()">${ic('x')}</button></div>
+    ${contactBox(key)}${otherGames(F.other_games)}
+  </div>`;
+}
+async function goodPick(uid) {
+  const g = S.games?.games?.find(x => x.id === uid) || S.checks?.[uid]?.game || {name: 'Game #' + uid, ccu: 0, visits: 0};
+  openTeachModal(uid, 'good', g);
+}
+async function announce(uid, btn) {
+  await busy(btn, async () => { const r = await api('/api/announce', {view: S.view, uid});
+    toast(r.ok ? `Posted ${r.game} to Discord` : 'Discord bot not connected (run bot.py)', !r.ok); });
+}
+async function scoutUrl(btn) {
+  const target = $('#scout-in').value.trim(); if (!target) return;
+  await busy(btn, async () => { const r = await api('/api/scout', {target}); S.scout = r; S.contacts[r.uid] = r.contacts || {}; render(); loadBoard(); });
+}
+async function queueGame(uid, btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/scout', {target: 'u:' + uid});
+    S.checks[uid] = r; S.contacts[uid] = r.contacts || {};
+    if (r.ev.decline) { S.open[uid] = true; toast('Not queued: ' + r.ev.decline, true); } else toast('Added to your outreach queue');
+    await loadGames(S.games?.page); loadBoard();
+  });
+}
+async function badPick(uid) {
+  const g = S.games?.games?.find(x => x.id === uid) || S.checks?.[uid]?.game || {name: 'Game #' + uid, ccu: 0, visits: 0};
+  openTeachModal(uid, 'bad', g);
+}
+async function markContacted(uid, btn) {
+  await busy(btn, async () => {
+    const g = S.games?.games?.find(x => x.id === uid) || S.picks?.picks?.find(x => x.id === uid) || S.checks?.[uid]?.game || (S.scout?.uid === uid ? S.scout.game : null) || S.board?.queue?.find(x => x.uid === uid);
+    await api('/api/lead/status', {uid, status: 'contacted', name: g?.name || ''});
+    toast('Marked as contacted.');
+    if (S.games?.games) {
+      if (S.showContacted) S.games.games = S.games.games.map(x => x.id === uid ? {...x, lead_status: 'contacted'} : x);
+      else S.games.games = S.games.games.filter(x => x.id !== uid);
+    }
+    if (S.scout?.uid === uid) S.scout = null;
+    S.later = (S.later || []).filter(id => id !== uid);
+    if (S.page === 'picks') await loadPicks();
+    render();
+    loadBoard(true);
+    if (S.page === 'find') loadGames(S.games?.page);
+  });
+}
+async function skipGame(uid, btn) {
+  await busy(btn, async () => {
+    await api('/api/leads/delete', {uid});
+    toast('Skipped. Scans won\'t add it back.');
+    if (S.games?.games) S.games.games = S.games.games.filter(x => x.id !== uid);
+    if (S.picks?.picks) S.picks.picks = S.picks.picks.filter(x => x.id !== uid);
+    if (S.scout?.uid === uid) S.scout = null;
+    delete S.open[uid];
+    S.later = (S.later || []).filter(id => id !== uid);
+    render();
+    loadBoard(true);
+    if (S.page === 'picks') loadPicks();
+    else if (S.page === 'find') loadGames(S.games?.page);
+  });
+}
+async function scanNow(btn) {
+  await busy(btn, async () => {
+    toast('Scanning Roblox…');
+    const r = await api('/api/scan', {});
+    toast(r.message);
+    if (S.page === 'picks') loadPicks();
+    loadGames();
+    loadBoard();
+  });
+}
+
+// ================= 2. OUTREACH =================
+const SUBS = [['queue','To contact','queue_total'],['followups','Follow-ups due','followups'],['talking','In conversation','talking'],['waiting','Waiting','waiting'],['reply','Reply helper',null],['score','Scoreboard',null]];
+const SUB_HELP = {
+  queue: 'Find the owner, copy a DM, send it yourself, then log it. The contact proof is copied for ⏳progress.',
+  followups: 'No reply after a few days. Send one friendly bump.',
+  talking: 'Ask for stats, tick off what you get, then submit to several studios at once.',
+  waiting: 'You messaged them. Devs can take up to a week to reply.',
+  reply: 'Paste what an owner wrote and get a reply that keeps the deal moving (never names a price first).',
+  score: 'What is actually getting replies. Scripts rotate automatically, so this is a fair test between them.',
+};
+function pOutreach() {
+  const B = S.board;
+  if (!B) return `<div class="empty">Loading…</div>`;
+  const n = k => k === null ? '' : typeof B[k] === 'number' ? B[k] : B[k].length;
+  const body = ({queue: oQueue, followups: oFollow, talking: oTalking, waiting: oWaiting, reply: oReply, score: oScore})[S.sub]();
+  return `<div class="page-h"><div><h1>Outreach</h1><p>${SUB_HELP[S.sub]}</p></div>
+      <span class="pill">${B.contacted_24h} contacted in 24h</span></div>
+    <div class="seg" style="margin-bottom:16px">${SUBS.map(([k,l,c]) => `<button class="${S.sub===k?'on':''}" onclick="S.sub='${k}';render()">${l}<span class="c">${n(c)}</span></button>`).join('')}</div>
+    <div style="display:grid;gap:12px">${body}</div>`;
+}
+function head(g, right='') {
+  return `<div class="ohead">${thumb(g.uid, 1)}<div class="meta">
+      <a href="${esc(g.url)}" target="_blank" class="tname">${esc(g.name)}</a>
+      <div class="tsub num">${fmt(g.ccu)} CCU · ${short(g.visits)} visits · ${esc(g.creator || 'unknown owner')}${g.creator_type === 'Group' ? ' (group)' : ''}</div>
+    </div>${right}</div>`;
+}
+const scorePill = s => `<span class="pill ${s >= 70 ? 'g' : s >= 40 ? 'a' : ''}">Score ${s ?? '–'}</span>`;
+function oQueue() {
+  const B = S.board;
+  if (!B.queue.length) return empty('Queue is empty', 'Queue games from Find games, or run a scan.');
+  const sortBar = `<div class="row-gap" style="justify-content:space-between">
+    <span class="small faint">${B.queue_total} games in queue</span>
+    <div class="seg"><button class="${(S.qsort || 'fit') === 'fit' ? 'on' : ''}" onclick="S.qsort='fit';loadBoard(true)">Best fit</button><button class="${S.qsort === 'ccu' ? 'on' : ''}" onclick="S.qsort='ccu';loadBoard(true)">CCU ↓</button></div>
+  </div>`;
+  return sortBar + B.queue.map(g => `<div class="card ocard">
+    ${head(g, scorePill(g.score))}${contactBox(g.uid)}
+    <div class="row-gap">
+      <button class="btn btn-s" onclick="checkGame(${g.uid}, this)">${ic('user', 14)}Find owner</button>
+      <input id="contact-${g.uid}" placeholder="Where you DM them, e.g. @name on Discord" style="flex:1;min-width:200px;height:35px" value="${esc(g.outreach.contact)}">
+      <button class="btn btn-p" onclick="copyOpener(${g.uid})">${ic('copy', 14)}Copy DM</button>
+      <button class="btn btn-g" onclick="sent(${g.uid}, 'opener')">${ic('check', 14)}I sent it</button>
+      <button class="btn btn-s" title="Mark already contacted" onclick="markContacted(${g.uid}, this)">${ic('check', 14)}Contacted</button>
+      <button class="btn btn-s" title="Skip this game" onclick="skipGame(${g.uid}, this)">${ic('skip', 14)}Skip</button>
+    </div></div>`).join('') +
+    (B.queue_total > B.queue.length ? `<p class="small faint" style="text-align:center">Showing the top ${B.queue.length} of ${B.queue_total} by score</p>` : '');
+}
+function oFollow() {
+  const B = S.board;
+  if (!B.followups.length) return empty('Nothing due', 'Games land here when an owner hasn\'t replied after a few days.');
+  return B.followups.map(g => `<div class="card ocard">
+    ${head(g, `<span class="pill a">${g.days_since}d · ${g.outreach.followups} sent</span>`)}
+    ${g.legacy ? `<div class="small faint">Contacted before tracking started, so the date is an estimate. If they already answered, click "They replied".</div>` : ''}
+    <div class="row-gap">
+      <span class="small muted" style="flex:1">${esc(g.outreach.contact || 'No contact saved')} · ${esc(g.outreach.account)} account</span>
+      <button class="btn btn-p" onclick="copyFollowup(${g.uid})">${ic('copy', 14)}Copy follow-up</button>
+      <button class="btn btn-g" onclick="sent(${g.uid}, 'followup')">${ic('check', 14)}I sent it</button>
+      <button class="btn btn-s" onclick="replied(${g.uid})">${ic('msg', 14)}They replied</button>
+      <button class="btn btn-q" onclick="setStatus(${g.uid}, 'bad', 'No reply')">Give up</button>
+    </div></div>`).join('');
+}
+function oWaiting() {
+  const B = S.board;
+  if (!B.waiting.length) return empty('Nobody waiting', 'Games you\'ve messaged show up here.');
+  return `<div class="card tbl">${B.waiting.map(g => `<div class="trow" style="grid-template-columns:1fr auto;min-height:66px">
+    <div class="tgame">${thumb(g.uid)}<div style="min-width:0"><a class="tname" target="_blank" href="${esc(g.url)}">${esc(g.name)}</a>
+      <div class="tsub">${g.days_since != null ? g.days_since + ' days ago' : 'Contacted before tracking started'}${g.outreach.contact ? ' · ' + esc(g.outreach.contact) : ''}</div></div></div>
+    <div class="tact"><button class="btn btn-s btn-sm" onclick="replied(${g.uid})">${ic('msg', 14)}They replied</button></div></div>`).join('')}</div>`;
+}
+function replyBox(key, game, dev) {
+  const R = (S.replies || {})[key];
+  return `<div style="display:grid;gap:8px">
+    <textarea id="rep-${key}" rows="3" placeholder="Paste what the owner said…">${esc(R?.msg || '')}</textarea>
+    <div class="row-gap"><button class="btn btn-p btn-sm" onclick="getReply('${key}', ${JSON.stringify(game || '').replace(/"/g, '&quot;')}, ${JSON.stringify(dev || '').replace(/"/g, '&quot;')}, this)">${ic('spark', 13)}Write my reply</button>
+      <span class="small faint">Uses the RoScouts negotiation guide.</span></div>
+    ${R?.reply ? `<div class="contact">
+      ${R.analysis ? `<div class="small muted"><b>What they mean:</b> ${esc(R.analysis)}</div>` : ''}
+      <div style="white-space:pre-wrap">${esc(R.reply)}</div>
+      <div class="row-gap"><button class="btn btn-s btn-sm" onclick="copy(S.replies['${key}'].reply)">${ic('copy', 13)}Copy reply</button>
+        ${R.alt_reply ? `<button class="btn btn-q btn-sm" onclick="copy(S.replies['${key}'].alt_reply, 'Alternative copied')">${ic('copy', 13)}Copy alternative</button>` : ''}</div>
+      ${R.recommended_action ? `<div class="small faint">Next: ${esc(R.recommended_action)}</div>` : ''}
+    </div>` : ''}</div>`;
+}
+async function getReply(key, game, dev, btn) {
+  const msg = document.getElementById('rep-' + key).value.trim(); if (!msg) return toast('Paste their message first', true);
+  const ctxGame = key === 'free' ? ($('#rep-game')?.value || game) : game;
+  await busy(btn, async () => {
+    const r = await api('/api/chat/reply', {dev_message: msg, game_name: ctxGame || 'your game', dev_name: dev || 'there', uid: /^\d+$/.test(key) ? +key : undefined});
+    S.replies = S.replies || {}; S.replies[key] = {...r, msg}; render();
+  });
+}
+function oScore() {
+  const T = S.board.stats;
+  const p = v => v == null ? '–' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%';
+  const stat = (l, v, sub, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="small faint">${sub || ''}</div></div>`;
+  const table = (title, rows, note) => `<div class="card" style="padding:18px"><b>${title}</b>${note ? `<div class="small faint">${note}</div>` : ''}
+    <div style="display:grid;gap:10px;margin-top:12px">${rows.length ? rows.map(r => `<div style="display:grid;grid-template-columns:minmax(0,1.4fr) 2fr 110px;gap:12px;align-items:center">
+      <span class="small">${esc(r.name)}</span>
+      <div class="bar" style="margin:0;height:8px"><i style="width:${Math.min(100, (r.rate || 0) * 400)}%;background:var(--green)"></i></div>
+      <span class="small num mono" style="text-align:right"><b>${p(r.rate)}</b> <span class="faint">${r.replied}/${r.sent}</span></span></div>`).join('')
+      : '<span class="small faint">No DMs logged yet.</span>'}</div></div>`;
+  const best = T.by_script.filter(r => r.sent >= 10).sort((a, b) => (b.rate || 0) - (a.rate || 0))[0];
+  return `<div class="stats" style="margin:0">
+      ${stat('Owners contacted', T.contacted)}
+      ${stat('Reply rate', p(T.rate), `${T.replied} replied`, T.rate >= 0.1 ? 'var(--green)' : '')}
+      ${stat('Deals', T.deals, `$${fmt(T.commission)} earned`)}
+      ${stat('Earned per DM', T.per_dm == null ? '–' : '$' + T.per_dm, 'commission ÷ owners contacted', 'var(--green)')}
+    </div>
+    ${table('Reply rate by opening script', T.by_script, best ? `Best so far with 10+ sends: ${esc(best.name)}.` : 'Needs about 10 sends per script before the difference means anything.')}
+    ${table('Reply rate by game size', T.by_size, 'Bigger games pay more per deal. If they also reply, focus there.')}
+    ${table('Reply rate by account', T.by_account)}
+    ${T.median_reply_h != null ? `<div class="small faint">Owners who reply take a median of ${T.median_reply_h} hours.</div>` : ''}
+    <div class="small faint">Replies only count once you click "They replied" on a game (Follow-ups due or Waiting).</div>`;
+}
+function oReply() {
+  return `<div class="card ocard"><input id="rep-game" placeholder="Game name (optional)">${replyBox('free', '', '')}</div>`;
+}
+function oTalking() {
+  const B = S.board;
+  if (!B.talking.length) return empty('No conversations yet', 'When an owner replies, click "They replied" and the game moves here.');
+  return B.talking.map(g => {
+    const o = g.outreach, total = B.stat_items.length;
+    const stats = B.stat_items.map(([k, label]) => `<label class="check"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('');
+    const studios = B.studios.map((s, i) => `<div class="row-gap" style="justify-content:space-between">
+      <button class="btn btn-s btn-sm" onclick="copyTicket(${g.uid}, ${i})">${ic('file', 13)}${esc(s.name)}</button>
+      <label class="check small"><input type="checkbox" ${o.submissions[s.name] ? 'checked' : ''} onchange="submitted(${g.uid}, ${i}, this.checked)">Submitted</label></div>`).join('');
+    return `<div class="card ocard">
+      ${g.idle_days >= 1 ? `<div class="small" style="color:var(--amber)">No activity for ${g.idle_days} days. Reply or nudge them today, deals go cold fast.</div>` : ''}
+      ${head(g, `<span class="pill ${g.stats_done === total ? 'g' : 'v'}">${g.status === 'interested' ? 'Studio interested · ' : ''}Stats ${g.stats_done}/${total}</span>`)}
+      <div class="row-gap">
+        <button class="btn btn-s" onclick="copyScript('partners')">${ic('copy', 14)}Partner links</button>
+        <button class="btn btn-p" onclick="copyScript('go_to')">${ic('copy', 14)}Ask for stats</button>
+        <button class="btn btn-s" onclick="copyScript('studios_q')">${ic('copy', 14)}Which studios reached out?</button>
+        <button class="btn btn-s" onclick="copyScript('stats')">${ic('copy', 14)}Full stats list</button>
+        <span style="flex:1"></span>
+        ${g.status !== 'interested' ? `<button class="btn btn-q" onclick="setStatus(${g.uid}, 'interested')">Studio interested</button>` : ''}
+        <button class="btn btn-g" onclick="closeDeal(${g.uid})">Deal closed</button>
+        <button class="btn btn-q" onclick="setStatus(${g.uid}, 'bad', 'Not selling')">Dead end</button>
+      </div>
+      <div class="grid3" style="border-top:1px solid var(--line);padding-top:14px">
+        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Owner</div>
+          <label class="check"><input type="checkbox" ${o.friended ? 'checked' : ''} onchange="upd(${g.uid}, {friended: this.checked})">Friended on Roblox</label>
+          <label class="check"><input type="checkbox" ${o.analytics_role ? 'checked' : ''} onchange="upd(${g.uid}, {analytics_role: this.checked})">Got the analytics role</label>
+          <input placeholder="Studios already in touch" value="${esc(o.other_studios)}" onchange="upd(${g.uid}, {other_studios: this.value})">
+          <input placeholder="Current offer or evaluation" value="${esc(o.offer)}" onchange="upd(${g.uid}, {offer: this.value})">
+          <textarea rows="2" placeholder="Notes" onchange="upd(${g.uid}, {notes: this.value})">${esc(o.notes)}</textarea></div>
+        <div style="align-content:start"><div class="sec-t">Stats received</div>${stats}</div>
+        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Submit tickets</div>
+          ${studios || '<span class="small faint">Add studios in Settings.</span>'}
+          <p class="small faint">Never name a price first. No group chat with the owner unless a studio asks.</p></div>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:14px"><div class="sec-t">Reply helper</div>${replyBox(String(g.uid), g.name, o.owner || g.creator)}</div>
+      </div>`;
+  }).join('');
+}
+const typing = () => document.activeElement?.matches('input, textarea, select');
+async function loadBoard(force) {
+  S.board = await api(`/api/desk?n=60&sort=${encodeURIComponent(S.qsort || 'fit')}`);
+  for (const g of [...S.board.queue, ...S.board.followups, ...S.board.talking, ...S.board.waiting]) {
+    const it = g.outreach.intel;
+    if (it && it.owner !== undefined && !S.contacts[g.uid]) S.contacts[g.uid] = {...it, owner_name: it.owner};
+  }
+  $('#nav').innerHTML = navHtml(true); $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+  if (force || (['outreach', 'focus', 'find'].includes(S.page) && !typing())) render(); else pacingTick();
+}
+
+const pending = {};
+async function copyOpener(uid) {
+  if (!canSend()) return;
+  const r = await desk({action: 'opener', uid}); pending[uid] = {variant: r.variant};
+  copy(r.text, `DM script ${r.variant + 1} copied. Send it, then click "I sent it".`);
+}
+async function copyFollowup(uid) {
+  if (!canSend()) return;
+  const r = await desk({action: 'followup', uid}); pending[uid] = {variant: r.variant};
+  copy(r.text, `Follow-up ${r.variant + 1} copied`);
+}
+async function sent(uid, kind) {
+  const p = pending[uid] || {variant: 0};
+  const contact = document.getElementById('contact-' + uid)?.value || '';
+  const owner = (S.contacts[uid] || {}).owner_name || '';
+  const r = await desk({action: 'sent', uid, kind, variant: p.variant, account: acct(), contact, owner});
+  delete pending[uid];
+  if (kind === 'opener') await copy(r.proof, 'Logged. Contact proof copied, paste it in ⏳progress.');
+  else toast('Follow-up logged');
+  loadBoard();
+}
+async function replied(uid) { await desk({action: 'replied', uid}); toast('Moved to In conversation'); S.sub = 'talking'; loadBoard(); }
+async function setStatus(uid, status, notes) { await desk({action: 'status', uid, status, notes: notes || ''}); loadBoard(); }
+async function skip(uid) { if (!confirm('Skip this game? Scans won\'t add it back.')) return; await api('/api/leads/delete', {uid}); loadBoard(); }
+const upd = (uid, fields) => desk({action: 'update', uid, fields});
+async function toggleStat(uid, k, on) { const g = S.board.talking.find(x => x.uid === uid); g.outreach.stats[k] = on; await upd(uid, {stats: g.outreach.stats}); loadBoard(); }
+async function copyTicket(uid, i) { const s = S.board.studios[i].name; const r = await desk({action: 'ticket', uid, studio: s}); copy(r.text, `${s} ticket copied. Attach screenshots and post in 💵partners.`); }
+const submitted = (uid, i, on) => desk({action: 'submitted', uid, studio: S.board.studios[i].name, on});
+async function copyScript(k) { const r = await desk({action: 'scripts'}); copy(r[k]); }
+async function closeDeal(uid) { const g = S.board.talking.find(x => x.uid === uid); S.dealPrefill = g ? g.name : ''; await setStatus(uid, 'deal'); go('deals'); }
+
+// ================= 3. DEALS =================
+function pDeals() {
+  const D = S.deals;
+  const stat = (l, v, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div></div>`;
+  return `<div class="page-h"><div><h1>Deals</h1><p>You get paid when the studio closes the deal.</p></div></div>
+  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:0">
+    ${stat('Deals closed', D ? D.count : '–')}${stat('Total deal value', D ? '$' + fmt(D.total) : '–')}${stat('Your commission', D ? '$' + fmt(D.commissions) : '–', 'var(--green)')}
+  </div>
+  <div class="card" style="padding:18px;margin-bottom:16px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end">
+    <div class="field"><label>Game</label><input id="d-game" value="${esc(S.dealPrefill || '')}" placeholder="Game name or link"></div>
+    <div class="field"><label>Deal value ($)</label><input id="d-amt" type="number" min="0"></div>
+    <div class="field"><label>Your cut ($)</label><input id="d-cut" type="number" min="0"></div>
+    <button class="btn btn-g" onclick="addDeal(this)">${ic('plus', 14)}Add deal</button>
+  </div>
+  ${!D ? '' : D.deals.length ? `<div class="card tbl">${D.deals.map(d => `<div class="trow" style="grid-template-columns:1fr auto auto auto;min-height:60px">
+    <div><b>${esc(d.game)}</b><div class="tsub">${new Date(d.ts*1000).toLocaleDateString()}${d.user ? ' · ' + esc(d.user) : ''}</div></div>
+    <span class="num mono muted">$${fmt(d.amount)}</span><span class="num mono" style="color:var(--green);font-weight:600">+$${fmt(d.my_cut)}</span>
+    <button class="btn btn-x btn-sm" onclick="delDeal(${d.id})">${ic('x', 14)}</button></div>`).join('')}</div>` : empty('No deals yet', 'Close your first one and log it here.')}`;
+}
+async function loadDeals() { S.deals = await api('/api/deals'); if (S.page === 'deals') render(); }
+async function addDeal(btn) {
+  await busy(btn, async () => { await api('/api/deals/add', {game: $('#d-game').value, amount: $('#d-amt').value, my_cut: $('#d-cut').value}); S.dealPrefill = ''; toast('Deal saved 🎉'); loadDeals(); });
+}
+async function delDeal(id) { if (!confirm('Delete this deal?')) return; await api('/api/deals/delete', {id}); loadDeals(); }
+
+// ================= SETTINGS =================
+const GROUP_HELP = {
+  'You': 'How you appear in scripts.',
+  'What counts as a lead': 'Which games the scanner keeps.',
+  'Scanning': 'How often the bot scans.',
+  'Discord safety': 'RoScouts limits so your accounts don\'t get terminated.',
+  'Follow-ups': 'When a silent lead comes back up.',
+};
+function pSettings() {
+  const X = S.settings; if (!X) return `<div class="empty">Loading…</div>`;
+  const groups = {}; X.settings.forEach(s => (groups[s.group] = groups[s.group] || []).push(s));
+  const field = s => {
+    const id = 'set-' + s.key;
+    const changed = String(s.value) !== String(s.default);
+    const input = s.type === 'bool'
+      ? `<label class="switch"><input type="checkbox" id="${id}" ${s.value ? 'checked' : ''}><span></span></label>`
+      : `<input id="${id}" type="${s.type === 'int' ? 'number' : 'text'}" value="${esc(s.value)}">`;
+    return `<div class="field"><label for="${id}">${esc(s.label)}</label>${input}
+      ${s.help || changed ? `<div class="help">${esc(s.help)}${changed ? ` Default: ${esc(s.default)}.` : ''}</div>` : ''}</div>`;
+  };
+  return `<div class="page-h"><div><h1>Settings</h1><p>Stored in your local database. Click Save to apply.</p></div>
+      <button class="btn btn-p" onclick="saveSettings(this)">Save changes</button></div>
+    <div class="card" style="padding:16px 22px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><b>Quick presets</b><div class="small muted">The guide accepts any size of game as long as it isn't dead.</div></div>
+      <div class="row-gap">
+        <button class="btn btn-s" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:999999})">Early gems (100K–1M visits)</button>
+        <button class="btn btn-s" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:200000000, DEAD_CHECK:true})">All sizes (guide)</button>
+      </div></div>
+    <div class="card" style="margin-bottom:16px">${Object.entries(groups).map(([g, items]) => `<div class="form-sec">
+      <div><b>${esc(g)}</b><div class="small muted" style="margin-top:2px">${GROUP_HELP[g] || ''}</div></div>
+      <div class="form-grid">${items.map(field).join('')}</div></div>`).join('')}</div>
+    <div class="card">
+      <div class="form-sec"><div><b>Partner studios</b><div class="small muted" style="margin-top:2px">Paste each studio's extra requirements from its info channel. They're added to that studio's ticket.</div>
+        <div class="small" style="margin-top:8px;color:var(--amber)">RoScouts rule: games found on the RoScouts dashboard may only be submitted to these partners.</div></div>
+        <div style="display:grid;gap:14px">
+          ${X.studios.map((s, i) => `<div class="field"><div class="row-gap" style="justify-content:space-between;margin-bottom:6px"><label style="margin:0">${esc(s.name)}</label>
+              <button class="btn btn-q btn-sm" onclick="delStudio(${i})">Remove</button></div>
+            <textarea rows="2" placeholder="Extra stats or rules this studio asks for" onchange="saveStudio(${i}, this.value)">${esc(s.wants)}</textarea></div>`).join('')}
+          <div class="row-gap"><input id="new-studio" placeholder="New studio name" style="flex:1"><button class="btn btn-s" onclick="addStudio()">${ic('plus', 14)}Add studio</button></div>
+        </div></div></div>${viewsCard()}${learningCard()}${alertsCard()}`;
+}
+async function loadSettings() {
+  const [st, tr, al, vw] = await Promise.all([api('/api/settings'), api('/api/training').catch(() => null), api('/api/alerts').catch(() => null), api('/api/views').catch(() => null)]);
+  S.settings = st; S.training = tr; S.alerts = al; S.views = vw; if (S.page === 'settings') render();
+}
+const VIEW_ORDER = ['main', 'small', 'strong', 'rising', 'fresh', 'rare', 'gems'];
+function viewsCard() {
+  const V = S.views; if (!V) return '';
+  const n = (k, f, step) => `<input type="number" ${step ? `step="${step}"` : ''} data-v="${k}" data-f="${f}" value="${V.views[k][f] ?? ''}" placeholder="any" style="padding:6px 8px">`;
+  const row = k => { const r = V.views[k]; return `<div style="display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)">
+      <div class="row-gap" style="justify-content:space-between"><input data-v="${k}" data-f="label" value="${esc(r.label)}" style="max-width:260px;font-weight:600">
+        <select data-v="${k}" data-f="sort" style="width:auto">${[['eff', 'Sort: efficiency'], ['ccu', 'Sort: players'], ['growth', 'Sort: growth'], ['visits', 'Sort: visits']].map(([v, l]) => `<option value="${v}" ${r.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px" class="vgrid">
+        <label class="small faint">Min CCU${n(k, 'min_ccu')}</label><label class="small faint">Max CCU${n(k, 'max_ccu')}</label>
+        <label class="small faint">Min visits${n(k, 'min_visits')}</label><label class="small faint">Max visits${n(k, 'max_visits')}</label>
+        <label class="small faint">Min efficiency${n(k, 'min_eff', '0.1')}</label><label class="small faint">Max age (days)${n(k, 'max_age')}</label>
+        <label class="small faint">Min 24h growth${n(k, 'min_growth', '0.05')}</label></div>
+      <div class="small faint">${ic('spark', 12)} ${esc(V.notes[k] || '')}</div></div>`; };
+  return `<div class="card" style="margin-top:16px"><div class="form-sec">
+    <div><b>Scan views</b><div class="small muted" style="margin-top:2px">What each tab on Find games shows. Efficiency = CCU per 1,000 visits (0.6 = 600 CCU per 1M visits). Leave a box empty for "any". Growth 0.3 = +30% in 24h.</div>
+      <div class="small faint" style="margin-top:8px">Global floor: ${V.min_ccu} CCU, ${fmt(V.max_visits)} max visits. Saving lowers the floor automatically if a view needs smaller games.</div>
+      <div class="row-gap" style="margin-top:12px"><button class="btn btn-p btn-sm" onclick="saveViews(this)">Save views</button>
+        <button class="btn btn-q btn-sm" onclick="resetViews(this)">Use research-backed defaults</button></div></div>
+    <div>${VIEW_ORDER.filter(k => V.views[k]).map(row).join('')}</div>
+  </div></div>`;
+}
+async function saveViews(btn) {
+  const views = {};
+  document.querySelectorAll('[data-v]').forEach(el => { (views[el.dataset.v] = views[el.dataset.v] || {})[el.dataset.f] = el.value === '' ? null : el.value; });
+  await busy(btn, async () => { S.views = await api('/api/views', {views}); toast('Views saved. New scans use them right away.'); S.games = null; loadSettings(); });
+}
+async function resetViews(btn) {
+  if (!confirm('Replace your views with the research-backed defaults?')) return;
+  await busy(btn, async () => { S.views = await api('/api/views', {reset: true}); toast('Research-backed views applied'); S.games = null; loadSettings(); });
+}
+function learningCard() {
+  const T = S.training; if (!T) return '';
+  return `<div class="card" style="margin-top:16px"><div class="form-sec">
+    <div><b>Scanner learning</b><div class="small muted" style="margin-top:2px">Your good / bad picks. The scanner hides bad ones and boosts games like your good ones.</div>
+      <div class="row-gap" style="margin-top:10px"><span class="pill g">${T.stats.good} good</span><span class="pill r">${T.stats.bad} bad</span></div>
+      <button class="btn btn-s btn-sm" style="margin-top:10px" onclick="relearn(this)">${ic('refresh', 13)}Clean &amp; re-scan</button></div>
+    <div style="max-height:320px;overflow:auto;display:grid;gap:2px">${T.items.length ? T.items.map(x => `<div class="row-gap" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+        <div style="min-width:0"><span class="pill ${x.verdict === 'good' ? 'g' : 'r'}">${x.verdict}</span> <b class="small">${esc(x.name)}</b>
+          <div class="small faint">${esc(x.reason || '')}</div></div>
+        <button class="btn btn-x btn-sm" title="Undo" onclick="delFeedback(${x.id})">${ic('trash', 13)}</button></div>`).join('') : '<span class="small faint">No picks yet. Use Good pick / ✕ on the Find page.</span>'}</div>
+  </div></div>`;
+}
+function alertsCard() {
+  const A = S.alerts; if (!A) return '';
+  return `<div class="card" style="margin-top:16px"><div class="form-sec">
+    <div><b>Discord alerts</b><div class="small muted" style="margin-top:2px">When the bot (bot.py) finds a game in these views, it posts it and tags you.</div></div>
+    <div class="row-gap">${VIEWS.map(([k, l]) => `<label class="check" style="padding:6px 10px;border:1px solid var(--line-2);border-radius:8px">
+      <input type="checkbox" ${A.alert_views.includes(k) ? 'checked' : ''} onchange="toggleAlert('${k}')">${l}</label>`).join('')}</div>
+  </div></div>`;
+}
+async function relearn(btn) { await busy(btn, async () => { await api('/api/refresh_learning?view=' + S.view, {}); toast('Cleaned and re-scanned'); S.games = null; loadSettings(); }); }
+async function delFeedback(id) { await api('/api/training/delete', {id}); loadSettings(); }
+async function toggleAlert(view) { const r = await api('/api/alerts/toggle', {view}); S.alerts.alert_views = r.alert_views; toast(`${r.label}: alerts ${r.enabled ? 'on' : 'off'}`); }
+async function saveSettings(btn) {
+  const values = {};
+  S.settings.settings.forEach(s => { const el = document.getElementById('set-' + s.key); values[s.key] = s.type === 'bool' ? el.checked : el.value; });
+  await busy(btn, async () => { await api('/api/settings', {values}); toast('Saved. Restart the app after changing visit limits.'); S.games = null; loadSettings(); loadBoard(); });
+}
+async function preset(values) { await api('/api/settings', {values}); toast('Preset applied. Restart the app so scans use it.'); S.games = null; loadSettings(); }
+async function saveStudio(i, wants) { const r = await desk({action: 'save_studio', name: S.settings.studios[i].name, wants}); S.settings.studios = r.studios; toast('Saved'); }
+async function addStudio() { const name = $('#new-studio').value.trim(); if (!name) return; const r = await desk({action: 'save_studio', name, wants: ''}); S.settings.studios = r.studios; render(); }
+async function delStudio(i) { const name = S.settings.studios[i].name; if (!confirm('Remove ' + name + '?')) return; const r = await desk({action: 'delete_studio', name}); S.settings.studios = r.studios; render(); }
+
+// ================= boot =================
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== S.page && PAGES.some(p => p[0] === h)) go(h); });
+loadBoard(); setInterval(loadBoard, 60000);
+go(PAGES.some(p => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'focus');
+</script>
+</body>
+</html>

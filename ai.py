@@ -8,8 +8,10 @@ import time
 import config
 import db
 
-_rate_limited_until: float = 0.0
+_model_cooldowns: dict[str, float] = {}
+_daily_free_exhausted_until: float = 0.0
 _ai_review_cache: dict[int, tuple[float, dict]] = {}
+_rr_counter: int = 0
 
 KNOWLEDGE = (pathlib.Path(__file__).parent / "knowledge" / "scouting_guide.md").read_text(encoding="utf-8")
 try:
@@ -17,16 +19,135 @@ try:
 except Exception:
     NEGOTIATION_GUIDE = "You are a master negotiation psychologist closing deals for Roblox creators."
 
-# Expanded list of free models to try in order
+# Fast, verified free OpenRouter models prioritized by observed reliability and latency
 FALLBACK_MODELS = [
-    "google/gemma-4-31b-it:free",
-    "google/gemma-4-26b-a4b-it:free",
-    "nvidia/nemotron-3.5-super-vl:free",
-    "nvidia/nemotron-3.5-lightning:free",
+    "cohere/north-mini-code:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "liquid/lfm-3-1.7b:free",
-    "cohere/north-mini-code:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
 ]
+
+
+def _ordered_models(max_models: int = 4) -> list[str]:
+    """Return active non-cooled OpenRouter models rotated across fast providers."""
+    global _rr_counter
+    now = time.time()
+    configured = [m for m in (config.OPENROUTER_MODELS or []) if ":free" not in m and m not in FALLBACK_MODELS]
+    extra_cfg = [m for m in (config.OPENROUTER_MODELS or []) if m not in configured]
+    # Rotate only among the top 3 verified fast models to distribute RPM across providers
+    fast_pool = list(FALLBACK_MODELS[:3])
+    rot = _rr_counter % len(fast_pool)
+    _rr_counter += 1
+    rotated_fast = fast_pool[rot:] + fast_pool[:rot]
+    candidates = list(dict.fromkeys(configured + rotated_fast + FALLBACK_MODELS[3:] + extra_cfg))
+    if now < _daily_free_exhausted_until:
+        candidates = [m for m in candidates if ":free" not in m]
+        if not candidates:
+            return []
+    ready = [m for m in candidates if _model_cooldowns.get(m, 0.0) <= now]
+    if not ready:
+        # If every model recently hit cooldown, try the ones whose cooldown expires soonest
+        ready = sorted(candidates, key=lambda m: _model_cooldowns.get(m, 0.0))
+    return ready[:max_models]
+
+
+def _parse_json_object(raw: str, required_keys: tuple[str, ...]) -> dict | None:
+    if not raw:
+        return None
+    cleaned = re.sub(r"<think>.*?</think>", "", raw, flags=re.S).strip()
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.I | re.S).strip()
+    for candidate in [cleaned, *re.findall(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", cleaned, flags=re.S)]:
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict) and all(k in parsed for k in required_keys):
+                return parsed
+        except Exception:
+            continue
+    m = re.search(r"\{.*\}", cleaned, flags=re.S)
+    if m:
+        try:
+            parsed = json.loads(m.group(0))
+            if isinstance(parsed, dict) and all(k in parsed for k in required_keys):
+                return parsed
+        except Exception:
+            pass
+    return None
+
+
+async def _call_openrouter_json(
+    prompt: str,
+    required_keys: tuple[str, ...],
+    title: str = "RoScouts Bot",
+    temperature: float = 0.3,
+    timeout_s: float = 8.0,
+    max_models: int = 5,
+) -> dict | None:
+    global _daily_free_exhausted_until
+    if not enabled():
+        return None
+    models = _ordered_models(max_models=max_models)
+    if not models:
+        return None
+    headers = {
+        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
+        "X-Title": title,
+        "Content-Type": "application/json",
+    }
+    try:
+        async with aiohttp.ClientSession() as s:
+            for model in models:
+                if ":free" in model and time.time() < _daily_free_exhausted_until:
+                    continue
+                body = {
+                    "model": model,
+                    "temperature": temperature,
+                    "messages": [{"role": "user", "content": prompt}],
+                }
+                try:
+                    async with s.post(
+                        "https://openrouter.ai/api/v1/chat/completions",
+                        json=body,
+                        headers=headers,
+                        timeout=aiohttp.ClientTimeout(total=timeout_s),
+                    ) as r:
+                        if r.status == 429:
+                            err_txt = await r.text()
+                            rem = r.headers.get("X-RateLimit-Remaining")
+                            reset_ms = r.headers.get("X-RateLimit-Reset")
+                            if (":free" in model) and ("free-models-per-day" in err_txt or rem == "0"):
+                                try:
+                                    reset_ts = float(reset_ms) / 1000.0 if reset_ms else (time.time() + 1800)
+                                    _daily_free_exhausted_until = min(time.time() + 3600, max(time.time() + 300, reset_ts))
+                                except Exception:
+                                    _daily_free_exhausted_until = time.time() + 1800
+                                continue
+                            _model_cooldowns[model] = time.time() + 600
+                            continue
+                        if r.status in (400, 404, 502, 503):
+                            _model_cooldowns[model] = time.time() + 120
+                            continue
+                        if r.status != 200:
+                            continue
+                        d = await r.json()
+                        if not isinstance(d, dict) or not d.get("choices"):
+                            continue
+                        msg = d["choices"][0].get("message") or {}
+                        raw = msg.get("content") or msg.get("reasoning") or ""
+                        parsed = _parse_json_object(raw, required_keys)
+                        if parsed is not None:
+                            parsed["_model"] = model
+                            return parsed
+                except (asyncio.TimeoutError, aiohttp.ClientError, json.JSONDecodeError):
+                    continue
+                except Exception as e:
+                    print(f"AI warning on model {model}:", e)
+                    continue
+    except Exception:
+        return None
+    return None
 
 
 def enabled():
@@ -83,11 +204,15 @@ def _heuristic_review(game: dict, ev: dict, passes: list | None) -> dict:
     like = ev.get("like")
     n_passes = len(passes) if passes is not None else 0
 
-    # Auto decline / IP check / Religious / Idolatry check / Max visits check
+    # Auto decline / IP check / Clone & Mod check / Religious / Idolatry check / Max visits check
     is_blk, blk_reason = config.check_blocked(name, desc)
-    low = name.lower()
+    low = f"{name} {(desc or '')[:400]}".lower()
     ip_risk = is_blk or any(k in low for k in config.BLOCKED_KEYWORDS if k != "mount")
-    clone_risk = "clone" in low or "copy" in low or bool(game.get("copyingAllowed"))
+    clone_markers = (
+        "clone", "[modded]", " modded", "reupload", "fangame", "fan game",
+        "fan-made", "unofficial", "uncopylocked", "free admin",
+    )
+    clone_risk = bool(game.get("copyingAllowed")) or any(m in name.lower() for m in clone_markers) or "[copy]" in name.lower()
     too_many_visits = visits > config.MAX_VISITS
     too_few_visits = visits < getattr(config, "MIN_VISITS", 100_000)
     too_few_ccu = ccu < getattr(config, "MIN_CCU", 300)
@@ -109,11 +234,13 @@ def _heuristic_review(game: dict, ev: dict, passes: list | None) -> dict:
     hook = clean_hook_text(hook)
 
     if too_many_visits:
-        reason = f"Visits exceed max 1M limit ({visits:,} > {config.MAX_VISITS:,})"
+        reason = f"Visits exceed max limit ({visits:,} > {config.MAX_VISITS:,})"
     elif too_few_visits:
-        reason = f"Visits below 100K minimum ({visits:,} < {config.MIN_VISITS:,})"
+        reason = f"Visits below minimum ({visits:,} < {config.MIN_VISITS:,})"
     elif too_few_ccu:
-        reason = f"CCU below 300 minimum ({ccu:,} < {config.MIN_CCU:,})"
+        reason = f"CCU below minimum ({ccu:,} < {config.MIN_CCU:,})"
+    elif clone_risk:
+        reason = "Likely modded/copycat/reupload or uncopylocked kit without original IP."
     elif is_blk:
         reason = f"Prohibited: {blk_reason}"
     else:
@@ -128,11 +255,11 @@ def _heuristic_review(game: dict, ev: dict, passes: list | None) -> dict:
         "clone_risk": clone_risk,
         "reason": reason,
         "hook": hook,
+        "ai_source": "heuristic",
     }
 
 
 async def review(game: dict, ev: dict, passes: list | None) -> dict:
-    global _rate_limited_until
     gid = game.get("id")
     if gid and gid in _ai_review_cache:
         cached_ts, cached_val = _ai_review_cache[gid]
@@ -147,8 +274,8 @@ async def review(game: dict, ev: dict, passes: list | None) -> dict:
             "verdict": "skip",
             "ip_risk": False,
             "clone_risk": False,
-            "reason": f"Visits exceed max 1M limit: {visits:,} > {config.MAX_VISITS:,}",
-            "hook": "exceeds target visit criteria."
+            "reason": f"Visits exceed max limit: {visits:,} > {config.MAX_VISITS:,}",
+            "hook": "exceeds target visit criteria.",
         }
         if gid: _ai_review_cache[gid] = (time.time(), res)
         return res
@@ -160,24 +287,27 @@ async def review(game: dict, ev: dict, passes: list | None) -> dict:
             "ip_risk": True,
             "clone_risk": False,
             "reason": f"Prohibited: {blk_reason}",
-            "hook": "is not suitable for scouting."
+            "hook": "is not suitable for scouting.",
         }
         if gid: _ai_review_cache[gid] = (time.time(), res)
         return res
 
-    # Fast failover if OpenRouter is disabled or currently rate-limited
-    if not enabled() or time.time() < _rate_limited_until:
+    if not enabled():
         res = _heuristic_review(game, ev, passes)
         if gid: _ai_review_cache[gid] = (time.time(), res)
         return res
 
+    min_ccu = getattr(config, "MIN_CCU", 300)
+    min_visits = getattr(config, "MIN_VISITS", 100_000)
+    max_visits = getattr(config, "MAX_VISITS", 999_999)
+    like_str = f"{ev['like']:.0%}" if ev.get("like") is not None else "unknown"
     pass_names = ", ".join(p.get("name", "") for p in (passes or [])[:20]) or "none"
     prompt = f"""{KNOWLEDGE}
 
 ## HARD CONSTRAINTS:
-- TARGET VISITS: Strictly between 100,000 and 999,999 visits. Games < 100K or >= 1M visits MUST BE DECLINED (verdict: "skip").
-- TARGET CCU: Strictly 300+ concurrent players. Games with < 300 CCU MUST BE DECLINED (verdict: "skip").
-- BENCHMARKS: We target HR D1 Retention above 15%+ and HR ARPDAU 0.5+.
+- ACTIVE VISIT WINDOW: {min_visits:,} to {max_visits:,} visits. Games outside this window MUST BE DECLINED (verdict: "skip").
+- ACTIVE CCU FLOOR: Strictly {min_ccu:,}+ concurrent players. Games below {min_ccu:,} CCU MUST BE DECLINED (verdict: "skip"). Strongly favor 300+ CCU OR high-efficiency original games (>=500 CCU per 1M visits).
+- BENCHMARKS: Target HR D1 Retention >= 15%, HR ARPDAU >= 0.50, real monetization (passes/dev products), and active updates. Note: Roblox's public API only lists Gamepasses; many strong games monetize via in-game Developer Products, so NEVER reject a healthy-ratio original game solely because public Gamepasses count is 0.
 - NO ROBOTIC FORMULAS: NEVER include math formulas like "(X CCU per 1M visits)".
 - NO ROBOTIC JARGON: NEVER use buzzwords like "extraordinary player engagement" or symbol "⚡". Speak like a friendly developer peer.
 
@@ -187,6 +317,7 @@ Immediately DECLINE (verdict: "skip", ip_risk: true) any game containing:
 - Halloween / pagan holiday symbols: 🎃, pumpkin, Halloween, jack-o-lantern, spooky, etc.
 - Christmas / Santa / holiday themes: 🎅, 🎄, Christmas, Xmas, Easter, etc.
 - Demonic, occult, witchcraft, deity or idolatry themes (עבודה זרה).
+- Direct clones/modded reuploads (e.g. "Steal a...", "Grow a Garden" copycats, "[Modded]", uncopylocked kits) or third-party trademark/anime IP infringement.
 
 ## Past decisions by the human scout (learn from these!)
 {_feedback_block()}
@@ -196,8 +327,8 @@ Name: {game.get('name')}
 Creator: {game.get('creator', {}).get('name')} ({game.get('creator', {}).get('type')})
 Genre: {game.get('genre_l1') or game.get('genre')}
 Created: {game.get('created')} | Updated: {game.get('updated')}
-CCU: {ev.get('ccu', 0)} | Visits: {ev.get('visits', 0):,} | CCU per 1M visits: {ev.get('ratio', 0):.0f} | Trend: {ev.get('trend')}
-Gamepasses: {pass_names}
+CCU: {ev.get('ccu', 0)} | Visits: {ev.get('visits', 0):,} | Ratio: {ev.get('ratio', 0):.0f}/1M | Like ratio: {like_str} | Trend: {ev.get('trend')}
+Gamepasses ({len(passes) if passes is not None else 'unknown'}): {pass_names}
 Description:
 {(game.get('description') or '')[:1500]}
 
@@ -206,57 +337,27 @@ Return ONLY a valid JSON object with these keys:
   "reason": "<1-2 sentences>",
   "hook": "<short honest compliment about THIS game's actual mechanics, CCU or retention, 1 sentence, natural, casual peer tone, no hype words, completely truthful. Start with a lowercase verb, e.g. 'has a solid core loop and steady player retention.' DO NOT mention formula stats like '(X CCU per 1M visits)' or phrases like 'extraordinary player engagement'. DO NOT say lies like 'we have been keeping an eye on', 'been following your game', 'noticed your journey' or fake familiarity. Do NOT include or repeat the game name.>"}}"""
 
-    # Combine configured models with fallbacks (try at most top 2 fast models)
-    models_to_try = list(dict.fromkeys(config.OPENROUTER_MODELS + FALLBACK_MODELS))[:2]
-    headers = {
-        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
-        "X-Title": "RoScouts Bot",
-        "Content-Type": "application/json"
-    }
-
-    try:
-        async with aiohttp.ClientSession() as s:
-            for model in models_to_try:
-                body = {
-                    "model": model,
-                    "temperature": 0.3,
-                    "messages": [{"role": "user", "content": prompt}],
-                }
-                try:
-                    async with s.post(
-                        "https://openrouter.ai/api/v1/chat/completions",
-                        json=body,
-                        headers=headers,
-                        timeout=aiohttp.ClientTimeout(total=3.5)
-                    ) as r:
-                        if r.status == 429:
-                            # Daily rate limit hit - circuit breaker for 10 minutes
-                            _rate_limited_until = time.time() + 600
-                            break
-                        if r.status != 200:
-                            continue
-                        d = await r.json()
-                        if not isinstance(d, dict) or "choices" not in d or not d["choices"]:
-                            continue
-                        content = d["choices"][0].get("message", {}).get("content", "")
-                        m = re.search(r"\{.*\}", content, re.S)
-                        if m:
-                            parsed = json.loads(m.group(0))
-                            if "verdict" in parsed:
-                                hook = parsed.get("hook", "").strip()
-                                gname = game.get("name", "").strip().lower()
-                                if hook.lower().startswith(gname):
-                                    hook = hook[len(gname):].lstrip(" ,:-")
-                                parsed["hook"] = clean_hook_text(hook)
-                                if gid: _ai_review_cache[gid] = (time.time(), parsed)
-                                return parsed
-                except (asyncio.TimeoutError, aiohttp.ClientError, json.JSONDecodeError):
-                    continue
-                except Exception as e:
-                    print(f"AI review warning on model {model}:", e)
-                    continue
-    except Exception:
-        pass
+    parsed = await _call_openrouter_json(
+        prompt,
+        required_keys=("verdict",),
+        title="RoScouts Bot",
+        temperature=0.25,
+        timeout_s=11.0,
+        max_models=4,
+    )
+    if parsed:
+        verdict = str(parsed.get("verdict", "")).strip().lower()
+        parsed["verdict"] = "submit" if verdict == "submit" else "skip"
+        hook = str(parsed.get("hook", "")).strip()
+        gname = game.get("name", "").strip().lower()
+        if gname and hook.lower().startswith(gname):
+            hook = hook[len(gname):].lstrip(" ,:-")
+        parsed["hook"] = clean_hook_text(hook)
+        parsed["ip_risk"] = bool(parsed.get("ip_risk", False))
+        parsed["clone_risk"] = bool(parsed.get("clone_risk", False))
+        parsed["ai_source"] = parsed.pop("_model", "openrouter")
+        if gid: _ai_review_cache[gid] = (time.time(), parsed)
+        return parsed
 
     # Instant intelligent heuristic fallback
     res = _heuristic_review(game, ev, passes)
@@ -391,40 +492,34 @@ Return ONLY a valid JSON object with these exact keys:
   "recommended_action": "<tactical next step>"
 }}"""
 
-    models_to_try = list(dict.fromkeys(config.OPENROUTER_MODELS + FALLBACK_MODELS))
-    headers = {
-        "Authorization": f"Bearer {config.OPENROUTER_API_KEY}",
-        "X-Title": "RoScouts Deal Closer",
-        "Content-Type": "application/json"
-    }
-
-    async with aiohttp.ClientSession() as s:
-        for model in models_to_try[:3]:
-            body = {
-                "model": model,
-                "temperature": 0.35,
-                "messages": [{"role": "user", "content": prompt}],
-            }
-            try:
-                async with s.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    json=body,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=18)
-                ) as r:
-                    if r.status != 200:
-                        continue
-                    d = await r.json()
-                    if not isinstance(d, dict) or "choices" not in d or not d["choices"]:
-                        continue
-                    content = d["choices"][0].get("message", {}).get("content", "")
-                    m = re.search(r"\{.*\}", content, re.S)
-                    if m:
-                        parsed = json.loads(m.group(0))
-                        if "reply" in parsed:
-                            return parsed
-            except Exception:
-                continue
+    parsed = await _call_openrouter_json(
+        prompt,
+        required_keys=("reply",),
+        title="RoScouts Deal Closer",
+        temperature=0.35,
+        timeout_s=16.0,
+        max_models=5,
+    )
+    if parsed:
+        parsed.pop("_model", None)
+        return parsed
 
     return _heuristic_negotiation_reply(dev_msg, game_name, dev_name)
+
+
+async def closer_reply(
+    developer_message: str = "",
+    game_name: str = "your game",
+    deal_stage: str = "inquiry",
+    conversation_history=None,
+) -> dict:
+    """Compatibility wrapper for serverless Deal Closer endpoints."""
+    ctx = f"Stage: {deal_stage}"
+    if conversation_history:
+        ctx += f" | History: {str(conversation_history)[:500]}"
+    return await negotiate_reply(
+        dev_msg=developer_message,
+        game_name=game_name or "your game",
+        context=ctx,
+    )
 

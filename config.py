@@ -105,3 +105,60 @@ def check_blocked(name: str, desc: str = "") -> tuple[bool, str | None]:
     return False, None
 
 
+
+
+# ---------------- Editable settings (Settings page) ----------------
+# key: (config attribute, type, label, help, group). Values saved in the DB override the defaults above.
+SCAN_INTERVAL_MIN = SCAN_INTERVAL_MIN
+FOLLOWUP_AFTER_DAYS = 3
+MAX_FOLLOWUPS = 2
+MAIN_DM_CAP = 10          # per 24h
+ALT_DM_CAP = 5            # per 12h
+DM_GAP_MIN = 3            # minutes between DMs
+DM_GAP_MAX = 5
+EXTRA_BLOCKED = ""        # comma-separated extra words to auto-decline
+DEAD_CHECK = True         # golden-ratio dead-game filter
+HOT_PICK_SCORE = 88       # AI score that triggers an instant Discord ping (0 = off)
+
+SETTINGS = {
+    "SCOUT_NAME":          (str,   "Your scout name", "Used in DM scripts and tickets.", "You"),
+    "MIN_CCU":             (int,   "Minimum CCU", "Games below this are never shown.", "What counts as a lead"),
+    "MIN_VISITS":          (int,   "Minimum total visits", "", "What counts as a lead"),
+    "MAX_VISITS":          (int,   "Maximum total visits", "The guide accepts big old games too (e.g. 4000 CCU / 25M). Raise this to include them; the dead-game check still filters dying ones.", "What counts as a lead"),
+    "DEAD_CHECK":          (bool,  "Dead-game filter (golden ratio)", "Auto-declines games with too few players for their size.", "What counts as a lead"),
+    "EXTRA_BLOCKED":       (str,   "Extra blocked words", "Comma-separated. Any game whose name contains one is auto-declined.", "What counts as a lead"),
+    "SCAN_INTERVAL_MIN":   (int,   "Auto-scan every (minutes)", "Discord bot only; takes effect after restart.", "Scanning"),
+    "HOT_PICK_SCORE":      (int,   "Ping me for AI picks scoring at least", "When the bot finds a new game the AI scores this high, it tags you right away. The first scout to reach an owner usually wins. 0 = off.", "Scanning"),
+    "MAIN_DM_CAP":         (int,   "Main account: DMs per 24h", "Guide: stick to ~10 (max ~20).", "Discord safety"),
+    "ALT_DM_CAP":          (int,   "Alt account: DMs per 12h", "Guide: 5-10.", "Discord safety"),
+    "DM_GAP_MIN":          (int,   "Min minutes between DMs", "Guide: 3-5 minutes.", "Discord safety"),
+    "DM_GAP_MAX":          (int,   "Max minutes between DMs", "", "Discord safety"),
+    "FOLLOWUP_AFTER_DAYS": (int,   "Follow up after (days)", "Devs can take up to a week to reply.", "Follow-ups"),
+    "MAX_FOLLOWUPS":       (int,   "Max follow-ups per lead", "", "Follow-ups"),
+}
+_DEFAULTS = {k: globals()[k] for k in SETTINGS}
+
+
+def apply_setting(key: str, raw) -> None:
+    typ = SETTINGS[key][0]
+    if raw is None or raw == "":
+        val = _DEFAULTS[key]
+    elif typ is bool:
+        val = str(raw).lower() in ("1", "true", "yes", "on")
+    else:
+        val = typ(raw)
+    globals()[key] = val
+
+
+_orig_check_blocked = check_blocked
+
+
+def check_blocked(name: str, desc: str = "") -> tuple[bool, str | None]:
+    blk, why = _orig_check_blocked(name, desc)
+    if blk:
+        return blk, why
+    low = (name or "").lower()
+    for w in (x.strip().lower() for x in EXTRA_BLOCKED.split(",")):
+        if w and w in low:
+            return True, f"Your blocked word: '{w}'"
+    return False, None
