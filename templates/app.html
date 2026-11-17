@@ -1809,7 +1809,7 @@ async function markContacted(uid, btn) {
   await busy(btn, async () => {
     const g = S.games?.games?.find(x => x.id === uid) || S.picks?.picks?.find(x => x.id === uid) || S.checks?.[uid]?.game || (S.scout?.uid === uid ? S.scout.game : null) || S.board?.queue?.find(x => x.uid === uid);
     await api('/api/lead/status', {uid, status: 'contacted', name: g?.name || ''});
-    toast('Marked as contacted.');
+    toast('Marked as contacted. It\'s in your Pipeline, only you can see it.');
     if (S.games?.games) {
       if (S.showContacted) S.games.games = S.games.games.map(x => x.id === uid ? {...x, lead_status: 'contacted'} : x);
       else S.games.games = S.games.games.filter(x => x.id !== uid);
@@ -1852,9 +1852,9 @@ async function scanNow(btn) {
 const SUBS = [['queue','To contact','queue_total'],['followups','Follow-ups due','followups'],['talking','In conversation','talking'],['waiting','Waiting','waiting'],['reply','Reply helper',null],['score','Scoreboard',null]];
 const SUB_HELP = {
   queue: 'Find the owner, copy a DM, send it yourself, then log it. The contact proof is copied for ⏳progress.',
-  followups: 'No reply after a few days. Send one friendly bump.',
-  talking: 'Ask for stats, tick off what you get, then submit to several studios at once.',
-  waiting: 'You messaged them. Devs can take up to a week to reply.',
+  followups: 'No reply after a few days. Send one friendly bump. Only games you contacted show here.',
+  talking: 'Ask for stats, tick off what you get, then submit to several studios at once. Only your own conversations show here.',
+  waiting: 'You messaged them. Devs can take up to a week to reply. Games you contacted are private to you.',
   reply: 'Paste what an owner wrote and get a reply that keeps the deal moving (never names a price first).',
   score: 'What is actually getting replies. Scripts rotate automatically, so this is a fair test between them.',
 };

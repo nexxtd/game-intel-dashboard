@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS dm_log(id INTEGER PRIMARY KEY AUTOINCREMENT, universe
 CREATE TABLE IF NOT EXISTS studios(name TEXT PRIMARY KEY, wants TEXT DEFAULT '');
 """)
 # Columns added after the first version of the desk
-for _col in ("intel TEXT DEFAULT ''", "intel_ts INTEGER"):
+# contacted_by: id of the signed-in user who marked the game contacted (NULL = legacy / Discord bot, visible to all)
+for _col in ("intel TEXT DEFAULT ''", "intel_ts INTEGER", "contacted_by INTEGER"):
     try:
         DB.execute(f"ALTER TABLE outreach ADD COLUMN {_col}")
     except Exception:
@@ -119,6 +120,21 @@ def update(uid: int, **fields) -> dict:
         DB.execute(f"UPDATE outreach SET {', '.join(sets)} WHERE universe_id=?", (*vals, uid))
         DB.commit()
     return _row(uid)
+
+
+def claim(uid: int, user_id: int | None) -> None:
+    """Record which user contacted this game, so it only shows in THEIR pipeline."""
+    if not user_id:
+        return
+    _row(uid)
+    DB.execute("UPDATE outreach SET contacted_by=? WHERE universe_id=?", (int(user_id), uid))
+    DB.commit()
+
+
+def visible_to(o: dict, user_id: int | None) -> bool:
+    """Contacted games are private to whoever contacted them. Unclaimed (legacy) games stay visible to everyone."""
+    owner = o.get("contacted_by")
+    return not owner or not user_id or int(owner) == int(user_id)
 
 
 def game_info(uid: int) -> dict:
@@ -204,7 +220,8 @@ def progress_proof(uid: int) -> str:
     return f"Contacted: **{info['name']}**\n{info['url']}"
 
 
-def log_sent(uid: int, kind: str, variant: int, account: str = "main", owner: str = "", contact: str = "") -> dict:
+def log_sent(uid: int, kind: str, variant: int, account: str = "main", owner: str = "", contact: str = "",
+             user_id: int | None = None) -> dict:
     """Call this AFTER you sent the DM yourself."""
     now = int(time.time())
     o = _row(uid)
@@ -215,6 +232,7 @@ def log_sent(uid: int, kind: str, variant: int, account: str = "main", owner: st
                    "contact=COALESCE(NULLIF(?, ''), contact) WHERE universe_id=?",
                    (now, account, owner, contact, uid))
         db.set_status(uid, "contacted")
+        claim(uid, user_id)
     elif kind == "followup":
         DB.execute("UPDATE outreach SET followups=?, last_followup_ts=? WHERE universe_id=?",
                    (o["followups"] + 1, now, uid))
@@ -292,7 +310,7 @@ def _studio_fit(info: dict, names: list[str], goal_text: str = "") -> list[dict]
     return partners.rank(info, partners.owner_goal(goal_text), names)
 
 
-def board(queue_size: int = 15, sort: str = "fit") -> dict:
+def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -> dict:
     now = int(time.time())
     try:
         import picker
@@ -306,8 +324,11 @@ def board(queue_size: int = 15, sort: str = "fit") -> dict:
     for uid, status, lead_ts in rows:
         if status == "new" and (db.is_game_rejected(uid) or db.is_dismissed(uid)):
             continue
-        info = game_info(uid)
         o = _row(uid)
+        # Contacted / in-conversation games belong to the user who contacted them
+        if status != "new" and not visible_to(o, user_id):
+            continue
+        info = game_info(uid)
         g = meta_map.get(uid) or db.get_game_cache(uid) or {"id": uid, "name": info["name"], "playing": info["ccu"], "visits": info["visits"]}
         ai_sc = info["score"] or 50
         ai_why = []

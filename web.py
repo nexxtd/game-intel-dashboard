@@ -361,7 +361,14 @@ async def api_update_lead(request: web.Request) -> web.Response:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
     db.set_status(uid, status, notes, name=name)
+    if status == "contacted":
+        pipeline.claim(uid, _user_id(request))
     return web.json_response({"ok": True, "uid": uid, "status": status})
+
+
+def _user_id(request: web.Request) -> int | None:
+    u = request.get("user") or {}
+    return int(u["id"]) if u.get("id") else None
 
 
 async def api_delete_lead(request: web.Request) -> web.Response:
@@ -1027,7 +1034,7 @@ async def api_desk(request: web.Request) -> web.Response:
     sort = request.query.get("sort", "fit").strip().lower()
     if sort not in ("fit", "ccu"):
         sort = "fit"
-    return web.json_response(pipeline.board(queue_size=n, sort=sort))
+    return web.json_response(pipeline.board(queue_size=n, sort=sort, user_id=_user_id(request)))
 
 
 async def api_desk_action(request: web.Request) -> web.Response:
@@ -1049,13 +1056,16 @@ async def api_desk_action(request: web.Request) -> web.Response:
     if act == "sent":
         return web.json_response(pipeline.log_sent(
             uid, str(b.get("kind", "opener")), int(b.get("variant", 0)),
-            str(b.get("account", "main")), str(b.get("owner", "")), str(b.get("contact", ""))))
+            str(b.get("account", "main")), str(b.get("owner", "")), str(b.get("contact", "")),
+            user_id=_user_id(request)))
     if act == "replied":
         pipeline.mark_replied(uid)
         _retrain_soon()
         return web.json_response({"ok": True, "go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION})
     if act == "status":
         db.set_status(uid, str(b["status"]), str(b.get("notes", "")))
+        if str(b["status"]) == "contacted":
+            pipeline.claim(uid, _user_id(request))
         _retrain_soon()
         return web.json_response({"ok": True})
     if act == "update":
