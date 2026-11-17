@@ -1260,22 +1260,6 @@
   },
   {
    "rank": 79,
-   "uid": 10770383096,
-   "place_id": 75901649775318,
-   "name": "2 Player Car Wash Tycoon",
-   "creator": "Cubed Incrementals",
-   "ccu": 159,
-   "visits": 252554,
-   "per_m": 630,
-   "like": 0.838,
-   "g3": null,
-   "ai": 68,
-   "tier": "B",
-   "partner": "Xolbor / Looped",
-   "why": "2-player car wash tycoon; Looped likes 2-player games. 159 CCU on 253K visits (630/1M, healthy). 84% likes, 6 favorites per 1K visits. Updated 2d ago. 9 gamepasses. Your AI: 68/100."
-  },
-  {
-   "rank": 80,
    "uid": 10769819765,
    "place_id": 77747090660077,
    "name": "Build a Brand",
@@ -1291,7 +1275,7 @@
    "why": "Grow one table into a billion-dollar brand; original business tycoon. 246 CCU on 700K visits (352/1M, healthy). 89% likes, 49 favorites per 1K visits. Updated today. 19 gamepasses. Your AI: 44/100."
   },
   {
-   "rank": 81,
+   "rank": 80,
    "uid": 9491554899,
    "place_id": 124524152557574,
    "name": "Ship Battles",
@@ -1307,7 +1291,7 @@
    "why": "Battleship-style 1v1 board game. 226 CCU on 275K visits (823/1M, healthy). 83% likes, 37 favorites per 1K visits. Down 18% vs 3 days ago. Updated 10d ago. 7 gamepasses. Your AI: 57/100."
   },
   {
-   "rank": 82,
+   "rank": 81,
    "uid": 10770795850,
    "place_id": 82886081053523,
    "name": "[STYLES] Track & Field Legends",
@@ -1323,7 +1307,7 @@
    "why": "Track and field with 36 events. 186 CCU on 198K visits (939/1M, healthy). 75% likes, 5 favorites per 1K visits. Down 36% vs 3 days ago. Updated today. 16 gamepasses. Your AI: 69/100."
   },
   {
-   "rank": 83,
+   "rank": 82,
    "uid": 10771490848,
    "place_id": 93557354159617,
    "name": "[💥NEW FINISHERS] Don't Break The Giant",
@@ -1339,7 +1323,7 @@
    "why": "Superhero beat-the-giant-dummy game with finishers. 204 CCU on 395K visits (516/1M, healthy). 77% likes, 5 favorites per 1K visits. Updated 1d ago. 5 gamepasses. Your AI: 52/100."
   },
   {
-   "rank": 84,
+   "rank": 83,
    "uid": 10769669836,
    "place_id": 96971869227210,
    "name": "[🐺] LAST LIGHT",
