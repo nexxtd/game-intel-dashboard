@@ -2513,14 +2513,18 @@ async function loadClaude() {
 function pClaude() {
   const C = S.claude;
   if (!C) return `<div class="page-h"><div><h1>Claude AI</h1></div></div>` + skel('rows');
-  const P = C.picks || [];
+  const ALL = C.picks || [], tf = S.ctier || '';
+  const P = tf ? ALL.filter(p => p.tier === tf) : ALL;
+  const cnt = t => ALL.filter(p => p.tier === t).length;
+  const seg = `<div class="seg" style="margin-bottom:12px">${[['', 'All', ALL.length], ['A', 'Top picks', cnt('A')], ['C', 'Early gems', cnt('C')], ['B', 'Backups', cnt('B')]]
+    .map(([k, l, n]) => `<button class="${tf === k ? 'on' : ''}" onclick="S.ctier='${k}';render()">${l} <span class="faint">${n}</span></button>`).join('')}</div>`;
   const when = C.generated ? new Date(C.generated * 1000).toLocaleString() : '';
   const head = `<div class="page-h"><div><h1>Claude AI</h1>
-      <p class="faint">${P.length} games I'd scout first${when ? ` · picked ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden (you contacted or skipped them)` : ''}</p></div></div>
+      <p class="faint">${ALL.length} games I'd scout first${when ? ` · picked ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden (you contacted or skipped them)` : ''}</p></div></div>
     <div class="card cl-note">${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div>`;
-  if (!P.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
-  return head + `<div class="cl-list">` + P.map(p => {
-    const tier = p.tier === 'A' ? '<span class="pill g">Top pick</span>' : '<span class="pill a">Backup</span>';
+  if (!ALL.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
+  return head + seg + `<div class="cl-list">` + P.map(p => {
+    const tier = p.tier === 'A' ? '<span class="pill g">Top pick</span>' : p.tier === 'C' ? '<span class="pill v">Early gem</span>' : '<span class="pill a">Backup</span>';
     const gr = p.g3 == null ? '' : `<span class="pill ${p.g3 >= 0 ? 'g' : 'r'}">${p.g3 >= 0 ? '+' : ''}${Math.round(p.g3 * 100)}% 3d</span>`;
     return `<div class="cl-row">
       <div class="cl-rank num">${p.rank}</div>
@@ -2765,7 +2769,7 @@ html body #dmb .h { border-top-color: var(--line); }
 .cl-stats small{font-size:10.5px;color:var(--text-3)}
 .cl-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
 @media (max-width: 1100px){.cl-row{grid-template-columns:28px minmax(0,1fr)}.cl-stats,.cl-act{grid-column:2}.cl-stats{justify-content:start;grid-template-columns:repeat(5,auto)}.cl-stats div{align-items:flex-start}.cl-act{justify-content:flex-start;max-width:none}}
-@media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{gap:12px}}
+@media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{display:flex;flex-wrap:wrap;gap:10px 14px}}
 </style>
 </body>
 </html>
