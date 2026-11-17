@@ -162,3 +162,19 @@ def check_blocked(name: str, desc: str = "") -> tuple[bool, str | None]:
         if w and w in low:
             return True, f"Your blocked word: '{w}'"
     return False, None
+
+
+# ---------------- Speed: remember blocked-word checks ----------------
+import functools as _ft
+
+_check_blocked_uncached = check_blocked
+
+
+@_ft.lru_cache(maxsize=50000)
+def _check_blocked_cached(name: str, desc: str, extra: str):
+    return _check_blocked_uncached(name, desc)
+
+
+def check_blocked(name: str, desc: str = "") -> tuple[bool, str | None]:
+    # EXTRA_BLOCKED is part of the key, so editing your blocked words in Settings takes effect at once
+    return _check_blocked_cached(name or "", desc or "", EXTRA_BLOCKED)

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090e; --panel: #0f131e; --panel-2: #161c2b; --hover: #1e263a;
+  --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.13);
+  --text: #f1f5f9; --text-2: #94a3b8; --text-3: #64748b;
+  --accent: #6366f1; --accent-soft: rgba(99,102,241,.14);
+  --green: #10b981; --green-soft: rgba(16,185,129,.14); --red: #f43f5e;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, sans-serif; min-height: 100vh; }
+a { color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+.top { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 16px; font-weight: 700; }
+.top .back { color: var(--text-2); text-decoration: none; font-size: 13px; }
+.top .back:hover { color: var(--text); }
+.shell { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 53px); }
+.side { border-right: 1px solid var(--line); padding: 16px; display: grid; gap: 12px; align-content: start; }
+.main { padding: 22px 28px 60px; max-width: 1100px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: var(--panel-2); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.btn:hover { background: var(--hover); }
+.btn.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.p:hover { background: #4f46e5; }
+.btn.danger:hover { color: var(--red); border-color: var(--red); }
+input, textarea { width: 100%; background: var(--panel); border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 10px; outline: none; }
+input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.row { display: flex; gap: 8px; align-items: center; }
+.pack { padding: 10px 12px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; display: grid; gap: 4px; }
+.pack:hover { background: var(--panel-2); }
+.pack.on { background: var(--panel-2); border-color: var(--line-2); }
+.pack .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 100%; height: 4px; border-radius: 2px; background: var(--line-2); }
+.dots i.ok { background: var(--green); }
+.muted { color: var(--text-2); }
+.small { font-size: 12px; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.head h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.cmd { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.cmd:hover { border-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.sec { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; align-content: start; transition: border-color .15s, background .15s; }
+.sec.active { border-color: var(--accent); }
+.sec.drag { background: var(--accent-soft); border-color: var(--accent); border-style: dashed; }
+.sec h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.sec h3 .st { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--line); color: var(--text-3); }
+.sec h3 .st.ok { background: var(--green-soft); color: var(--green); }
+.drop { border: 1px dashed var(--line-2); border-radius: 10px; padding: 14px; text-align: center; color: var(--text-3); font-size: 12px; cursor: pointer; }
+.drop:hover { color: var(--text-2); border-color: var(--text-3); }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.th { position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); }
+.th img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.th .file { display: grid; place-items: center; height: 100%; font-size: 11px; color: var(--text-2); padding: 6px; text-align: center; word-break: break-all; }
+.th .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 6px; border: 0; background: rgba(0,0,0,.7); color: #fff; cursor: pointer; display: none; }
+.th:hover .x { display: block; }
+.extra { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+.empty { display: grid; place-items: center; text-align: center; gap: 12px; padding: 80px 20px; color: var(--text-2); }
+pre.req { white-space: pre-wrap; font: 13px/1.55 Inter, sans-serif; color: var(--text-2); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--panel-2); border: 1px solid var(--line-2); padding: 9px 16px; border-radius: 10px; transition: .2s; pointer-events: none; }
+#toast.on { opacity: 1; transform: translateX(-50%); }
+#lb { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; place-items: center; z-index: 10; cursor: zoom-out; padding: 20px; }
+#lb img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .main { padding: 16px; }
+  .top { padding: 12px 16px; }
+  .extra { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="top"><a class="back" href="/">← Dashboard</a><h1>Owner Analytics</h1><span style="flex:1"></span><span id="an-user" class="small muted"></span><button class="btn" onclick="anLogout()" style="padding:5px 10px;font-size:12px">Sign out</button></div>
+<div class="shell">
+  <aside class="side">
+    <div class="label">Add a game</div>
+    <form class="row" onsubmit="createPack(event)">
+      <input id="newgame" placeholder="Roblox link, ID or name">
+      <button class="btn p">Add</button>
+    </form>
+    <div class="label" style="margin-top:6px">Games</div>
+    <div id="packs"></div>
+    <div class="label" style="margin-top:10px">Ask the owner</div>
+    <button class="btn" onclick="copy(D.request_text, 'Request message copied')">Copy request message</button>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<input type="file" id="picker" multiple accept="image/*,.pdf,.csv,.xlsx" hidden>
+<div id="lb" onclick="this.style.display='none'"><img alt=""></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = {sections: [], packs: []}, P = null, active = null, pickFor = null, saveT = null;
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+async function copy(text, msg) { try { await navigator.clipboard.writeText(text); toast(msg || 'Copied'); } catch { prompt('Copy:', text); } }
+async function api(url, body) {
+  const r = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  if (r.status === 401) {
+    location.href = '/login?next=' + encodeURIComponent(location.pathname + location.hash);
+    throw new Error('Authentication required');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function anLogout() { await fetch('/api/auth/logout', {method: 'POST'}).catch(() => {}); location.href = '/login'; }
+fetch('/api/auth/me').then(r => r.json()).then(d => { if (!d.authenticated) { location.href = '/login?next=/analytics'; return; } if (d.user) $('#an-user').textContent = '@' + d.user.username; }).catch(() => {});
+
+async function loadAll(selectId) {
+  D = await api('/api/analytics');
+  const id = selectId ?? P?.id ?? Number(location.hash.slice(1)) ?? null;
+  renderPacks();
+  if (id && D.packs.some(p => p.id === id)) await openPack(id); else if (!P) renderMain();
+}
+
+function renderPacks() {
+  const n = D.sections.length;
+  $('#packs').innerHTML = D.packs.length ? D.packs.map(p => `
+    <div class="pack ${P?.id === p.id ? 'on' : ''}" onclick="openPack(${p.id})">
+      <div class="n">${esc(p.name)}</div>
+      <div class="dots">${D.sections.map(s => `<i class="${p.sections_done.includes(s.key) ? 'ok' : ''}" title="${esc(s.label)}"></i>`).join('')}</div>
+      <div class="small muted">${p.sections_done.length}/${n} sections · ${p.files} file${p.files === 1 ? '' : 's'}</div>
+    </div>`).join('') : '<div class="small muted">No games yet.</div>';
+}
+
+async function openPack(id) {
+  P = await api('/api/analytics/pack?id=' + id);
+  location.hash = id;
+  if (!active || !D.sections.some(s => s.key === active)) active = firstMissing();
+  renderPacks(); renderMain();
+}
+const firstMissing = () => (D.sections.find(s => !P.files.some(f => f.section === s.key)) || D.sections[0]).key;
+
+function renderMain() {
+  if (!P) {
+    $('#main').innerHTML = `<div class="empty"><div style="font-size:16px;font-weight:600;color:var(--text)">Upload the analytics a game owner sends you</div>
+      <div>Add the game on the left, drop in the screenshots, then type <span class="cmd">/analytics</span> in any Discord chat to post them to a partner.</div>
+      <pre class="req" style="max-width:560px;text-align:left">${esc(D.request_text)}</pre></div>`;
+    return;
+  }
+  const done = new Set(P.files.map(f => f.section));
+  const url = P.place_id ? `https://www.roblox.com/games/${P.place_id}` : '';
+  const cmd = `/analytics game:${P.name}`;
+  $('#main').innerHTML = `
+    <div class="head">
+      <div><h2>${esc(P.name)}</h2>
+        <div class="small muted">${done.size}/${D.sections.length} sections uploaded${url ? ` · <a href="${url}" target="_blank" rel="noopener">Roblox page ↗</a>` : ''}</div></div>
+      <div class="row" style="flex-wrap:wrap">
+        <span class="cmd" title="Copy" onclick="copy(${esc(JSON.stringify(cmd))}, 'Command copied')">${esc(cmd)}</span>
+        <button class="btn danger" onclick="delPack()">Delete</button>
+      </div>
+    </div>
+    <div class="small muted" style="margin-bottom:12px">Drop files on a section, click it to browse, or click a section and press <b>Ctrl+V</b> to paste a screenshot.</div>
+    <div class="grid">${D.sections.map(s => secHtml(s, P.files.filter(f => f.section === s.key))).join('')}</div>
+    <div class="extra">
+      <div class="card"><div class="label">Offers from other studios</div>
+        <textarea id="offers" rows="4" placeholder="What the owner said, e.g. Studio X offered $40k for 50%" oninput="autosave()">${esc(P.offers)}</textarea>
+        <div class="small muted">Shown in the header so the partner can counter.</div></div>
+      <div class="card"><div class="label">Notes for the studio</div>
+        <textarea id="notes" rows="4" placeholder="Anything else worth knowing" oninput="autosave()">${esc(P.notes)}</textarea>
+        <div class="small muted" id="saved"></div></div>
+    </div>`;
+  bindDrops();
+}
+
+function secHtml(s, files) {
+  return `<div class="sec ${active === s.key ? 'active' : ''}" data-sec="${s.key}" onclick="setActive('${s.key}')">
+    <h3>${esc(s.label)} <span class="st ${files.length ? 'ok' : ''}">${files.length ? files.length + ' ✓' : 'missing'}</span></h3>
+    ${s.hint ? `<div class="small muted">${esc(s.hint)}</div>` : ''}
+    ${files.length ? `<div class="thumbs">${files.map(thumb).join('')}</div>` : ''}
+    <div class="drop" onclick="event.stopPropagation();browse('${s.key}')">Drop, paste or <u>browse</u></div>
+  </div>`;
+}
+function thumb(f) {
+  const src = `/api/analytics/file/${f.id}`;
+  const img = /\.(png|jpe?g|webp|gif)$/i.test(f.filename);
+  return `<div class="th">${img ? `<img src="${src}" loading="lazy" alt="" onclick="event.stopPropagation();lb('${src}')" style="cursor:zoom-in">`
+    : `<a class="file" href="${src}" target="_blank">${esc(f.filename)}</a>`}
+    <button class="x" title="Remove" onclick="event.stopPropagation();delFile(${f.id})">✕</button></div>`;
+}
+function lb(src) { $('#lb img').src = src; $('#lb').style.display = 'grid'; }
+
+function setActive(k) { active = k; document.querySelectorAll('.sec').forEach(e => e.classList.toggle('active', e.dataset.sec === k)); }
+function browse(k) { setActive(k); pickFor = k; $('#picker').value = ''; $('#picker').click(); }
+$('#picker').onchange = e => upload(pickFor, [...e.target.files]);
+
+function bindDrops() {
+  document.querySelectorAll('.sec').forEach(el => {
+    el.ondragover = e => { e.preventDefault(); el.classList.add('drag'); };
+    el.ondragleave = () => el.classList.remove('drag');
+    el.ondrop = e => { e.preventDefault(); el.classList.remove('drag'); setActive(el.dataset.sec); upload(el.dataset.sec, [...e.dataTransfer.files]); };
+  });
+}
+document.addEventListener('paste', e => {
+  if (!P || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  upload(active || firstMissing(), files.map((f, i) => f.name && f.name !== 'image.png' ? f
+    : new File([f], `${active}_${Date.now()}_${i}.png`, {type: f.type})));
+});
+
+// Discord's upload limit is 10 MB per message; shrink very large screenshots before upload.
+async function shrink(f) {
+  if (!f.type.startsWith('image/') || f.size < 7e6) return f;
+  const bmp = await createImageBitmap(f);
+  const c = Object.assign(document.createElement('canvas'), {width: bmp.width, height: bmp.height});
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  for (const q of [0.9, 0.8, 0.65]) {
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (b.size < 7e6 || q === 0.65) return new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', {type: 'image/jpeg'});
+  }
+}
+
+async function upload(section, files) {
+  if (!P || !files.length) return;
+  toast(`Uploading ${files.length} file${files.length > 1 ? 's' : ''}…`);
+  const fd = new FormData();
+  fd.append('pack_id', P.id); fd.append('section', section);
+  for (const f of files) { const s = await shrink(f); fd.append('file', s, s.name); }
+  const r = await fetch('/api/analytics/upload', {method: 'POST', body: fd});
+  if (!r.ok) return toast('Upload failed: ' + ((await r.json().catch(() => ({}))).error || r.status));
+  toast('Uploaded');
+  const next = section;
+  await loadAll(P.id);
+  if (P.files.some(f => f.section === next)) setActive(firstMissing());
+}
+
+async function delFile(id) { await api('/api/analytics/pack', {action: 'delete_file', file_id: id}); await loadAll(P.id); }
+async function delPack() {
+  if (!confirm(`Delete all analytics for ${P.name}? This removes the uploaded files.`)) return;
+  await api('/api/analytics/pack', {action: 'delete', id: P.id});
+  P = null; location.hash = ''; await loadAll(); renderMain();
+}
+async function createPack(e) {
+  e.preventDefault();
+  const v = $('#newgame').value.trim(); if (!v) return;
+  try { const p = await api('/api/analytics/pack', {action: 'create', game: v}); $('#newgame').value = ''; active = null; await loadAll(p.id); }
+  catch (err) { toast(err.message); }
+}
+function autosave() {
+  $('#saved').textContent = 'Saving…';
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    await api('/api/analytics/pack', {action: 'update', id: P.id, offers: $('#offers').value, notes: $('#notes').value});
+    P.offers = $('#offers').value; P.notes = $('#notes').value;
+    $('#saved').textContent = 'Saved';
+  }, 600);
+}
+
+loadAll().catch(e => toast(e.message));
+</script>
+</body>
+</html>

@@ -151,6 +151,10 @@
           <span>Scout Mode</span>
           <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
         </a>
+        <div id="classic-auth-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/10 text-xs">
+          <span id="classic-user-name" class="text-slate-200 font-semibold"></span>
+          <button onclick="classicLogout()" class="text-slate-400 hover:text-rose-400 font-medium transition-colors" title="Sign out">Sign out</button>
+        </div>
       </div>
 
     </div>
@@ -1060,9 +1064,13 @@
       games.forEach((g) => {
         const card = document.createElement('div');
         card.id = 'game-card-' + g.id;
-        card.className = 'glass p-5 rounded-2xl card-hover flex flex-col justify-between transition-all duration-300';
+        card.dataset.uid = g.id;
+        card.className = 'glass p-5 rounded-2xl card-hover flex flex-col justify-between transition-all duration-300 cursor-pointer';
 
         const creator = g.creator || {};
+        card.addEventListener('click', () => {
+          selectGame(g.id, { name: g.name, owner: creator.name || '', placeId: g.placeId || null, ccu: g.ccu });
+        });
         const creatorType = creator.type === 'Group' ? 'Group' : 'User';
         const creatorUrl = creator.type === 'Group'
           ? `https://www.roblox.com/communities/${creator.id || ''}`
@@ -1331,7 +1339,55 @@
       }
     }
 
+    function _syncDmbPanel(meta) {
+      const st = document.getElementById('dmb-cur');
+      if (st && meta?.uid) {
+        st.textContent = 'Selected: ' + (meta.name || ('u:' + meta.uid)) + (meta.owner ? ' · ' + meta.owner : '');
+      }
+      const gi = document.getElementById('dmb-game');
+      if (gi && meta?.uid) {
+        gi.dataset.uid = String(meta.uid);
+        if (!gi.value || gi.dataset.auto === '1') {
+          gi.value = meta.name || ('u:' + meta.uid);
+          gi.dataset.auto = '1';
+        }
+      }
+      const ui = document.getElementById('dmb-user');
+      if (ui && meta?.owner) {
+        if (!ui.value || ui.dataset.auto === '1') {
+          ui.value = meta.owner;
+          ui.dataset.auto = '1';
+        }
+      }
+    }
+
+    let _selSig = '';
+    function selectGame(uid, extra = {}) {
+      uid = Number(uid);
+      if (!uid || isNaN(uid)) return;
+      const meta = {
+        uid,
+        name: extra.name || '',
+        owner: extra.owner || '',
+        placeId: extra.placeId || null,
+        ccu: extra.ccu ?? null
+      };
+      const sig = `${uid}|${meta.name}|${meta.owner}`;
+      if (_selSig === sig) return;
+      _selSig = sig;
+      _syncDmbPanel(meta);
+      fetch('/api/last_viewed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(meta),
+        keepalive: true
+      }).then(r => r.json()).then(srv => {
+        if (srv && srv.uid === uid && _selSig.startsWith(uid + '|')) _syncDmbPanel(srv);
+      }).catch(() => {});
+    }
+
     async function deepScoutGame(uid) {
+      selectGame(uid);
       openModalLoading();
       try {
         const res = await fetch(`/api/analyze?uid=${uid}`);
@@ -1620,6 +1676,9 @@
       const ev = data.ev;
       const ai = data.ai || {};
       const c = data.contacts || {};
+      if (data.uid) {
+        selectGame(data.uid, { name: g?.name || '', owner: c.owner_name || g?.creator?.name || '', placeId: g?.rootPlaceId || null, ccu: g?.playing ?? null });
+      }
 
       const scoreColor = ev.score >= 65 ? 'text-emerald-400' : (ev.score >= 40 ? 'text-amber-400' : 'text-red-400');
       const discordSourceBadge = c.discord_source
@@ -2155,7 +2214,9 @@
         data.leads.forEach(l => {
           const tr = document.createElement('tr');
           tr.id = `lead-row-${l.uid}`;
-          tr.className = 'hover:bg-white/[0.025] transition-colors';
+          tr.dataset.uid = l.uid;
+          tr.className = 'hover:bg-white/[0.025] transition-colors cursor-pointer';
+          tr.addEventListener('click', () => selectGame(l.uid, { name: l.name || '', ccu: l.ccu }));
           tr.innerHTML = `
             <td class="px-5 py-4 font-semibold text-slate-200">${escHtml(l.name)}</td>
             <td class="px-4 py-4 font-mono text-xs font-semibold text-emerald-400">${(l.ccu || 0).toLocaleString()}</td>
@@ -2470,6 +2531,8 @@
     // Roblox Discord & Owner Contact Finder Client
     // ----------------------------------------------------
     function openDiscordFinder(query) {
+      const m = /^u:(\d+)$/i.exec((query || '').trim());
+      if (m) selectGame(+m[1]);
       setTab('discord-finder');
       const input = document.getElementById('finder-input');
       if (input) {
@@ -2550,6 +2613,9 @@
       const hasDiscord = (data.discord_links && data.discord_links.length > 0) || (data.discord_tags && data.discord_tags.length > 0);
       const isGame = data.target_type === 'game';
       const isGroup = data.target_type === 'group';
+      if (isGame && data.game?.id) {
+        selectGame(data.game.id, { name: data.game.name || data.name || '', owner: data.owner?.username || '', placeId: data.game.root_place_id || null, ccu: data.game.ccu ?? null });
+      }
 
       const thumb = data.thumbnail || 'https://tr.rbxcdn.com/default-avatar/Png';
       const targetTypeBadge = isGame ? '🎮 Game' : (isGroup ? '🏢 Group' : '👤 User');
@@ -3040,5 +3106,75 @@
       startAutoRefresh();
     });
   </script>
+<!-- ---------- DM Bot panel (linked to dm_bot.py via /api/dmbot) ---------- -->
+<style>
+#dmb-btn{position:fixed;right:18px;bottom:18px;z-index:9998;background:#5865F2;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px #0006}
+#dmb{position:fixed;right:18px;bottom:66px;z-index:9999;width:380px;max-height:70vh;overflow:auto;background:#16181d;color:#e6e6e6;border:1px solid #2a2d35;border-radius:12px;padding:14px;display:none;font-size:13px;box-shadow:0 8px 30px #0008}
+#dmb input,#dmb select{width:100%;box-sizing:border-box;margin:4px 0;padding:7px;background:#0e0f12;color:#eee;border:1px solid #2a2d35;border-radius:6px}
+#dmb button.a{background:#5865F2;color:#fff;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;margin-top:4px}
+#dmb pre{white-space:pre-wrap;background:#0e0f12;padding:8px;border-radius:6px;margin:6px 0}
+#dmb .h{border-top:1px solid #2a2d35;padding:6px 0;cursor:pointer}
+</style>
+<button id="dmb-btn" onclick="dmbToggle()">📨 DM Bot</button>
+<div id="dmb">
+  <b>📨 DM Bot</b> <span id="dmb-st" style="opacity:.7"></span>
+  <div id="dmb-cur" style="margin:4px 0;font-size:12px;color:#9bb0ff"></div>
+  <input id="dmb-game" placeholder="Roblox game link or place ID" oninput="this.dataset.auto='0'">
+  <input id="dmb-user" placeholder="Owner name (optional)" oninput="this.dataset.auto='0'">
+  <select id="dmb-kind"><option value="opener">Opener</option><option value="stats">Stats request</option><option value="follow">Follow-up</option></select>
+  <button class="a" onclick="dmbGen()">Generate</button>
+  <button class="a" style="background:#2d7d46" onclick="dmbCmd(this)">Copy /dmmessage command</button>
+  <div id="dmb-out"></div>
+  <div style="margin-top:8px;opacity:.7">History (bot + website)</div>
+  <div id="dmb-hist"></div>
+</div>
+<script>
+function dmbEsc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function dmbCopy(t){navigator.clipboard.writeText(t)}
+async function dmbLoad(){
+  const d=await (await fetch('/api/dmbot')).json();
+  document.getElementById('dmb-st').innerHTML=d.online?`· online as ${dmbEsc(d.user)} · <a href="${d.invite}" target="_blank" style="color:#8ea1ff">add to account</a>`:'· offline '+dmbEsc(d.error);
+  window._dmbH=d.history;
+  const cur=document.getElementById('dmb-cur');
+  if(cur && d.last_game) cur.textContent='Selected: '+d.last_game+(d.last_owner?' · '+d.last_owner:'');
+  const gi=document.getElementById('dmb-game');
+  if(gi){
+    if(d.last_uid)gi.dataset.uid=String(d.last_uid);
+    if(d.last_game && (!gi.value || gi.dataset.auto==='1')){gi.value=d.last_game;gi.dataset.auto='1';}
+  }
+  const ui=document.getElementById('dmb-user');
+  if(ui && d.last_owner && (!ui.value || ui.dataset.auto==='1')){ui.value=d.last_owner;ui.dataset.auto='1';}
+  document.getElementById('dmb-hist').innerHTML=d.history.map((r,i)=>`<div class="h" onclick="dmbCopy(_dmbH[${i}].text);this.style.color='#5f5'">#${r.id} <b>${dmbEsc(r.game)}</b> → ${dmbEsc(r.owner)} · ${r.kind} · ${r.source} <span style="opacity:.6">(click to copy)</span></div>`).join('')||'<div class="h">None yet</div>';
+}
+async function dmbGen(){
+  const out=document.getElementById('dmb-out');out.textContent='Generating…';
+  const gi=document.getElementById('dmb-game'), ui=document.getElementById('dmb-user');
+  const gameVal=(gi.dataset.auto==='1' && gi.dataset.uid)?('u:'+gi.dataset.uid):gi.value;
+  const userVal=(ui.dataset.auto==='1')?'':ui.value;
+  const m=await (await fetch('/api/dmbot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:gameVal,user:userVal,kind:document.getElementById('dmb-kind').value})})).json();
+  window._dmbLast=m.text;
+  out.innerHTML=`<pre>${dmbEsc(m.text)}</pre><button class="a" onclick="dmbCopy(_dmbLast);this.textContent='Copied ✓'">Copy</button>`;
+  dmbLoad();
+}
+function dmbCmd(btn){
+  const v=id=>document.getElementById(id).value.trim();
+  const gi=document.getElementById('dmb-game'), ui=document.getElementById('dmb-user');
+  let c='/dmmessage';
+  if(gi.dataset.auto!=='1' && v('dmb-game')) c+=' game:'+v('dmb-game');
+  if(v('dmb-kind')!=='opener') c+=' kind:'+v('dmb-kind');
+  if(ui.dataset.auto!=='1' && v('dmb-user')) c+=' user:'+v('dmb-user');
+  dmbCopy(c);btn.textContent='Copied: '+c;setTimeout(()=>btn.textContent='Copy /dmmessage command',2500);
+}
+function dmbToggle(){const p=document.getElementById('dmb');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')dmbLoad()}
+async function classicLogout(){await fetch('/api/auth/logout',{method:'POST'}).catch(()=>{});location.href='/login';}
+(async function checkClassicAuth(){
+  try{
+    const d=await (await fetch('/api/auth/me')).json();
+    if(!d.authenticated){location.href='/login?next='+encodeURIComponent(location.pathname+location.hash);return;}
+    const el=document.getElementById('classic-user-name');
+    if(el&&d.user) el.textContent='@'+(d.user.username||d.user.display_name||'scout');
+  }catch{}
+})();
+</script>
 </body>
 </html>

@@ -701,6 +701,8 @@ def _filtered_games(games: list[dict]):
         uid = g.get("id")
         if not uid or db.is_dismissed(uid) or db.is_game_rejected(uid):
             continue
+        if (g.get("visits") or 0) > config.MAX_VISITS:
+            continue
         is_blk, _ = config.check_blocked(g.get("name", ""), g.get("description", ""))
         if is_blk:
             continue
@@ -767,3 +769,22 @@ def next_to_label(games: list[dict]) -> dict | None:
         "favorites": g.get("favoritedCount"),
         **s,
     }
+
+
+# ---------------- Speed: remember scores ----------------
+# Scoring a game runs thousands of text checks. A game's score only changes when its numbers
+# change or the model retrains, so cache it on exactly those inputs.
+_score_uncached = score
+_SCORE_CACHE: dict = {}
+
+
+def score(g: dict) -> dict:
+    key = (g.get("id"), g.get("playing"), g.get("visits"), g.get("updated"), g.get("favoritedCount"),
+           g.get("name"), STATE.get("trained_ts"), len(STATE.get("weights") or {}))
+    hit = _SCORE_CACHE.get(key)
+    if hit is None:
+        if len(_SCORE_CACHE) > 20000:
+            _SCORE_CACHE.clear()
+        hit = _score_uncached(g)
+        _SCORE_CACHE[key] = hit
+    return {**hit, "why": list(hit["why"]), "against": list(hit["against"])}

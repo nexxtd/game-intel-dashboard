@@ -187,20 +187,85 @@ class Roblox:
             await self.session.close()
 
     # ---------- resolving ----------
+    @staticmethod
+    def _find_uid_by_place_in_db(place_id: int) -> int | None:
+        import db
+        for uid, g in db.get_all_games_meta().items():
+            if g.get("rootPlaceId") == place_id:
+                return int(uid)
+        try:
+            row = db.DB.execute("SELECT universe_id FROM watchlist WHERE place_id=?", (place_id,)).fetchone()
+            if row and row[0]:
+                return int(row[0])
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def _find_uid_by_name_in_db(name: str) -> int | None:
+        import db
+        q = name.strip().lower()
+        if not q:
+            return None
+        row = db.DB.execute("SELECT universe_id FROM leads WHERE LOWER(name)=? LIMIT 1", (q,)).fetchone()
+        if row and row[0]:
+            return int(row[0])
+        for uid, g in db.get_all_games_meta().items():
+            if (g.get("name") or "").strip().lower() == q:
+                return int(uid)
+        try:
+            w = db.DB.execute("SELECT universe_id FROM watchlist WHERE LOWER(name)=? LIMIT 1", (q,)).fetchone()
+            if w and w[0]:
+                return int(w[0])
+        except Exception:
+            pass
+        return None
+
     async def universe_from_input(self, text: str) -> int | None:
-        """Accepts a game URL, place id, or 'u:<universeId>'."""
-        text = text.strip()
+        """Accepts a game URL, place id, bare universe id, 'u:<universeId>', or known game name."""
+        import db
+        text = (text or "").strip()
+        if not text:
+            return None
         if text.lower().startswith("u:"):
             try:
-                return int(text[2:])
+                return int(text[2:].strip())
             except ValueError:
                 return None
-        m = re.search(r"games/(\d+)", text) or re.search(r"(\d{5,})", text)
-        if not m:
-            return None
-        place_id = m.group(1)
-        d = await self.get(f"https://apis.roblox.com/universes/v1/places/{place_id}/universe")
-        return d.get("universeId") if d else None
+
+        url_m = re.search(r"games/(\d+)", text)
+        if url_m:
+            place_id = int(url_m.group(1))
+            d = await self.get(f"https://apis.roblox.com/universes/v1/places/{place_id}/universe")
+            if d and d.get("universeId"):
+                return int(d["universeId"])
+            return self._find_uid_by_place_in_db(place_id)
+
+        num_m = re.search(r"(\d{5,})", text)
+        if not num_m:
+            return self._find_uid_by_name_in_db(text)
+        num = int(num_m.group(1))
+
+        # Fast path: bare number already known as a universe_id locally
+        if db.is_known_universe(num):
+            return num
+        # Check if bare number is a known rootPlaceId locally
+        by_place = self._find_uid_by_place_in_db(num)
+        if by_place:
+            return by_place
+
+        d = await self.get(f"https://apis.roblox.com/universes/v1/places/{num}/universe")
+        resolved_uid = int(d["universeId"]) if d and d.get("universeId") else None
+        if resolved_uid:
+            g_list = await self.games([resolved_uid])
+            if g_list and g_list[0].get("name") and g_list[0].get("name") not in ("[TITLE UNAVAILABLE]", ""):
+                return resolved_uid
+
+        # If place lookup failed or hit a deleted/unavailable title, test whether `num` itself is a Universe ID
+        as_uni = await self.games([num])
+        if as_uni and (not resolved_uid or (as_uni[0].get("name") and as_uni[0].get("name") not in ("[TITLE UNAVAILABLE]", ""))):
+            return num
+        return resolved_uid
 
     # ---------- data ----------
     async def games(self, universe_ids: list[int]) -> list[dict]:

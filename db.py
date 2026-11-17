@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 import time
 import re
 import json
@@ -7,18 +8,98 @@ import shutil
 
 import config
 
-DB_PATH = "scout.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "scout.db")
 if os.environ.get("VERCEL"):
     tmp_db = "/tmp/scout.db"
     try:
-        if os.path.exists("scout.db"):
-            if not os.path.exists(tmp_db) or os.path.getmtime("scout.db") > os.path.getmtime(tmp_db):
-                shutil.copy("scout.db", tmp_db)
-            DB_PATH = tmp_db
+        if os.path.exists(DB_PATH):
+            if not os.path.exists(tmp_db) or os.path.getmtime(DB_PATH) > os.path.getmtime(tmp_db):
+                shutil.copy2(DB_PATH, tmp_db)
+        DB_PATH = tmp_db
     except Exception:
         pass
 
-DB = sqlite3.connect(DB_PATH, check_same_thread=False)
+
+class SafeConnection(sqlite3.Connection):
+    """Thread-safe SQLite connection in autocommit mode with busy retries."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("timeout", 30.0)
+        kwargs.setdefault("check_same_thread", False)
+        super().__init__(*args, **kwargs)
+        self.isolation_level = None
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _is_busy(err: sqlite3.OperationalError) -> bool:
+        msg = str(err).lower()
+        return "locked" in msg or "busy" in msg
+
+    def _retry(self, fn):
+        for attempt in range(4):
+            try:
+                return fn()
+            except sqlite3.OperationalError as err:
+                if attempt < 3 and self._is_busy(err):
+                    time.sleep(0.05 * (attempt + 1))
+                    continue
+                raise
+
+    def execute(self, sql, parameters=(), /):
+        with self._lock:
+            return self._retry(lambda: super(SafeConnection, self).execute(sql, parameters))
+
+    def executescript(self, sql_script, /):
+        with self._lock:
+            return self._retry(lambda: super(SafeConnection, self).executescript(sql_script))
+
+    def executemany(self, sql, seq_of_parameters, /):
+        params = list(seq_of_parameters)
+        with self._lock:
+            if not params:
+                return self.cursor()
+
+            def _run():
+                if not self.in_transaction:
+                    super(SafeConnection, self).execute("BEGIN IMMEDIATE")
+                    try:
+                        cur = super(SafeConnection, self).executemany(sql, params)
+                        super(SafeConnection, self).execute("COMMIT")
+                        return cur
+                    except Exception:
+                        if self.in_transaction:
+                            try:
+                                super(SafeConnection, self).execute("ROLLBACK")
+                            except Exception:
+                                pass
+                        raise
+                return super(SafeConnection, self).executemany(sql, params)
+
+            return self._retry(_run)
+
+    def commit(self):
+        with self._lock:
+            if not self.in_transaction:
+                return
+            try:
+                self._retry(lambda: super(SafeConnection, self).commit())
+            except Exception:
+                if self.in_transaction:
+                    try:
+                        super(SafeConnection, self).rollback()
+                    except Exception:
+                        pass
+                raise
+
+
+DB = sqlite3.connect(DB_PATH, timeout=30.0, check_same_thread=False, factory=SafeConnection)
+try:
+    DB.execute("PRAGMA busy_timeout=30000")
+    DB.execute("PRAGMA journal_mode=WAL")
+    DB.execute("PRAGMA synchronous=NORMAL")
+except Exception:
+    pass
 DB.executescript("""
 CREATE TABLE IF NOT EXISTS snapshots(universe_id INTEGER, ts INTEGER, ccu INTEGER, visits INTEGER);
 CREATE INDEX IF NOT EXISTS snap_idx ON snapshots(universe_id, ts);
@@ -187,6 +268,7 @@ def save_games_cache(games):
     if rows:
         DB.executemany("INSERT OR REPLACE INTO games_cache VALUES(?,?,?,?,?)", rows)
         save_games_meta(games)
+        DB.commit()
 
 
 def load_games_cache(min_ccu=300, min_visits=100_000, max_visits=None, limit=3000):
@@ -203,6 +285,7 @@ def load_games_cache(min_ccu=300, min_visits=100_000, max_visits=None, limit=300
 
 def mark_seen(uid, ccu):
     DB.execute("INSERT OR REPLACE INTO seen VALUES(?,?,?)", (uid, ccu, int(time.time())))
+    DB.commit()
 
 
 def batch_mark_seen(records):
@@ -558,6 +641,172 @@ def is_alert_enabled(view: str) -> bool:
     return str(view).strip() in get_alert_views()
 
 
+_PLACEHOLDER_VALUES = {"", "[User]", "[Game Name]", "[TITLE UNAVAILABLE]", "[UNKNOWN]", "Unknown", "?"}
+
+
+def _clean_meta_str(val) -> str:
+    s = str(val or "").strip()
+    return "" if s in _PLACEHOLDER_VALUES else s
+
+
+def is_known_universe(uid: int) -> bool:
+    """Return True if uid appears as a universe_id in local tables."""
+    try:
+        uid = int(uid)
+    except (TypeError, ValueError):
+        return False
+    row = DB.execute(
+        "SELECT 1 FROM games_cache WHERE universe_id=? "
+        "UNION ALL SELECT 1 FROM games_meta WHERE universe_id=? "
+        "UNION ALL SELECT 1 FROM leads WHERE universe_id=?",
+        (uid, uid, uid),
+    ).fetchone()
+    if row:
+        return True
+    try:
+        w = DB.execute("SELECT 1 FROM watchlist WHERE universe_id=?", (uid,)).fetchone()
+        if w:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def get_last_viewed_game() -> dict:
+    """Return structured info about the last clicked/viewed game on the website."""
+    target = (get_setting("last_viewed_game", "") or "").strip()
+    raw_meta = get_setting("last_viewed_meta", "") or ""
+    meta = {}
+    if raw_meta:
+        try:
+            parsed = json.loads(raw_meta)
+            if isinstance(parsed, dict):
+                meta = parsed
+        except Exception:
+            meta = {}
+
+    uid = None
+    if target.lower().startswith("u:"):
+        try:
+            uid = int(target[2:].strip())
+        except ValueError:
+            uid = None
+    elif target.isdigit():
+        num = int(target)
+        if meta.get("uid") == num or is_known_universe(num):
+            uid = num
+            target = f"u:{num}"
+    elif meta.get("uid") and not target:
+        try:
+            uid = int(meta["uid"])
+            target = f"u:{uid}"
+        except (TypeError, ValueError):
+            uid = None
+
+    same_uid = uid is not None and meta.get("uid") == uid
+    return {
+        "target": target,
+        "uid": uid,
+        "name": _clean_meta_str(meta.get("name")) if (same_uid or uid is None) else "",
+        "owner": _clean_meta_str(meta.get("owner")) if (same_uid or uid is None) else "",
+        "place_id": meta.get("place_id") if same_uid else None,
+        "ccu": meta.get("ccu") if same_uid else None,
+        "ts": meta.get("ts") or 0,
+    }
+
+
+def set_last_viewed_game(
+    uid: int | str | None = None,
+    *,
+    game: dict | None = None,
+    name: str = "",
+    owner: str = "",
+    place_id: int | None = None,
+    ccu: int | None = None,
+    raw_target: str = "",
+) -> dict:
+    """Persist the most recently clicked/viewed game in settings (canonical u:<uid> format)."""
+    uid_int = None
+    if uid is not None and str(uid).strip():
+        s_uid = str(uid).strip()
+        if s_uid.lower().startswith("u:"):
+            s_uid = s_uid[2:].strip()
+        try:
+            uid_int = int(s_uid)
+        except ValueError:
+            uid_int = None
+
+    raw = str(raw_target or "").strip()
+    if uid_int is None and raw:
+        if raw.lower().startswith("u:") and raw[2:].strip().isdigit():
+            uid_int = int(raw[2:].strip())
+        elif raw.isdigit() and is_known_universe(int(raw)):
+            uid_int = int(raw)
+
+    if uid_int is not None:
+        prev = get_last_viewed_game()
+        prev_same = prev.get("uid") == uid_int
+        cached = game if isinstance(game, dict) else (get_game_meta(uid_int) or get_game_cache(uid_int) or {})
+        creator = cached.get("creator") or {}
+        resolved_name = (
+            _clean_meta_str(name)
+            or _clean_meta_str(cached.get("name"))
+            or (_clean_meta_str(prev.get("name")) if prev_same else "")
+        )
+        # Preserve an already-resolved individual owner if the new caller only has Group name or empty
+        creator_name = _clean_meta_str(creator.get("name"))
+        creator_type = creator.get("type")
+        prev_owner = _clean_meta_str(prev.get("owner")) if prev_same else ""
+        resolved_owner = _clean_meta_str(owner)
+        if not resolved_owner:
+            if creator_type == "Group" and prev_owner and prev_owner != creator_name:
+                resolved_owner = prev_owner
+            elif prev_owner and (not creator_name or creator_type == "Group"):
+                resolved_owner = prev_owner
+            else:
+                resolved_owner = creator_name or prev_owner
+        resolved_place = (
+            place_id
+            or cached.get("rootPlaceId")
+            or cached.get("placeId")
+            or (prev.get("place_id") if prev_same else None)
+        )
+        resolved_ccu = ccu if ccu is not None else cached.get("playing")
+        if resolved_ccu is None:
+            resolved_ccu = cached.get("ccu")
+        if resolved_ccu is None and prev_same:
+            resolved_ccu = prev.get("ccu")
+
+        target = f"u:{uid_int}"
+        meta = {
+            "target": target,
+            "uid": uid_int,
+            "name": resolved_name,
+            "owner": resolved_owner,
+            "place_id": resolved_place,
+            "ccu": resolved_ccu,
+            "ts": int(time.time()),
+        }
+        set_setting("last_viewed_game", target)
+        set_setting("last_viewed_meta", json.dumps(meta))
+        return meta
+
+    if raw:
+        meta = {
+            "target": raw,
+            "uid": None,
+            "name": _clean_meta_str(name),
+            "owner": _clean_meta_str(owner),
+            "place_id": place_id,
+            "ccu": ccu,
+            "ts": int(time.time()),
+        }
+        set_setting("last_viewed_game", raw)
+        set_setting("last_viewed_meta", json.dumps(meta))
+        return meta
+
+    return get_last_viewed_game()
+
 
 # ---------------- User settings (Settings page) ----------------
 def load_user_settings():
@@ -586,3 +835,16 @@ def user_settings() -> list[dict]:
 
 
 load_user_settings()
+
+
+# ---------------- Speed: decoded games_meta cached until the table changes ----------------
+_get_all_games_meta_uncached = get_all_games_meta
+_META_CACHE = {"sig": None, "data": {}}
+
+
+def get_all_games_meta() -> dict[int, dict]:
+    sig = DB.execute("SELECT COUNT(*), MAX(updated_ts) FROM games_meta").fetchone()
+    if sig != _META_CACHE["sig"]:
+        _META_CACHE["data"] = _get_all_games_meta_uncached()
+        _META_CACHE["sig"] = sig
+    return _META_CACHE["data"]

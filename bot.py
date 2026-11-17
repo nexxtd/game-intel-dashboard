@@ -18,6 +18,11 @@ intents = discord.Intents.default()
 client = discord.Client(intents=intents)
 tree = app_commands.CommandTree(client)
 
+import dm_bot
+dm_bot.register(tree, client)
+import analytics
+analytics.register(tree)
+
 
 # ---------------- Embed Builder ----------------
 def build_embed(r: dict) -> discord.Embed:
@@ -580,6 +585,8 @@ async def on_ready():
 
     if not auto_scan.is_running():
         auto_scan.start()
+
+    dm_bot.on_ready(client)
 
 
 if __name__ == "__main__":

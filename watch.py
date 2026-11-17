@@ -142,6 +142,8 @@ async def cycle(rbx) -> dict:
         snaps = []
         for i in range(0, len(ids), 300):
             fresh = await rbx.games(ids[i:i + 300])
+            chunk_updates = []
+            breakouts = []
             for g in fresh:
                 uid = g.get("id")
                 row = rows.get(uid)
@@ -160,15 +162,21 @@ async def cycle(rbx) -> dict:
                     db.save_games_cache([g])
                     db.upsert_lead(uid, g.get("name"), max(score, 60))
                     STATE["new_breakouts"] += 1
-                    await _notify(row, g, why, score)
+                    breakouts.append((row, g, why, score))
                     continue
                 stale = now - (row["added_ts"] or now) > DROP_AFTER_DAYS * 86400 and peak <= (row["base_ccu"] or 0) * 1.2
                 too_old = (_age(g.get("created") or "") or 0) > MAX_AGE_DAYS + 30
                 dead = ccu < 5
                 status = "dropped" if (stale or too_old or dead or visits > config.MAX_VISITS) else "watching"
-                DB.execute("UPDATE watchlist SET last_ccu=?, last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, "
-                           "status=?, name=? WHERE universe_id=?",
-                           (ccu, visits, peak, now, gr, score, status, g.get("name"), uid))
+                chunk_updates.append((ccu, visits, peak, now, gr, score, status, g.get("name"), uid))
+            if chunk_updates:
+                DB.executemany(
+                    "UPDATE watchlist SET last_ccu=?, last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, "
+                    "status=?, name=? WHERE universe_id=?",
+                    chunk_updates,
+                )
+            for row, g, why, score in breakouts:
+                await _notify(row, g, why, score)
             await asyncio.sleep(0.5)
         db.batch_snapshot(snaps)
         DB.commit()

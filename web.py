@@ -1,9 +1,12 @@
 """Fast, beautiful, real-time web dashboard for RoScouts."""
 import asyncio
 import json
+import os
 import time
+from urllib.parse import quote
 from aiohttp import web
 
+import auth
 import config
 import db
 import engine
@@ -13,6 +16,8 @@ import watch
 import pipeline
 import sniper
 from engine import analyze, dm_text, dm_variants, rbx, run_scan, state
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 _bot_module = None
@@ -39,7 +44,7 @@ def get_bot():
 
 
 async def handle_index(request: web.Request) -> web.Response:
-    with open("templates/index.html", encoding="utf-8") as f:
+    with open(os.path.join(BASE_DIR, "templates", "index.html"), encoding="utf-8") as f:
         return web.Response(
             text=f.read(),
             content_type="text/html",
@@ -151,11 +156,79 @@ async def api_games(request: web.Request) -> web.Response:
     })
 
 
+async def _warm_last_viewed(uid: int):
+    """Pre-warm deep analysis + owner lookup in the background when a user clicks a game."""
+    try:
+        r = await analyze(uid, deep=True)
+        if not r:
+            return
+        if db.get_lead(uid):
+            pipeline.save_intel(uid, r)
+        # Only update last_viewed_meta if the user hasn't clicked a different game meanwhile
+        cur = db.get_last_viewed_game()
+        if cur.get("uid") == uid:
+            g = r["game"]
+            c = r.get("contacts") or {}
+            db.set_last_viewed_game(
+                uid,
+                game=g,
+                owner=c.get("owner_name") or "",
+                place_id=g.get("rootPlaceId"),
+                ccu=g.get("playing"),
+            )
+    except Exception as e:
+        print("warm_last_viewed note:", e)
+
+
+async def api_last_viewed(request: web.Request) -> web.Response:
+    """Record or inspect the game the user clicked/selected on the website."""
+    if request.method == "GET":
+        return web.json_response(db.get_last_viewed_game())
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    target = str(body.get("target") or "").strip()
+    uid_raw = body.get("uid")
+    uid = None
+    if uid_raw is not None and str(uid_raw).strip():
+        try:
+            uid = int(str(uid_raw).replace("u:", "").strip())
+        except ValueError:
+            uid = None
+    if uid is None and target:
+        uid = await rbx.universe_from_input(target)
+
+    ccu_raw = body.get("ccu")
+    try:
+        ccu_val = int(ccu_raw) if ccu_raw is not None else None
+    except (TypeError, ValueError):
+        ccu_val = None
+    place_raw = body.get("placeId") or body.get("place_id")
+    try:
+        place_val = int(place_raw) if place_raw is not None else None
+    except (TypeError, ValueError):
+        place_val = None
+
+    meta = db.set_last_viewed_game(
+        uid,
+        name=str(body.get("name") or ""),
+        owner=str(body.get("owner") or ""),
+        place_id=place_val,
+        ccu=ccu_val,
+        raw_target=target,
+    )
+    if uid:
+        asyncio.create_task(_warm_last_viewed(uid))
+    return web.json_response(meta)
+
+
 async def api_deep_analyze(request: web.Request) -> web.Response:
     uid_str = request.query.get("uid")
     if not uid_str or not uid_str.isdigit():
         return web.json_response({"error": "Missing or invalid uid"}, status=400)
     uid = int(uid_str)
+    db.set_last_viewed_game(uid)
     r = await analyze(uid, deep=True)
     if not r:
         return web.json_response({"error": "Game not found"}, status=404)
@@ -166,6 +239,8 @@ async def api_deep_analyze(request: web.Request) -> web.Response:
     g = r["game"]
     ev = r["ev"]
     c = r["contacts"] or {}
+    if db.get_last_viewed_game().get("uid") == uid:
+        db.set_last_viewed_game(uid, game=g, owner=c.get("owner_name") or "")
     ai_rev = r["ai"] or {}
     pitch_vars = dm_variants(r)
     lead = db.get_lead(uid)
@@ -195,14 +270,18 @@ async def api_scout_url(request: web.Request) -> web.Response:
 
     if not target:
         return web.json_response({"error": "Target game link or ID required"}, status=400)
+    db.set_last_viewed_game(raw_target=target)
 
     uid = await rbx.universe_from_input(target)
     if not uid:
         return web.json_response({"error": "Could not resolve Roblox universe ID"}, status=400)
 
+    db.set_last_viewed_game(uid)
     r = await analyze(uid, deep=True, force=True)
     if not r:
         return web.json_response({"error": "Game not found"}, status=404)
+
+    db.set_last_viewed_game(uid, game=r["game"], owner=(r.get("contacts") or {}).get("owner_name") or "")
 
     # Only games that pass the checks go into the outreach queue
     if not r["ev"]["decline"]:
@@ -679,6 +758,16 @@ async def api_find_discord(request: web.Request) -> web.Response:
 
     try:
         contacts = await rbx.find_discord_contacts(query)
+        if isinstance(contacts, dict) and contacts.get("target_type") == "game":
+            cg = contacts.get("game") or {}
+            if cg.get("id"):
+                db.set_last_viewed_game(
+                    cg["id"],
+                    name=cg.get("name") or contacts.get("name") or "",
+                    owner=(contacts.get("owner") or {}).get("username") or "",
+                    place_id=cg.get("root_place_id"),
+                    ccu=cg.get("ccu"),
+                )
         return web.json_response(contacts)
     except Exception as e:
         print("api_find_discord error:", e)
@@ -745,6 +834,110 @@ async def api_picks_train(request: web.Request) -> web.Response:
     return web.json_response(st)
 
 
+# ---------------- Game details (everything about one game) ----------------
+def _game_fast(uid: int) -> dict:
+    """Everything we already have saved locally: answers in milliseconds, no Roblox calls."""
+    g = db.get_game_cache(uid)
+    w = db.DB.execute("SELECT status, base_ccu, added_ts, breakout_reason, name, place_id, creator, created, last_ccu, last_visits "
+                      "FROM watchlist WHERE universe_id=?", (uid,)).fetchone()
+    if not g and w:
+        g = {"id": uid, "name": w[4], "rootPlaceId": w[5], "creator": {"name": w[6]}, "created": w[7],
+             "playing": w[8], "visits": w[9]}
+    if not g:
+        lead = db.get_lead(uid)
+        snap = db.DB.execute("SELECT ccu, visits FROM snapshots WHERE universe_id=? ORDER BY ts DESC LIMIT 1", (uid,)).fetchone()
+        g = {"id": uid, "name": lead[1] if lead else f"Game {uid}", "playing": snap[0] if snap else 0,
+             "visits": snap[1] if snap else 0, "creator": {}}
+    cached = engine._cache.get(uid)
+    r = cached[1] if cached else None
+    intel = pipeline._row(uid).get("intel") if db.get_lead(uid) else {}
+    contacts = (r or {}).get("contacts") or ({**intel, "owner_name": intel.get("owner")} if intel else {})
+    lead = db.get_lead(uid)
+    place = g.get("rootPlaceId")
+    return {
+        "uid": uid, "partial": True, "game": g, "ev": (r or {}).get("ev") or {"reasons": (intel or {}).get("reasons", []),
+                                                                            "flags": (intel or {}).get("flags", []),
+                                                                            "score": (intel or {}).get("score"),
+                                                                            "decline": (intel or {}).get("decline"),
+                                                                            "trend": (intel or {}).get("trend")},
+        "ai": (r or {}).get("ai") or ({"reason": intel.get("ai")} if intel else {}),
+        "contacts": contacts, "other_games": (r or {}).get("other_games") or (intel or {}).get("other_games") or [],
+        "url": f"https://www.roblox.com/games/{place}" if place else f"https://www.roblox.com/games?universeId={uid}",
+        "icon": None, "votes": None, "passes": None,
+        "pick": picker.score(g),
+        "lead_status": lead[3] if lead else None,
+        "watch": {"status": w[0], "base_ccu": w[1], "added_ts": w[2], "reason": w[3]} if w else None,
+        "history": [[ts, ccu] for ts, ccu, _ in db.history(uid, days=14)][-200:],
+    }
+
+
+async def api_game(request: web.Request) -> web.Response:
+    try:
+        uid = int(request.query.get("uid", ""))
+    except ValueError:
+        return web.json_response({"error": "Missing uid"}, status=400)
+    is_prefetch = bool(request.query.get("prefetch"))
+    if not is_prefetch:
+        db.set_last_viewed_game(uid)
+    if request.query.get("fast"):
+        return web.json_response(_game_fast(uid))
+    r = await analyze(uid, deep=True)
+    if not r:
+        return web.json_response({"error": "Game not found"}, status=404)
+    g = r["game"]
+    if not is_prefetch and db.get_last_viewed_game().get("uid") == uid:
+        db.set_last_viewed_game(uid, game=g, owner=(r.get("contacts") or {}).get("owner_name") or "")
+    if db.get_lead(uid):
+        pipeline.save_intel(uid, r)
+    votes = (await rbx.votes([uid])).get(uid) or {}
+    passes = r.get("passes") or []
+    lead = db.get_lead(uid)
+    w = db.DB.execute("SELECT status, base_ccu, added_ts, breakout_reason FROM watchlist WHERE universe_id=?", (uid,)).fetchone()
+    hist = db.history(uid, days=14)
+    place = g.get("rootPlaceId")
+    return web.json_response({
+        "uid": uid, "game": g, "ev": r["ev"], "ai": r.get("ai") or {}, "contacts": r.get("contacts") or {},
+        "other_games": r.get("other_games") or [],
+        "url": f"https://www.roblox.com/games/{place}" if place else f"https://www.roblox.com/games?universeId={uid}",
+        "icon": await rbx.icon(uid),
+        "votes": {"up": votes.get("upVotes", 0), "down": votes.get("downVotes", 0)},
+        "passes": [{"name": p.get("name") or p.get("displayName"), "price": p.get("price") or p.get("priceInRobux")} for p in passes][:20],
+        "pick": picker.score(g),
+        "lead_status": lead[3] if lead else None,
+        "watch": {"status": w[0], "base_ccu": w[1], "added_ts": w[2], "reason": w[3]} if w else None,
+        "history": [[ts, ccu] for ts, ccu, _ in hist][-200:],
+    })
+
+
+async def api_search(request: web.Request) -> web.Response:
+    """Quick search (Ctrl+K): every game we know about, by name. Local only, instant."""
+    q = (request.query.get("q") or "").strip()
+    if len(q) < 2:
+        return web.json_response({"results": []})
+    like = f"%{q}%"
+    seen, out = set(), []
+    for uid, dj in db.DB.execute("SELECT universe_id, data_json FROM games_cache WHERE data_json LIKE ? LIMIT 60", (like,)):
+        g = json.loads(dj)
+        if q.lower() in (g.get("name") or "").lower() or q.lower() in ((g.get("creator") or {}).get("name") or "").lower():
+            seen.add(uid)
+            out.append({"uid": uid, "name": g.get("name"), "creator": (g.get("creator") or {}).get("name"),
+                        "ccu": g.get("playing") or 0, "where": "scanned"})
+    for uid, name, creator, ccu, st in db.DB.execute(
+            "SELECT universe_id, name, creator, last_ccu, status FROM watchlist WHERE name LIKE ? OR creator LIKE ? LIMIT 30", (like, like)):
+        if uid not in seen:
+            seen.add(uid)
+            out.append({"uid": uid, "name": name, "creator": creator, "ccu": ccu or 0, "where": "watchlist"})
+    for uid, name, status in db.DB.execute("SELECT universe_id, name, status FROM leads WHERE name LIKE ? LIMIT 30", (like,)):
+        if uid not in seen:
+            seen.add(uid)
+            out.append({"uid": uid, "name": name, "creator": "", "ccu": 0, "where": status})
+    leads = {r[0]: r[1] for r in db.DB.execute("SELECT universe_id, status FROM leads")}
+    for r in out:
+        r["status"] = leads.get(r["uid"])
+    out.sort(key=lambda r: (not (r["name"] or "").lower().startswith(q.lower()), -(r["ccu"] or 0)))
+    return web.json_response({"results": out[:12]})
+
+
 # ---------------- Watchlist ----------------
 async def api_watch(request: web.Request) -> web.Response:
     if request.method == "POST":
@@ -778,9 +971,9 @@ async def api_views(request: web.Request) -> web.Response:
 
 
 def _page(name: str) -> web.Response:
-    with open(f"templates/{name}", encoding="utf-8") as f:
+    with open(os.path.join(BASE_DIR, "templates", name), encoding="utf-8") as f:
         return web.Response(text=f.read(), content_type="text/html",
-                            headers={"Cache-Control": "no-cache"})
+                            headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
 async def handle_app(request: web.Request) -> web.Response:
@@ -846,6 +1039,9 @@ async def api_desk_action(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
+    if uid is not None and act in ("opener", "followup", "opener_all", "sent", "replied", "proof", "ticket") and not b.get("prefetch"):
+        db.set_last_viewed_game(uid, owner=str(b.get("owner") or ""))
+
     if act == "opener":
         return web.json_response(pipeline.opener_for(uid))
     if act == "followup":
@@ -891,8 +1087,265 @@ async def api_desk_action(request: web.Request) -> web.Response:
     return web.json_response({"error": f"Unknown action {act}"}, status=400)
 
 
+@web.middleware
+async def _compress(request: web.Request, handler):
+    """gzip the page and JSON (they shrink ~80%), so the browser gets them faster."""
+    resp = await handler(request)
+    if isinstance(resp, web.Response) and "gzip" in request.headers.get("Accept-Encoding", "") \
+            and (resp.content_type or "").startswith(("text/", "application/json")) \
+            and resp.body is not None and len(resp.body) > 1024:
+        resp.enable_compression(web.ContentCoding.gzip)
+    return resp
+
+
+async def api_dmbot(request):
+    import dm_bot
+    lv = db.get_last_viewed_game()
+    return web.json_response({**{k: v for k, v in dm_bot.state.items() if not k.startswith("_")},
+                              "last_game": lv.get("name") or lv.get("target") or dm_bot.last_viewed(),
+                              "last_target": lv.get("target") or dm_bot.last_viewed(),
+                              "last_uid": lv.get("uid"),
+                              "last_owner": lv.get("owner") or "",
+                              "last_viewed": lv,
+                              "invite": dm_bot.invite_url(), "history": dm_bot.recent_dms(30)})
+
+
+async def api_dmbot_generate(request):
+    import dm_bot
+    body = await request.json()
+    m = await dm_bot.build_message(str(body.get("game", "")), body.get("kind", "opener"), body.get("user", ""))
+    dm_bot.log_dm(m["uid"], m["game"], m["owner"], m["kind"], m["text"], "website")
+    return web.json_response(m)
+
+
+# ---------------- Owner analytics packs (/analytics in Discord posts them) ----------------
+async def handle_analytics_page(request):
+    return _page("analytics.html")
+
+
+async def api_analytics(request):
+    import analytics
+    return web.json_response({"sections": [{"key": k, "label": l, "hint": h} for k, l, h in analytics.SECTIONS],
+                              "packs": analytics.list_packs(), "request_text": analytics.OWNER_REQUEST,
+                              "partners": analytics.PARTNERS})
+
+
+async def api_analytics_pack(request):
+    import analytics
+    if request.method == "GET":
+        try:
+            p = analytics.get_pack(int(request.query.get("id", "0")))
+        except ValueError:
+            p = None
+        return web.json_response(p or {"error": "Not found"}, status=200 if p else 404)
+    b = await request.json()
+    act = b.get("action", "create")
+    if act == "create":
+        if not str(b.get("game", "")).strip():
+            return web.json_response({"error": "Enter a game link, ID or name"}, status=400)
+        return web.json_response(await analytics.create_pack(str(b["game"]), rbx))
+    if act == "update":
+        return web.json_response(analytics.update_pack(int(b["id"]), name=b.get("name"),
+                                                       offers=b.get("offers"), notes=b.get("notes")))
+    if act == "delete":
+        analytics.delete_pack(int(b["id"]))
+        return web.json_response({"ok": True})
+    if act == "delete_file":
+        analytics.delete_file(int(b["file_id"]))
+        return web.json_response({"ok": True})
+    return web.json_response({"error": f"Unknown action {act}"}, status=400)
+
+
+async def api_analytics_upload(request):
+    import analytics
+    reader = await request.multipart()
+    pack_id, section, saved = None, None, []
+    try:
+        while (part := await reader.next()) is not None:
+            if part.name == "pack_id":
+                pack_id = int(await part.text())
+            elif part.name == "section":
+                section = (await part.text()).strip()
+            elif part.name == "file" and pack_id and section:
+                data = await part.read(decode=False)
+                if data:
+                    saved.append(analytics.add_file(pack_id, section, part.filename or "screenshot.png", bytes(data)))
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    return web.json_response({"ok": True, "files": saved})
+
+
+async def api_analytics_file(request):
+    import analytics
+    fp = analytics.file_path(int(request.match_info["fid"]))
+    if not fp:
+        raise web.HTTPNotFound()
+    return web.FileResponse(fp[0], headers={"Cache-Control": "max-age=86400"})
+
+
+_PUBLIC_PATHS = {
+    "/login",
+    "/register",
+    "/signup",
+    "/favicon.ico",
+    "/api/auth/me",
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/logout",
+}
+
+
+def _is_https(request: web.Request) -> bool:
+    if request.secure:
+        return True
+    return request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https"
+
+
+def _set_auth_cookie(resp: web.StreamResponse, token: str, max_age: int, request: web.Request) -> None:
+    resp.set_cookie(
+        auth.COOKIE_NAME,
+        token,
+        max_age=max_age,
+        path="/",
+        httponly=True,
+        samesite="Lax",
+        secure=_is_https(request),
+    )
+
+
+@web.middleware
+async def _auth_middleware(request: web.Request, handler):
+    user = auth.verify_session_cookie(request.cookies.get(auth.COOKIE_NAME))
+    request["user"] = user
+    if request.path in _PUBLIC_PATHS:
+        return await handler(request)
+    if user is None:
+        if request.path.startswith("/api/"):
+            return web.json_response(
+                {"error": "Authentication required", "login_url": "/login"},
+                status=401,
+                headers={"Cache-Control": "no-store"},
+            )
+        nxt = auth.safe_next_url(request.rel_url.human_repr())
+        raise web.HTTPFound(f"/login?next={quote(nxt, safe='/')}")
+    return await handler(request)
+
+
+async def handle_login(request: web.Request) -> web.Response:
+    return _page("login.html")
+
+
+async def api_auth_me(request: web.Request) -> web.Response:
+    user = request.get("user")
+    return web.json_response(
+        {"authenticated": user is not None, "user": user, "users_count": auth.users_count()},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def api_auth_register(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    try:
+        user = auth.create_user(
+            username=str(body.get("username") or ""),
+            password=str(body.get("password") or ""),
+            email=str(body.get("email") or ""),
+            display_name=str(body.get("display_name") or ""),
+            scout_name=str(body.get("scout_name") or ""),
+            discord_tag=str(body.get("discord_tag") or ""),
+        )
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=400, headers={"Cache-Control": "no-store"})
+
+    remember = bool(body.get("remember", True))
+    tok, ttl = auth.create_session(user, remember=remember)
+    resp = web.json_response({"ok": True, "user": user}, headers={"Cache-Control": "no-store"})
+    _set_auth_cookie(resp, tok, ttl, request)
+    return resp
+
+
+async def api_auth_login(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    ident = str(body.get("username") or body.get("email") or "").strip()
+    pw = str(body.get("password") or "")
+    user = auth.authenticate_user(ident, pw)
+    if not user:
+        return web.json_response(
+            {"error": "Invalid username/email or password."},
+            status=401,
+            headers={"Cache-Control": "no-store"},
+        )
+    remember = bool(body.get("remember", True))
+    tok, ttl = auth.create_session(user, remember=remember)
+    resp = web.json_response({"ok": True, "user": user}, headers={"Cache-Control": "no-store"})
+    _set_auth_cookie(resp, tok, ttl, request)
+    return resp
+
+
+async def api_auth_logout(request: web.Request) -> web.Response:
+    auth.delete_session_cookie(request.cookies.get(auth.COOKIE_NAME))
+    resp = web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+    resp.del_cookie(auth.COOKIE_NAME, path="/")
+    return resp
+
+
+async def api_auth_profile(request: web.Request) -> web.Response:
+    user = request.get("user")
+    if not user:
+        return web.json_response({"error": "Authentication required"}, status=401)
+    if request.method == "GET":
+        return web.json_response({"user": user}, headers={"Cache-Control": "no-store"})
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    try:
+        updated = auth.update_profile(
+            user["id"],
+            display_name=body.get("display_name"),
+            email=body.get("email"),
+            scout_name=body.get("scout_name"),
+            discord_tag=body.get("discord_tag"),
+            bio=body.get("bio"),
+            current_password=body.get("current_password"),
+            new_password=body.get("new_password"),
+        )
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=400, headers={"Cache-Control": "no-store"})
+
+    tok, ttl = auth.create_session(updated, remember=True)
+    resp = web.json_response({"ok": True, "user": updated}, headers={"Cache-Control": "no-store"})
+    _set_auth_cookie(resp, tok, ttl, request)
+    return resp
+
+
 def create_app() -> web.Application:
-    app = web.Application()
+    app = web.Application(middlewares=[_compress, _auth_middleware], client_max_size=60 * 1024 * 1024)
+    app.router.add_get("/login", handle_login)
+    app.router.add_get("/register", handle_login)
+    app.router.add_get("/signup", handle_login)
+    app.router.add_get("/api/auth/me", api_auth_me)
+    app.router.add_post("/api/auth/register", api_auth_register)
+    app.router.add_post("/api/auth/login", api_auth_login)
+    app.router.add_post("/api/auth/logout", api_auth_logout)
+    app.router.add_get("/api/auth/profile", api_auth_profile)
+    app.router.add_post("/api/auth/profile", api_auth_profile)
+    app.router.add_get("/analytics", handle_analytics_page)
+    app.router.add_get("/api/analytics", api_analytics)
+    app.router.add_get("/api/analytics/pack", api_analytics_pack)
+    app.router.add_post("/api/analytics/pack", api_analytics_pack)
+    app.router.add_post("/api/analytics/upload", api_analytics_upload)
+    app.router.add_get("/api/analytics/file/{fid}", api_analytics_file)
+    app.router.add_get("/api/dmbot", api_dmbot)
+    app.router.add_post("/api/dmbot", api_dmbot_generate)
+    app.router.add_get("/api/last_viewed", api_last_viewed)
+    app.router.add_post("/api/last_viewed", api_last_viewed)
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
@@ -902,6 +1355,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/picks/train", api_picks_train)
     app.router.add_get("/api/views", api_views)
     app.router.add_get("/api/watch", api_watch)
+    app.router.add_get("/api/game", api_game)
+    app.router.add_get("/api/search", api_search)
     app.router.add_post("/api/watch", api_watch)
     app.router.add_post("/api/views", api_views)
     app.router.add_post("/api/desk", api_desk_action)
@@ -942,7 +1397,10 @@ async def start_server(port: int | None = None):
     # Try binding to both target port and alternate port so user can access either http://localhost:8080 or http://localhost:8081
     for port_to_try in (p, p + 1):
         try:
-            site = web.TCPSite(runner, config.WEB_HOST, port_to_try)
+            # "0.0.0.0" is IPv4-only: on Windows the browser tries localhost over IPv6 first and
+            # stalls ~200ms per request. None = listen on every interface, IPv4 and IPv6.
+            host = None if config.WEB_HOST in ("0.0.0.0", "", "::") else config.WEB_HOST
+            site = web.TCPSite(runner, host, port_to_try)
             await site.start()
             print(f"🚀 RoScouts Web Dashboard running at http://localhost:{port_to_try}")
             started_any = True
@@ -961,9 +1419,10 @@ async def start_server(port: int | None = None):
 if __name__ == "__main__":
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    loop.run_until_complete(start_server())
-    try:
-        loop.run_forever()
-    except KeyboardInterrupt:
-        pass
+    runner = loop.run_until_complete(start_server())
+    if runner is not None:
+        try:
+            loop.run_forever()
+        except KeyboardInterrupt:
+            pass
 

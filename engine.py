@@ -28,16 +28,22 @@ state = {
 async def analyze(uid: int, game: dict | None = None, deep=True, force=False) -> dict[str, Any] | None:
     hit = _cache.get(uid)
     if hit and not force and time.time() - hit[0] < CACHE_TTL:
-        return hit[1]
+        if not deep or hit[1].get("contacts") is not None:
+            return hit[1]
     if game is None:
         g = await rbx.games([uid])
-        if not g:
+        if g and g[0].get("name") not in ("", None, "[TITLE UNAVAILABLE]"):
+            game = g[0]
+        else:
+            local_g = db.get_game_meta(uid) or db.get_game_cache(uid) or (hit[1].get("game") if hit else None)
+            game = local_g if (local_g and local_g.get("name") not in ("", None, "[TITLE UNAVAILABLE]")) else (g[0] if g else None)
+        if not game:
             return hit[1] if hit else None   # Roblox hiccup -> serve stale if available
-        game = g[0]
-    
-    # Snapshot CCU/visits and preserve metadata + votes cleanly for ML
-    db.snapshot(uid, game.get("playing") or 0, game.get("visits") or 0)
-    db.save_games_meta([game])
+
+    # Snapshot CCU/visits and preserve valid metadata + votes cleanly for ML
+    if game.get("name") not in ("", None, "[TITLE UNAVAILABLE]"):
+        db.snapshot(uid, game.get("playing") or 0, game.get("visits") or 0)
+        db.save_games_meta([game])
 
     # Run gamepasses and votes lookup concurrently
     if deep:
@@ -55,18 +61,20 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
         votes = db.get_votes_meta(uid)
 
     ev = evaluate(game, passes, votes)
-    
+
     review = None
     contacts = None
     other_games = []
-    if deep and not ev["decline"]:
+    if deep:
         creator = game.get("creator") or {}
         c_type = creator.get("type")
         c_id = creator.get("id")
         owner_name = creator.get("name", "")
-        # Run AI review, contact discovery, and other games discovery concurrently for maximum speed!
+        # Run contact discovery and other games discovery even if ev["decline"] is set;
+        # only gate ai.review on not ev["decline"].
+        review_coro = ai.review(game, ev, passes) if not ev["decline"] else asyncio.sleep(0, result=None)
         review_res, contacts_res, other_res = await asyncio.gather(
-            ai.review(game, ev, passes),
+            review_coro,
             rbx.find_contacts(game),
             rbx.creator_other_games(
                 target_universe_id=uid,
@@ -84,7 +92,7 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
             ev["decline"] = f"AI: {review.get('reason')}"
             ev["score"] = 0
             _drop_from_queue(uid, ev["decline"])
-            
+
     r = {"game": game, "ev": ev, "ai": review, "contacts": contacts, "passes": passes, "other_games": other_games}
     _cache[uid] = (time.time(), r)
     return r
@@ -110,30 +118,33 @@ async def _ai_ok(g: dict, ev: dict) -> bool:
     return True
 
 
-def dm_text(r: Any, variant: int | None = None) -> str:
-    """Always safe generator for the personalized outreach script."""
+_BAD_LABELS = {"", "[TITLE UNAVAILABLE]", "[UNKNOWN]", "[User]", "[Game Name]", "Unknown", "?"}
+
+
+def _extract_dm_fields(r: Any) -> tuple[str, str, str | None, int | None]:
     if not r or not isinstance(r, dict):
-        return scripts.opener("[User]", "[Game Name]", variant=variant)
+        return "[User]", "[Game Name]", None, None
     c = r.get("contacts") or {}
     hook = (r.get("ai") or {}).get("hook") if isinstance(r.get("ai"), dict) else None
     game = r.get("game") or {}
     creator = game.get("creator") or {}
-    owner = c.get("owner_name") or creator.get("name") or "[User]"
-    game_name = game.get("name") or "[Game Name]"
-    return scripts.opener(owner, game_name, hook, variant=variant)
+    raw_owner = str(c.get("owner_name") or creator.get("name") or "").strip()
+    raw_game = str(game.get("name") or "").strip()
+    owner = "[User]" if raw_owner in _BAD_LABELS else raw_owner
+    game_name = "[Game Name]" if raw_game in _BAD_LABELS else raw_game
+    return owner, game_name, hook, game.get("playing")
+
+
+def dm_text(r: Any, variant: int | None = None) -> str:
+    """Always safe generator for the personalized outreach script."""
+    owner, game_name, hook, ccu = _extract_dm_fields(r)
+    return scripts.opener(owner, game_name, hook, variant=variant, ccu=ccu)
 
 
 def dm_variants(r: Any) -> list[str]:
     """Generates 5 distinct anti-spam pitch variations."""
-    if not r or not isinstance(r, dict):
-        return scripts.all_openers("[User]", "[Game Name]")
-    c = r.get("contacts") or {}
-    hook = (r.get("ai") or {}).get("hook") if isinstance(r.get("ai"), dict) else None
-    game = r.get("game") or {}
-    creator = game.get("creator") or {}
-    owner = c.get("owner_name") or creator.get("name") or "[User]"
-    game_name = game.get("name") or "[Game Name]"
-    return scripts.all_openers(owner, game_name, hook)
+    owner, game_name, hook, ccu = _extract_dm_fields(r)
+    return scripts.all_openers(owner, game_name, hook, ccu=ccu)
 
 
 async def run_scan(limit=8, only_new=True):

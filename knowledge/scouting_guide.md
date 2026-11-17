@@ -40,3 +40,22 @@ active community (Discord/group), healthy like ratio, consistent CCU.
 Short, human, specific. Mention one concrete thing about the game (its concept, a recent
 update, its growth). Never sound like a bot, never over-promise, never use "amazing/incredible".
 
+## Trend formats are fine, bare clones are not
+Partners themselves own "+1 X", "Steal a X", evolution, glass bridge, tower obby and escape
+games. Do not decline a game for using a trend format. Decline only when it adds nothing new
+(reskinned kit, same loop, same map).
+
+## Benchmarks (GameAnalytics, 500+ Roblox games)
+Median D1 10.3%, D7 1.6%, D30 0.5%. Top 1%: D1 22.2%, D7 9.1%, D30 4.7%.
+15%+ D1 is clearly above average; 20%+ is top tier. Roblox's home feed ranks on QPTR and
+7-day playtime, play days, spend days and Robux per user. QPTR drops as impressions grow.
+
+## Partner profiles (from their own sites)
+- Misfits: buys outright or funds for a stake; portfolio is big trend hits.
+- Indigo: growth partner, owner keeps the game; reviews DAU, retention, monetization; 3K+ CCU games.
+- Creator Exchange: thumbnails, live-ops, QPTR lift; also a buy/sell marketplace; 3K+ CCU games.
+- Xolbor: in-house tycoon, hero and tower games.
+- Increates: minority, majority or full buyout; fits any owner goal.
+- Locked In: buys or invests in small live games (300-3,000 CCU): obbies, towers, +1, escape.
+- Looped: acquires and co-owns casual, party, social and 2-player games.
+Ask the owner early whether they want to sell, keep a share, or get growth help.

@@ -1,0 +1,17 @@
+.env
+.venv/
+.git/
+__pycache__/
+*.pyc
+graphify-out/
+*.log
+*.bak
+scout.db-wal
+scout.db-shm
+analytics_uploads/
+backups/
+roblox_pets/
+pet_models/
+roblox_vfx/
+.claude/
+SCOUTING_PLAYBOOK.md

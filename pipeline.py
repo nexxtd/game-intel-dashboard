@@ -282,16 +282,14 @@ def _match_studios(info: dict, studio_rows: list[dict]) -> list[str]:
                 matched.append(st["name"])
     if matched:
         return matched[:3]
-    ccu = info.get("ccu") or 0
     names = [st["name"] for st in studio_rows]
-    # Sensible default routing across RoScouts partners when studio 'wants' isn't specified
-    if ccu >= 500:
-        prefs = ["Misfits", "Indigo", "Creator Exchange"]
-    elif ccu >= 200:
-        prefs = ["Indigo", "Creator Exchange", "Xolbor"]
-    else:
-        prefs = ["Increates", "Locked In", "Looped"]
-    return [p for p in prefs if p in names][:2] or names[:2]
+    # No studio requirement matched: route by the partners' public profiles (deal types, size, formats)
+    return [r["name"] for r in _studio_fit(info, names)][:3] or names[:2]
+
+
+def _studio_fit(info: dict, names: list[str], goal_text: str = "") -> list[dict]:
+    import partners
+    return partners.rank(info, partners.owner_goal(goal_text), names)
 
 
 def board(queue_size: int = 15, sort: str = "fit") -> dict:
@@ -320,7 +318,9 @@ def board(queue_size: int = 15, sort: str = "fit") -> dict:
                 ai_why = ps.get("why") or []
             except Exception:
                 pass
-        item = {**info, "outreach": o, "ai_score": ai_sc, "ai_why": ai_why, "studios": _match_studios(info, studio_rows)}
+        item = {**info, "outreach": o, "ai_score": ai_sc, "ai_why": ai_why, "studios": _match_studios(info, studio_rows),
+                "studio_fit": _studio_fit(info, [s["name"] for s in studio_rows],
+                                          f"{o.get('notes') or ''} {o.get('offer') or ''}")}
         if status == "new":
             # Drop leads outside Settings limits or blocked by content policy
             if info["visits"] and not (config.MIN_VISITS <= info["visits"] <= config.MAX_VISITS
@@ -398,6 +398,16 @@ def ticket(uid: int, studio: str) -> str:
         f"**Current offer / evaluation:** {o['offer'] or 'No current offers'}",
         f"**Public stats:** {info['ccu']:,} CCU | {info['visits']:,} visits",
     ]
+    if info["visits"]:
+        ratio = f"{info['ccu'] / info['visits'] * 1_000_000:,.0f} CCU per 1M visits"
+        age = ""
+        try:
+            from datetime import datetime, timezone
+            d = (datetime.now(timezone.utc) - datetime.fromisoformat(info["created"].replace("Z", "+00:00"))).days
+            age = f" | {d} days old"
+        except Exception:
+            pass
+        lines.append(f"**Health:** {ratio}{age}")
     if o["other_studios"]:
         lines.append(f"**Already contacted by:** {o['other_studios']}")
     lines.append(f"**Analytics access:** {'Yes (roled)' if o['analytics_role'] else 'Screenshots from owner'}")
