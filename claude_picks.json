@@ -1,12 +1,12 @@
 {
- "generated": 1794943291,
+ "generated": 1794944846,
  "method": [
   "Built from live public Roblox stats for 2,450 games, your 204 AI labels, your 128 good/bad verdicts, your settings and the RoScouts rules.",
   "Must have: 30K–999,999 visits (your max), 150+ CCU, CCU per 1M visits above the dead line, updated in the last month, gamepasses, not uncopylocked, not falling hard, and none of your blocked words or IP.",
   "Fun check: players have to like it. Top picks have 80%+ likes and 250+ CCU; backups have 75%+ likes. Favorites per visit and stickiness push games up.",
-  "Early gems are small new games like 80 CCU on 20K visits: 40-149 CCU, 5K-100K visits, at least 1,500 CCU per 1M visits and 80%+ likes. Reach them before the big scouts do.",
+  "Early gems are small new games like 80 CCU on 20K visits: 40+ CCU, 5K-100K visits, at least 1,500 CCU per 1M visits and 80%+ likes. Reach them before the big scouts do.",
   "I read every game and removed what you label bad: anime and IP, Steal-a and prison-run kits, MODZ/owner editions, roleplay, horse and racing sims, and reskinned ragdoll kits.",
-  "86 games pass all of this right now: 43 top picks, 13 early gems, 30 backups. The list stops there instead of padding it with games that aren't fun or alive.",
+  "93 games pass all of this right now: 43 top picks, 20 early gems, 30 backups. The list stops there instead of padding it with games that aren't fun or alive.",
   "Nothing guarantees a reply or a deal; these are the best odds I can find. Check the owner is reachable before you DM. Games you contact or skip drop off this list."
  ],
  "picks": [
@@ -700,22 +700,70 @@
   },
   {
    "rank": 44,
+   "uid": 10774198278,
+   "place_id": 95357582482637,
+   "name": "[🚪] Door Incremental",
+   "creator": "Smart Projects",
+   "ccu": 290,
+   "visits": 31620,
+   "per_m": 9171,
+   "like": 0.89,
+   "g3": null,
+   "ai": 87,
+   "tier": "C",
+   "partner": "Misfits / Indigo",
+   "why": "Door incremental where every floor pays more and hides something; 9,000 CCU per 1M visits. 290 CCU on 32K visits (9,171/1M, hot). 89% likes, 29 favorites per 1K visits. Updated today. 10 gamepasses. Your AI: 87/100."
+  },
+  {
+   "rank": 45,
+   "uid": 10775092853,
+   "place_id": 125688046049749,
+   "name": "PRIMAL: Evolved (PLAYTEST 0.01)",
+   "creator": "Bad Wave Studios",
+   "ccu": 137,
+   "visits": 21625,
+   "per_m": 6335,
+   "like": 0.928,
+   "g3": null,
+   "ai": 86,
+   "tier": "C",
+   "partner": "Misfits / Indigo",
+   "why": "Creature-evolution survival in its first playtest, 93% likes; reach the dev before release. 137 CCU on 22K visits (6,335/1M, hot). 93% likes, 20 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 86/100."
+  },
+  {
+   "rank": 46,
    "uid": 10771941366,
    "place_id": 100193678237730,
    "name": "+1 Navy Evolution",
    "creator": "sharking studio",
-   "ccu": 131,
-   "visits": 29859,
-   "per_m": 4387,
-   "like": 0.907,
-   "g3": 0.26,
-   "ai": 83,
+   "ccu": 130,
+   "visits": 30153,
+   "per_m": 4311,
+   "like": 0.898,
+   "g3": 0.25,
+   "ai": 85,
    "tier": "C",
    "partner": "Indigo / Locked In",
-   "why": "+1 evolution format (partners own these) with a navy twist; 4,400 CCU per 1M visits. 131 CCU on 30K visits (4,387/1M, hot). 91% likes, 80 favorites per 1K visits. Up 26% vs 3 days ago. Updated today. 28 gamepasses. Your AI: 83/100."
+   "why": "+1 evolution format (partners own these) with a navy twist; 4,400 CCU per 1M visits. 130 CCU on 30K visits (4,311/1M, hot). 90% likes, 79 favorites per 1K visits. Up 25% vs 3 days ago. Updated today. 28 gamepasses. Your AI: 85/100."
   },
   {
-   "rank": 45,
+   "rank": 47,
+   "uid": 10771134670,
+   "place_id": 115946908036208,
+   "name": "[UPD 3.0👑] Royal Incremental",
+   "creator": "Kharened",
+   "ccu": 360,
+   "visits": 97100,
+   "per_m": 3708,
+   "like": 0.86,
+   "g3": null,
+   "ai": 84,
+   "tier": "C",
+   "partner": "Increates / Locked In",
+   "why": "Peasant-to-king incremental with a 3.0 update; 360 CCU. 360 CCU on 97K visits (3,708/1M, hot). 86% likes, 11 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 84/100."
+  },
+  {
+   "rank": 48,
    "uid": 10769324022,
    "place_id": 76251648780143,
    "name": "Drive to Color",
@@ -725,29 +773,29 @@
    "per_m": 4405,
    "like": 0.892,
    "g3": null,
-   "ai": 84,
+   "ai": 85,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Drive-to-the-right-color party game; simple, replayable and a Looped-style fit. 137 CCU on 31K visits (4,405/1M, hot). 89% likes, 91 favorites per 1K visits. Updated 3d ago. 3 gamepasses. Your AI: 84/100."
+   "why": "Drive-to-the-right-color party game; simple, replayable and a Looped-style fit. 137 CCU on 31K visits (4,405/1M, hot). 89% likes, 91 favorites per 1K visits. Updated 3d ago. 3 gamepasses. Your AI: 85/100."
   },
   {
-   "rank": 46,
+   "rank": 49,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE🎉] Eternal Mining Incremental",
    "creator": "SoranCodes",
-   "ccu": 84,
-   "visits": 16416,
-   "per_m": 5117,
+   "ccu": 83,
+   "visits": 16477,
+   "per_m": 5037,
    "like": 0.92,
    "g3": null,
-   "ai": 83,
+   "ai": 84,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Mining incremental only 4 days old and already 84 CCU; earliest find on the list. 84 CCU on 16K visits (5,117/1M, hot). 92% likes, 22 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 83/100."
+   "why": "Mining incremental only 4 days old and already 84 CCU; earliest find on the list. 83 CCU on 16K visits (5,037/1M, hot). 92% likes, 22 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 47,
+   "rank": 50,
    "uid": 4026600107,
    "place_id": 11301231636,
    "name": "Universe Trigger [Beta]",
@@ -756,14 +804,14 @@
    "visits": 36143,
    "per_m": 2573,
    "like": 0.907,
-   "g3": 0.41,
-   "ai": 76,
+   "g3": 0.98,
+   "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Planet-hopping RPG fighter with a small loyal crowd and 91% likes. 93 CCU on 36K visits (2,573/1M, hot). 91% likes, 15 favorites per 1K visits. Up 41% vs 3 days ago. Updated today. 1 gamepasses. Your AI: 76/100."
+   "why": "Planet-hopping RPG fighter with a small loyal crowd and 91% likes. 93 CCU on 36K visits (2,573/1M, hot). 91% likes, 15 favorites per 1K visits. Up 98% vs 3 days ago. Updated today. 1 gamepasses. Your AI: 78/100."
   },
   {
-   "rank": 48,
+   "rank": 51,
    "uid": 10774464152,
    "place_id": 88452215181406,
    "name": "[🏰TOWER] Pet Hunt Party 🐾 RPG",
@@ -773,13 +821,13 @@
    "per_m": 2337,
    "like": 0.854,
    "g3": null,
-   "ai": 82,
+   "ai": 83,
    "tier": "C",
    "partner": "Indigo / Xolbor",
-   "why": "Pet-hunting RPG with collectible cards across floating islands. 127 CCU on 54K visits (2,337/1M, hot). 85% likes, 13 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 82/100."
+   "why": "Pet-hunting RPG with collectible cards across floating islands. 127 CCU on 54K visits (2,337/1M, hot). 85% likes, 13 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 83/100."
   },
   {
-   "rank": 49,
+   "rank": 52,
    "uid": 10770455251,
    "place_id": 117558249860648,
    "name": "[UPD 0.25!🔥] Rarity RNG",
@@ -789,13 +837,29 @@
    "per_m": 2230,
    "like": 0.958,
    "g3": null,
-   "ai": 82,
+   "ai": 83,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Roll-for-rarity RNG with worlds; 96% likes. 105 CCU on 47K visits (2,230/1M, hot). 96% likes, 9 favorites per 1K visits. Updated 1d ago. 5 gamepasses. Your AI: 82/100."
+   "why": "Roll-for-rarity RNG with worlds; 96% likes. 105 CCU on 47K visits (2,230/1M, hot). 96% likes, 9 favorites per 1K visits. Updated 1d ago. 5 gamepasses. Your AI: 83/100."
   },
   {
-   "rank": 50,
+   "rank": 53,
+   "uid": 10774712006,
+   "place_id": 120923245780122,
+   "name": "+1 Basketball Shooting",
+   "creator": "Nocsi!!!!",
+   "ccu": 210,
+   "visits": 53894,
+   "per_m": 3897,
+   "like": 0.862,
+   "g3": null,
+   "ai": 83,
+   "tier": "C",
+   "partner": "Indigo / Creator Exchange",
+   "why": "+1 shooting format (partners own these) with basketball; 13 days old. 210 CCU on 54K visits (3,897/1M, hot). 86% likes. Updated today. 12 gamepasses. Your AI: 83/100."
+  },
+  {
+   "rank": 54,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -805,45 +869,45 @@
    "per_m": 3354,
    "like": 0.968,
    "g3": -0.27,
-   "ai": 78,
+   "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Story horror/mystery demo with 97% likes; original idea worth a full release. 77 CCU on 23K visits (3,354/1M, hot). 97% likes, 127 favorites per 1K visits. Down 27% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 78/100."
+   "why": "Story horror/mystery demo with 97% likes; original idea worth a full release. 77 CCU on 23K visits (3,354/1M, hot). 97% likes, 127 favorites per 1K visits. Down 27% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 80/100."
   },
   {
-   "rank": 51,
+   "rank": 55,
    "uid": 10771996537,
    "place_id": 80055683053323,
    "name": "Revworks [BETA]",
    "creator": "Leezdd6386",
-   "ccu": 54,
-   "visits": 26334,
-   "per_m": 2051,
-   "like": 0.813,
-   "g3": 0.86,
-   "ai": 81,
+   "ccu": 60,
+   "visits": 26475,
+   "per_m": 2266,
+   "like": 0.814,
+   "g3": 1.07,
+   "ai": 84,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Build, run and sell your own cars; deep builder in beta. 54 CCU on 26K visits (2,051/1M, hot). 81% likes, 40 favorites per 1K visits. Up 86% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 81/100."
+   "why": "Build, run and sell your own cars; deep builder in beta. 60 CCU on 26K visits (2,266/1M, hot). 81% likes, 40 favorites per 1K visits. Up 107% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 52,
+   "rank": 56,
    "uid": 10769838964,
    "place_id": 116474025879882,
    "name": "[NEW] My Pet Restaurant!",
    "creator": "PetRestoX",
-   "ccu": 55,
-   "visits": 18295,
-   "per_m": 3006,
+   "ccu": 52,
+   "visits": 18373,
+   "per_m": 2830,
    "like": 0.917,
    "g3": null,
-   "ai": 83,
+   "ai": 84,
    "tier": "C",
    "partner": "Looped / Misfits",
-   "why": "Cozy pet-restaurant tycoon with pets as staff; original twist. 55 CCU on 18K visits (3,006/1M, hot). 92% likes, 62 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 83/100."
+   "why": "Cozy pet-restaurant tycoon with pets as staff; original twist. 52 CCU on 18K visits (2,830/1M, hot). 92% likes, 62 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 53,
+   "rank": 57,
    "uid": 10769728018,
    "place_id": 132364744970372,
    "name": "💸Build A Rich Empire",
@@ -853,13 +917,13 @@
    "per_m": 1628,
    "like": 0.923,
    "g3": 6.7,
-   "ai": 84,
+   "ai": 83,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Business-empire tycoon with floors to unlock; 92% likes. 77 CCU on 47K visits (1,628/1M, hot). 92% likes. Up 670% vs 3 days ago. Updated 13d ago. 12 gamepasses. Your AI: 84/100."
+   "why": "Business-empire tycoon with floors to unlock; 92% likes. 77 CCU on 47K visits (1,628/1M, hot). 92% likes. Up 670% vs 3 days ago. Updated 13d ago. 12 gamepasses. Your AI: 83/100."
   },
   {
-   "rank": 54,
+   "rank": 58,
    "uid": 10774313611,
    "place_id": 114674425393719,
    "name": "Strike the Navy!",
@@ -869,45 +933,93 @@
    "per_m": 2372,
    "like": 0.872,
    "g3": 1.18,
-   "ai": 80,
+   "ai": 81,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Steer drones and missiles to sink ships; fresh 16-day-old game. 72 CCU on 30K visits (2,372/1M, hot). 87% likes. Up 118% vs 3 days ago. Updated 15d ago. 8 gamepasses. Your AI: 80/100."
+   "why": "Steer drones and missiles to sink ships; fresh 16-day-old game. 72 CCU on 30K visits (2,372/1M, hot). 87% likes. Up 118% vs 3 days ago. Updated 15d ago. 8 gamepasses. Your AI: 81/100."
   },
   {
-   "rank": 55,
+   "rank": 59,
+   "uid": 8828178306,
+   "place_id": 83781490679011,
+   "name": "Underworld Realm (BETA)",
+   "creator": "←Mxz→",
+   "ccu": 57,
+   "visits": 27508,
+   "per_m": 2072,
+   "like": 0.964,
+   "g3": -0.42,
+   "ai": 79,
+   "tier": "C",
+   "partner": "Misfits / Indigo",
+   "why": "Exploration RPG with collectibles and 96% likes. 57 CCU on 28K visits (2,072/1M, hot). 96% likes, 53 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 79/100."
+  },
+  {
+   "rank": 60,
    "uid": 10771318564,
    "place_id": 85235293122310,
    "name": "[💗] Bonbon Dolls",
    "creator": "Official PixelPals",
-   "ccu": 58,
-   "visits": 34852,
-   "per_m": 1664,
-   "like": 0.932,
+   "ccu": 57,
+   "visits": 34924,
+   "per_m": 1632,
+   "like": 0.933,
    "g3": null,
-   "ai": 79,
+   "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Dress-up doll game with 93% likes; strong for a young audience. 58 CCU on 35K visits (1,664/1M, hot). 93% likes, 38 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 79/100."
+   "why": "Dress-up doll game with 93% likes; strong for a young audience. 57 CCU on 35K visits (1,632/1M, hot). 93% likes, 38 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 78/100."
   },
   {
-   "rank": 56,
+   "rank": 61,
+   "uid": 10765133435,
+   "place_id": 91231882973240,
+   "name": "[UPD1] Burger Incremental 🍔",
+   "creator": "Filet-O-Fish",
+   "ccu": 54,
+   "visits": 29618,
+   "per_m": 1823,
+   "like": 0.941,
+   "g3": null,
+   "ai": 76,
+   "tier": "C",
+   "partner": "Misfits / Indigo",
+   "why": "Burger incremental with 94% likes. 54 CCU on 30K visits (1,823/1M, hot). 94% likes, 11 favorites per 1K visits. Updated 1d ago. 6 gamepasses. Your AI: 76/100."
+  },
+  {
+   "rank": 62,
    "uid": 10773318615,
    "place_id": 97585347950555,
    "name": "[📚 TOMES] Run a Magic Shop",
    "creator": "Magic Shop Game",
    "ccu": 57,
-   "visits": 24565,
-   "per_m": 2320,
-   "like": 0.835,
+   "visits": 24683,
+   "per_m": 2309,
+   "like": 0.838,
    "g3": null,
-   "ai": 83,
+   "ai": 84,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Magic-shop tycoon where you craft items; dev patches fast. 57 CCU on 25K visits (2,320/1M, hot). 84% likes, 56 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 83/100."
+   "why": "Magic-shop tycoon where you craft items; dev patches fast. 57 CCU on 25K visits (2,309/1M, hot). 84% likes, 56 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 57,
+   "rank": 63,
+   "uid": 10732101880,
+   "place_id": 97306412022311,
+   "name": "[GameModes🎮] Draw The Meme",
+   "creator": "Peak Gamess",
+   "ccu": 75,
+   "visits": 31955,
+   "per_m": 2347,
+   "like": 0.844,
+   "g3": 0.0,
+   "ai": 76,
+   "tier": "C",
+   "partner": "Looped / Misfits",
+   "why": "Draw-the-meme party game with modes; a Looped-style fit. 75 CCU on 32K visits (2,347/1M, hot). 84% likes, 10 favorites per 1K visits. Up 0% vs 3 days ago. Updated today. 7 gamepasses. Your AI: 76/100."
+  },
+  {
+   "rank": 64,
    "uid": 10776200249,
    "place_id": 108046432046865,
    "name": "Ragdoll Destruction 💥",
@@ -923,7 +1035,7 @@
    "why": "Ragdoll destruction sandbox with a big armory; brand new and climbing fast. 705 CCU on 130K visits (5,433/1M, hot). 76% likes. Up 985% vs 3 days ago. Updated today. 11 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 58,
+   "rank": 65,
    "uid": 10772223560,
    "place_id": 112669139957148,
    "name": "[UPD] Thrift Empire Tycoon",
@@ -936,10 +1048,10 @@
    "ai": 89,
    "tier": "B",
    "partner": "Xolbor / Misfits",
-   "why": "Thrift-shop tycoon with rare finds; only 39K visits and your AI's top score. 201 CCU on 39K visits (5,118/1M, hot). 95% likes, 10 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 89/100."
+   "why": "Thrift-shop tycoon with rare finds; your AI's top score. 201 CCU on 39K visits (5,118/1M, hot). 95% likes, 10 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 89/100."
   },
   {
-   "rank": 59,
+   "rank": 66,
    "uid": 10773324203,
    "place_id": 113090452631406,
    "name": "[✨] Wizard Academy Tycoon",
@@ -955,7 +1067,7 @@
    "why": "Tycoon you marked good. 177 CCU on 33K visits (5,307/1M, hot). 79% likes, 53 favorites per 1K visits. Up 70% vs 3 days ago. Updated today. 5 gamepasses. Your AI: 91/100."
   },
   {
-   "rank": 60,
+   "rank": 67,
    "uid": 10772423249,
    "place_id": 83836799290307,
    "name": "Renovate the Floor",
@@ -971,7 +1083,7 @@
    "why": "House-renovation sim with 2.5K CCU; likes a bit lower so it's a backup. 2,528 CCU on 549K visits (4,604/1M, hot). 78% likes. Updated today. 13 gamepasses. Your AI: 82/100."
   },
   {
-   "rank": 61,
+   "rank": 68,
    "uid": 10774055826,
    "place_id": 128174427820002,
    "name": "[⭐] Raise a Dragon",
@@ -987,7 +1099,7 @@
    "why": "Steal dragon eggs and raise them; a twist on the egg format. 192 CCU on 80K visits (2,413/1M, hot). 93% likes, 23 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 82/100."
   },
   {
-   "rank": 62,
+   "rank": 69,
    "uid": 10769947152,
    "place_id": 129437813830973,
    "name": "☢️DEGRADE [BERENZINO UPDATE]",
@@ -1003,7 +1115,7 @@
    "why": "Hardcore open-world survival, 1.8K CCU, near the 1M visit line. 1,809 CCU on 962K visits (1,881/1M, hot). 76% likes, 29 favorites per 1K visits. Down 18% vs 3 days ago. Updated today. 1 gamepasses. Your AI: 79/100."
   },
   {
-   "rank": 63,
+   "rank": 70,
    "uid": 10771558303,
    "place_id": 89594678876588,
    "name": "Own a Pawn Shop",
@@ -1019,7 +1131,7 @@
    "why": "Pawn-shop haggling and storage auctions; 1.1K CCU. 1,164 CCU on 487K visits (2,390/1M, hot). 76% likes, 9 favorites per 1K visits. Down 9% vs 3 days ago. Updated today. 15 gamepasses. Your AI: 77/100."
   },
   {
-   "rank": 64,
+   "rank": 71,
    "uid": 10773319844,
    "place_id": 73746383554990,
    "name": "♠ Durak – Card Game",
@@ -1035,7 +1147,7 @@
    "why": "Classic Durak card game; huge in Eastern Europe and very sticky. 180 CCU on 35K visits (5,197/1M, hot). 80% likes, 19 favorites per 1K visits. Updated 2d ago. 3 gamepasses. Your AI: 85/100."
   },
   {
-   "rank": 65,
+   "rank": 72,
    "uid": 10769229772,
    "place_id": 100446381025597,
    "name": "City Wars RTS",
@@ -1051,7 +1163,7 @@
    "why": "Island-to-city RTS where you fight other players for the map. 224 CCU on 77K visits (2,906/1M, hot). 86% likes, 26 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 84/100."
   },
   {
-   "rank": 66,
+   "rank": 73,
    "uid": 10774614597,
    "place_id": 139732781470228,
    "name": "Make Spicy Noodle🔥",
@@ -1067,7 +1179,7 @@
    "why": "Noodle-stand tycoon with offline earnings. 220 CCU on 95K visits (2,305/1M, hot). 80% likes, 76 favorites per 1K visits. Updated 2d ago. 9 gamepasses. Your AI: 83/100."
   },
   {
-   "rank": 67,
+   "rank": 74,
    "uid": 10775759810,
    "place_id": 131424283721618,
    "name": "[TRADING] Cast For Fish!",
@@ -1083,7 +1195,7 @@
    "why": "Cast-for-fish with trading; 91% likes. 181 CCU on 108K visits (1,672/1M, hot). 91% likes, 15 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 76/100."
   },
   {
-   "rank": 68,
+   "rank": 75,
    "uid": 10662078999,
    "place_id": 133662969218169,
    "name": "Survive 100 Days In Space",
@@ -1099,7 +1211,7 @@
    "why": "Survive 100 days on an alien planet; 900 CCU. 889 CCU on 622K visits (1,429/1M, hot). 78% likes, 43 favorites per 1K visits. Down 5% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 72/100."
   },
   {
-   "rank": 69,
+   "rank": 76,
    "uid": 10771184572,
    "place_id": 131709555388133,
    "name": "[🧪] Raise a Homunculus",
@@ -1115,7 +1227,7 @@
    "why": "Hatch and grow weird creatures; original theme. 213 CCU on 87K visits (2,459/1M, hot). 82% likes, 33 favorites per 1K visits. Down 3% vs 3 days ago. Updated 2d ago. 3 gamepasses. Your AI: 80/100."
   },
   {
-   "rank": 70,
+   "rank": 77,
    "uid": 10773153092,
    "place_id": 101421882323748,
    "name": "lights out",
@@ -1131,7 +1243,7 @@
    "why": "Build a fort before the lights go out in the Backrooms. 235 CCU on 144K visits (1,636/1M, hot). 84% likes, 60 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 77/100."
   },
   {
-   "rank": 71,
+   "rank": 78,
    "uid": 10772166345,
    "place_id": 109504069981274,
    "name": "[UPD] Be A Delivery Driver",
@@ -1147,7 +1259,7 @@
    "why": "Delivery driver job game with a big Nov 15 update. 248 CCU on 176K visits (1,406/1M, hot). 78% likes, 26 favorites per 1K visits. Up 47% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 75/100."
   },
   {
-   "rank": 72,
+   "rank": 79,
    "uid": 10772770153,
    "place_id": 80767042435283,
    "name": "🚗 Car Detail Tycoon",
@@ -1163,7 +1275,7 @@
    "why": "Car detailing tycoon, 95% likes; cleaning loop you like. 217 CCU on 109K visits (1,995/1M, hot). 95% likes, 6 favorites per 1K visits. Updated 18d ago. 5 gamepasses. Your AI: 85/100."
   },
   {
-   "rank": 73,
+   "rank": 80,
    "uid": 10770823535,
    "place_id": 72056685176882,
    "name": "[🛗] Elevator Empire!",
@@ -1179,7 +1291,7 @@
    "why": "Elevator management game, 96% likes; original idea. 205 CCU on 163K visits (1,256/1M, hot). 96% likes, 12 favorites per 1K visits. Down 25% vs 3 days ago. Updated 4d ago. 4 gamepasses. Your AI: 67/100."
   },
   {
-   "rank": 74,
+   "rank": 81,
    "uid": 10776371410,
    "place_id": 105487353115968,
    "name": "My Animal Ranch",
@@ -1195,7 +1307,7 @@
    "why": "Animal ranch builder, brand new. 233 CCU on 98K visits (2,383/1M, hot). 92% likes. Updated 4d ago. 4 gamepasses. Your AI: 77/100."
   },
   {
-   "rank": 75,
+   "rank": 82,
    "uid": 10769866447,
    "place_id": 81848273121296,
    "name": "Roll to be an Anomaly",
@@ -1211,7 +1323,7 @@
    "why": "Roll for monsters and contain them in your base, 95% likes. 201 CCU on 175K visits (1,148/1M, hot). 95% likes, 7 favorites per 1K visits. Updated today. 23 gamepasses. Your AI: 66/100."
   },
   {
-   "rank": 76,
+   "rank": 83,
    "uid": 10768558297,
    "place_id": 134058254713756,
    "name": "Border Crossing Tycoon",
@@ -1227,7 +1339,7 @@
    "why": "Border-crossing tycoon; 770 CCU. 768 CCU on 856K visits (897/1M, healthy). 76% likes, 6 favorites per 1K visits. Updated 3d ago. 2 gamepasses. Your AI: 78/100."
   },
   {
-   "rank": 77,
+   "rank": 84,
    "uid": 10775265964,
    "place_id": 129059598799766,
    "name": "[BETA RELEASE] Untitled MMA Game",
@@ -1243,7 +1355,7 @@
    "why": "Physics MMA fighter in beta. 152 CCU on 88K visits (1,724/1M, hot). 85% likes, 6 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 77/100."
   },
   {
-   "rank": 78,
+   "rank": 85,
    "uid": 10776612933,
    "place_id": 109057043796323,
    "name": "Animal Ranch Evolution",
@@ -1259,7 +1371,7 @@
    "why": "Rescue and evolve ranch animals, brand new. 170 CCU on 90K visits (1,884/1M, hot). 90% likes. Updated 3d ago. 4 gamepasses. Your AI: 78/100."
   },
   {
-   "rank": 79,
+   "rank": 86,
    "uid": 10770461110,
    "place_id": 92969140705701,
    "name": "[UPD] Bannerfall: Command Your Army",
@@ -1275,7 +1387,7 @@
    "why": "Command an army of 25 soldiers in 4-way banner wars. 294 CCU on 296K visits (994/1M, healthy). 79% likes, 11 favorites per 1K visits. Down 13% vs 3 days ago. Updated today. 1 gamepasses. Your AI: 70/100."
   },
   {
-   "rank": 80,
+   "rank": 87,
    "uid": 10770383096,
    "place_id": 75901649775318,
    "name": "2 Player Car Wash Tycoon",
@@ -1291,7 +1403,7 @@
    "why": "2-player car wash tycoon; Looped likes 2-player games. 194 CCU on 251K visits (772/1M, healthy). 84% likes, 6 favorites per 1K visits. Updated 2d ago. 9 gamepasses. Your AI: 71/100."
   },
   {
-   "rank": 81,
+   "rank": 88,
    "uid": 10772154952,
    "place_id": 125656809888130,
    "name": "[UPD] Same Word or Fall! 🧠",
@@ -1307,7 +1419,7 @@
    "why": "Party word game for 2 to 4 players; a Looped fit. 214 CCU on 273K visits (785/1M, healthy). 88% likes, 5 favorites per 1K visits. Updated 2d ago. 2 gamepasses. Your AI: 57/100."
   },
   {
-   "rank": 82,
+   "rank": 89,
    "uid": 10770795850,
    "place_id": 82886081053523,
    "name": "[STYLES] Track & Field Legends",
@@ -1323,7 +1435,7 @@
    "why": "Track and field with 36 events. 183 CCU on 197K visits (928/1M, healthy). 75% likes, 5 favorites per 1K visits. Down 36% vs 3 days ago. Updated today. 16 gamepasses. Your AI: 67/100."
   },
   {
-   "rank": 83,
+   "rank": 90,
    "uid": 9491554899,
    "place_id": 124524152557574,
    "name": "Ship Battles",
@@ -1339,7 +1451,7 @@
    "why": "Battleship-style 1v1 board game. 196 CCU on 273K visits (717/1M, healthy). 83% likes, 37 favorites per 1K visits. Down 17% vs 3 days ago. Updated 9d ago. 7 gamepasses. Your AI: 46/100."
   },
   {
-   "rank": 84,
+   "rank": 91,
    "uid": 9797325641,
    "place_id": 117559939233690,
    "name": "Ski Oasis Terrain Park",
@@ -1355,7 +1467,7 @@
    "why": "Freestyle ski and snowboard park. 154 CCU on 434K visits (355/1M, healthy). 80% likes, 42 favorites per 1K visits. Down 16% vs 3 days ago. Updated today. 12 gamepasses. Your AI: 36/100."
   },
   {
-   "rank": 85,
+   "rank": 92,
    "uid": 10769669836,
    "place_id": 96971869227210,
    "name": "[🐺] LAST LIGHT",
@@ -1371,7 +1483,7 @@
    "why": "Survival with wolf taming and classes. 200 CCU on 527K visits (380/1M, healthy). 78% likes, 116 favorites per 1K visits. Down 19% vs 3 days ago. Updated 3d ago. 3 gamepasses. Your AI: 35/100."
   },
   {
-   "rank": 86,
+   "rank": 93,
    "uid": 10771490848,
    "place_id": 93557354159617,
    "name": "[💥NEW FINISHERS] Don't Break The Giant",

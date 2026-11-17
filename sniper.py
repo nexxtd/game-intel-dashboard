@@ -17,6 +17,7 @@ RECOMMENDED_VIEWS = {
     "rising": {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "max_age": None, "min_growth": 0.30, "sort": "growth"},
     "fresh":  {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "max_age": 45,   "min_growth": None, "sort": "eff"},
     "rare":   {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "max_age": None, "min_growth": None, "sort": "best"},
+    "early":  {"label": "🐣 Early gems",        "min_ccu": 40,  "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "max_age": None, "min_growth": None, "sort": "best"},
     "gems":   {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "max_age": None, "min_growth": None, "sort": "ccu"},
 }
 RESEARCH_NOTES = {
@@ -26,6 +27,7 @@ RESEARCH_NOTES = {
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
     "fresh": "Under 45 days old. Young games naturally have high efficiency, so 0.5 keeps it loose.",
     "rare": "Unusually sticky games: 2+ CCU per 1K visits (the guide's 'GOOD new' example is 3.2).",
+    "early": "Small new games with a lot of players for their size, like 80 CCU on 20K visits. 1.5 = 1,500 CCU per 1M visits. Reach them before other scouts.",
     "gems": "Bigger games that are still healthy. Only useful if Maximum total visits in Settings allows it.",
 }
 _saved_views = db.get_setting("views_json")
@@ -95,7 +97,19 @@ def reset_views() -> dict:
     return save_views({})
 
 
-PRIORITY = ["rare", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
+PRIORITY = ["rare", "early", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
+
+def _early_gem(g) -> bool:
+    """Small game that fits the Early gems view (e.g. 80 CCU on 20K visits). These skip the global
+    minimum CCU / visits so the view can show them; every other check still applies."""
+    r = VIEW_RULES.get("early") or {}
+    v, ccu = g.get("visits") or 0, g.get("playing") or 0
+    if not v or ccu < (r.get("min_ccu") or 0):
+        return False
+    if (r.get("min_visits") and v < r["min_visits"]) or (r.get("max_visits") and v > r["max_visits"]):
+        return False
+    return ccu / (v / 1000) >= (r.get("min_eff") or 0)
+
 
 def blocked(g, rejected_set=None):
     if isinstance(g, dict):
@@ -104,9 +118,9 @@ def blocked(g, rejected_set=None):
         uid = g.get("id")
         v = g.get("visits") or 0
         ccu = g.get("playing") or 0
-        if v > config.MAX_VISITS or v < getattr(config, "MIN_VISITS", 100_000):
+        if v > config.MAX_VISITS:
             return True
-        if ccu < getattr(config, "MIN_CCU", 300):
+        if (v < getattr(config, "MIN_VISITS", 100_000) or ccu < getattr(config, "MIN_CCU", 300)) and not _early_gem(g):
             return True
     else:
         name = str(g or "")
@@ -138,7 +152,7 @@ def purge_bad_from_cache():
 
 # Pre-load cache from SQLite immediately on module import (< 3ms), filtering out blocked and rejected
 _initial_rejected = db.all_rejected_uids()
-_initial_cached = [g for g in db.load_games_cache(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, limit=3000) if not blocked(g, rejected_set=_initial_rejected)]
+_initial_cached = [g for g in db.load_games_cache(min_ccu=min(config.MIN_CCU, 40), min_visits=min(config.MIN_VISITS, 5_000), limit=3500) if not blocked(g, rejected_set=_initial_rejected)]
 _cache = {
     "ts": time.time() if _initial_cached else 0,
     "games": _initial_cached,
@@ -203,7 +217,14 @@ async def refresh_pool(rbx, force=False):
         chart_ids_task = rbx.discover(force=force)
         seen_ids = db.seen_ids(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, days=7, limit=1000)
         chart_ids = await chart_ids_task
-        all_ids = set(chart_ids) | set(seen_ids)
+        # Small-game hunt: deeper search pages + up-and-coming, and re-check small games we've already seen
+        try:
+            small_ids = await rbx.discover_small(force=force)
+        except Exception as e:
+            print("discover_small error:", e)
+            small_ids = []
+        small_seen = db.seen_ids(min_ccu=40, min_visits=5_000, days=3, limit=400)
+        all_ids = set(chart_ids) | set(seen_ids) | set(small_ids) | set(small_seen)
 
         if not all_ids:
             return _cache["games"]
@@ -218,6 +239,8 @@ async def refresh_pool(rbx, force=False):
             fresh_chart = [uid for uid in chart_ids if not _is_skip_uid(uid, now)]
 
         fetch_list = list(dict.fromkeys(fresh_chart + fresh_seen))[:250]
+        fresh_small = [uid for uid in dict.fromkeys(small_ids + small_seen) if not _is_skip_uid(uid, now) and uid not in fetch_list]
+        fetch_list += fresh_small[:150]
         if not fetch_list:
             # Recycle oldest seen candidates after 4h TTL
             stale_seen = sorted((uid for uid in seen_ids if uid not in _known_big_ids and not db.is_dismissed(uid)),
@@ -297,7 +320,12 @@ async def refresh_pool(rbx, force=False):
         for g in clean_games:
             existing_map[g["id"]] = g
         # Keep clean qualifying games sorted by playing
-        games = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))[:2000]
+        ranked = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
+        games = ranked[:2000]
+        # Keep small sticky games too, or the CCU cap above pushes every early gem out of the pool
+        kept = {g["id"] for g in games}
+        games += [g for g in ranked[2000:] if (g.get("visits") or 0) <= 100_000 and (g.get("playing") or 0) >= 40
+                  and efficiency(g) >= 1.0 and g["id"] not in kept][:600]
 
         # High-speed batch record seen and persistent cache for clean games
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
@@ -328,7 +356,7 @@ async def pool(rbx, max_age=300):
         return _cache["games"]
 
     # Cold start: try loading from SQLite persistent cache first!
-    persisted = db.load_games_cache(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, limit=3000)
+    persisted = db.load_games_cache(min_ccu=min(config.MIN_CCU, 40), min_visits=min(config.MIN_VISITS, 5_000), limit=3500)
     if persisted:
         rejected_set = db.all_rejected_uids()
         _cache["games"] = [g for g in persisted if not blocked(g, rejected_set=rejected_set)]

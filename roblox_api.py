@@ -685,6 +685,55 @@ class Roblox:
         Roblox._discover_cache = (time.time(), res_ids)
         return res_ids
 
+    _small_cursor = 0
+    _small_cache: tuple[float, list[int]] | None = None
+
+    async def discover_small(self, force: bool = False) -> list[int]:
+        """Hunt for small new games (think 80 CCU on 20K visits) with rotating long-tail searches."""
+        now = time.time()
+        if not force and Roblox._small_cache and now - Roblox._small_cache[0] < 600:
+            return list(Roblox._small_cache[1])
+        # Long-tail words. Generic ones ("tycoon", "obby") and the explore sorts only return big games;
+        # these were measured to surface 40+ CCU games under 100K visits.
+        terms = [
+            "release", "incremental", "upgrade everything", "throw", "raise a", "magic shop", "demo",
+            "early access", "rng", "build a bot", "solo dev", "playtest", "card collection", "pet restaurant",
+            "clean the", "indie", "idle", "merge a", "hatch", "new release", "upd 1", "alpha test",
+            "first update", "mining incremental", "clicker incremental", "upgrade tree", "prestige",
+            "shop tycoon", "restaurant tycoon", "cozy", "sandbox physics", "co-op", "2 player",
+            "roguelike", "deckbuilder", "auto battler", "tower defense new", "farm a", "grow a",
+            "feed a", "train your", "launch a", "roll for", "dig to", "wash", "fix", "repair",
+            "delivery", "lemonade", "bakery", "noodle", "museum", "aquarium", "zoo", "school tycoon",
+        ]
+        n = len(terms)
+        start = Roblox._small_cursor % n
+        batch = [terms[(start + i) % n] for i in range(10)]
+        Roblox._small_cursor = (start + 10) % n
+        sid = str(uuid.uuid4())
+        ids: list[int] = []
+        for term in batch:
+            token, page = "", 0
+            while page < 3:
+                params = {"SearchQuery": term, "SessionId": sid, "PageType": "Game", "PageSize": 40}
+                if token:
+                    params["PageToken"] = token
+                d = await self.get("https://apis.roblox.com/search-api/omni-search", **params)
+                if not d:
+                    break
+                for sr in d.get("searchResults", []):
+                    for c in sr.get("contents", []):
+                        if c.get("universeId"):
+                            ids.append(int(c["universeId"]))
+                token = d.get("nextPageToken") or ""
+                page += 1
+                if not token:
+                    break
+                await asyncio.sleep(0.15)
+            await asyncio.sleep(0.15)
+        ids = list(dict.fromkeys(ids))
+        Roblox._small_cache = (now, ids)
+        return ids
+
     # ---------- multi-tier contact finder (100% compliant with Roblox TOS) ----------
     async def find_contacts(self, game: dict) -> dict:
         """

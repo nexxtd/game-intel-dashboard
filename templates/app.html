@@ -1655,7 +1655,7 @@ document.addEventListener('click', e => {
 }, true);
 
 // ================= 1. FIND =================
-const VIEWS = [['rare','Rare'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
+const VIEWS = [['rare','Rare'],['early','Early gems'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
 const GAME_SORTS = [['','View sort'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
 const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
 function pFind() {
@@ -2118,7 +2118,7 @@ async function loadSettings() {
   const [st, tr, al, vw] = await Promise.all([api('/api/settings'), api('/api/training').catch(() => null), api('/api/alerts').catch(() => null), api('/api/views').catch(() => null)]);
   S.settings = st; S.training = tr; S.alerts = al; S.views = vw; if (S.page === 'settings') render();
 }
-const VIEW_ORDER = ['main', 'small', 'strong', 'rising', 'fresh', 'rare', 'gems'];
+const VIEW_ORDER = ['main', 'small', 'strong', 'rising', 'fresh', 'rare', 'early', 'gems'];
 function viewsCard() {
   const V = S.views; if (!V) return '';
   const n = (k, f, step) => `<input type="number" ${step ? `step="${step}"` : ''} data-v="${k}" data-f="${f}" value="${V.views[k][f] ?? ''}" placeholder="any" style="padding:6px 8px">`;
