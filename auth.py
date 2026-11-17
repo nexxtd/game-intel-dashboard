@@ -18,8 +18,13 @@ SHORT_SESSION_TTL_S = 86400
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-DB = db.DB
+import cloud_db
+
+# Accounts live in Turso when it's configured (survives Vercel restarts); otherwise in scout.db.
+CLOUD = cloud_db.connect()
+DB = CLOUD or db.DB
 DB.executescript("""
+CREATE TABLE IF NOT EXISTS auth_meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS users(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
@@ -51,6 +56,17 @@ def _secret_key() -> bytes:
     env_sec = (os.getenv("SESSION_SECRET") or "").strip()
     if env_sec:
         return hashlib.sha256(env_sec.encode("utf-8")).digest()
+    if _SECRET_CACHE:
+        return _SECRET_CACHE[0]
+    if CLOUD:
+        row = CLOUD.execute("SELECT value FROM auth_meta WHERE key='auth_secret'").fetchone()
+        sec = row[0] if row else None
+        if not sec:
+            CLOUD.execute("INSERT OR IGNORE INTO auth_meta(key, value) VALUES('auth_secret', ?)",
+                          (hashlib.sha256(secrets.token_bytes(32)).hexdigest(),))
+            sec = CLOUD.execute("SELECT value FROM auth_meta WHERE key='auth_secret'").fetchone()[0]
+        _SECRET_CACHE.append(sec.encode("utf-8"))
+        return _SECRET_CACHE[0]
     sec = db.get_setting("auth_secret")
     if not sec:
         seed = os.getenv("DISCORD_TOKEN") or secrets.token_urlsafe(32)
@@ -60,6 +76,10 @@ def _secret_key() -> bytes:
         except Exception:
             pass
     return sec.encode("utf-8")
+
+
+_SECRET_CACHE: list[bytes] = []
+_SESSION_CACHE: dict[str, tuple[float, dict]] = {}   # cloud only: token -> (cached_at, user)
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:
@@ -238,6 +258,10 @@ def verify_session_cookie(cookie_val: str | None) -> dict | None:
         if int(payload.get("exp") or 0) < now:
             return None
         tok = payload.get("t") or ""
+        if CLOUD:
+            hit = _SESSION_CACHE.get(tok)
+            if hit and time.time() - hit[0] < 60:
+                return hit[1]
         row = DB.execute("SELECT user_id, expires_ts FROM sessions WHERE token=?", (tok,)).fetchone()
         if row:
             if int(row[1] or 0) < now:
@@ -245,11 +269,14 @@ def verify_session_cookie(cookie_val: str | None) -> dict | None:
                 DB.commit()
                 return None
             u = _select_user_by_id(row[0])
+            if u and CLOUD:
+                _SESSION_CACHE[tok] = (time.time(), u)
             if u:
                 return u
             return None
-        # On Vercel serverless containers /tmp/scout.db may reset on cold start; trust valid HMAC token there.
-        if os.environ.get("VERCEL"):
+        # Without a cloud store, /tmp/scout.db on Vercel may reset on cold start; trust a valid HMAC token there.
+        # With Turso the session table is durable, so a missing row really means logged out.
+        if os.environ.get("VERCEL") and not CLOUD:
             return _public_user({
                 "id": int(payload.get("id") or 0),
                 "username": payload.get("u") or "",
@@ -275,6 +302,7 @@ def delete_session_cookie(cookie_val: str | None) -> None:
         payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
         tok = payload.get("t")
         if tok:
+            _SESSION_CACHE.pop(tok, None)
             DB.execute("DELETE FROM sessions WHERE token=?", (tok,))
             DB.commit()
     except Exception:
@@ -332,5 +360,7 @@ def update_profile(
             DB.commit()
         except sqlite3.IntegrityError:
             raise ValueError("That email is already linked to another account.")
+        for k in [k for k, (_, u) in _SESSION_CACHE.items() if u.get("id") == uid]:
+            _SESSION_CACHE.pop(k, None)
     return _select_user_by_id(uid)
 
