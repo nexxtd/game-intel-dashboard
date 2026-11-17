@@ -9,7 +9,7 @@ import config
 
 HEADERS = {
     # Identify honestly instead of pretending to be a browser. Public endpoints only, with 429 back-off below.
-    "User-Agent": "RoScoutsDashboard/1.0 (personal game-scouting tool; public data only)",
+    "User-Agent": "Dashy/1.0 (personal game-scouting tool; public data only)",
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
 }

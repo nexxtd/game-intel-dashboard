@@ -80,7 +80,7 @@ def _parse_json_object(raw: str, required_keys: tuple[str, ...]) -> dict | None:
 async def _call_openrouter_json(
     prompt: str,
     required_keys: tuple[str, ...],
-    title: str = "RoScouts Bot",
+    title: str = "Dashy Bot",
     temperature: float = 0.3,
     timeout_s: float = 8.0,
     max_models: int = 5,
@@ -340,7 +340,7 @@ Return ONLY a valid JSON object with these keys:
     parsed = await _call_openrouter_json(
         prompt,
         required_keys=("verdict",),
-        title="RoScouts Bot",
+        title="Dashy Bot",
         temperature=0.25,
         timeout_s=11.0,
         max_models=4,
@@ -495,7 +495,7 @@ Return ONLY a valid JSON object with these exact keys:
     parsed = await _call_openrouter_json(
         prompt,
         required_keys=("reply",),
-        title="RoScouts Deal Closer",
+        title="Dashy Deal Closer",
         temperature=0.35,
         timeout_s=16.0,
         max_models=5,

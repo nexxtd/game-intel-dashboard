@@ -1,4 +1,4 @@
-"""Fast, beautiful, real-time web dashboard for RoScouts."""
+"""Fast, beautiful, real-time web dashboard for Dashy."""
 import asyncio
 import json
 import os
@@ -1402,7 +1402,7 @@ async def start_server(port: int | None = None):
             host = None if config.WEB_HOST in ("0.0.0.0", "", "::") else config.WEB_HOST
             site = web.TCPSite(runner, host, port_to_try)
             await site.start()
-            print(f"🚀 RoScouts Web Dashboard running at http://localhost:{port_to_try}")
+            print(f"🚀 Dashy Web Dashboard running at http://localhost:{port_to_try}")
             started_any = True
         except OSError:
             pass

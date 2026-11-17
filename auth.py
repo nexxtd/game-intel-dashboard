@@ -12,7 +12,7 @@ import time
 import config
 import db
 
-COOKIE_NAME = "roscouts_session"
+COOKIE_NAME = "dashy_session"
 SESSION_TTL_S = 30 * 86400
 SHORT_SESSION_TTL_S = 86400
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
@@ -333,3 +333,4 @@ def update_profile(
         except sqlite3.IntegrityError:
             raise ValueError("That email is already linked to another account.")
     return _select_user_by_id(uid)
+
