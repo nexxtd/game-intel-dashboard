@@ -83,7 +83,7 @@ async def api_games(request: web.Request) -> web.Response:
         view = "rare"
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in ("best", "eff", "ccu", "growth", "visits", "visits_asc"):
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -530,7 +530,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
         page_size = 24
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in ("best", "eff", "ccu", "growth", "visits", "visits_asc"):
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -807,6 +807,27 @@ async def api_picks(request: web.Request) -> web.Response:
         picker.train()
     rows = picker.picks(games, n, request.query.get("sort", "payout"))
     return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
+
+
+CLAUDE_PICKS_PATH = os.path.join(BASE_DIR, "claude_picks.json")
+
+
+async def api_claude_picks(request: web.Request) -> web.Response:
+    """Claude's hand-reviewed list of games to scout. Games you've since contacted, skipped or rejected drop out."""
+    try:
+        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return web.json_response({"picks": [], "generated": None, "method": []})
+    hidden = set(db.all_rejected_uids())
+    out = []
+    for p in data.get("picks", []):
+        lead = db.get_lead(p["uid"])
+        st = (lead or {}).get("status") if isinstance(lead, dict) else (lead[3] if lead else None)
+        if p["uid"] in hidden or st in ("contacted", "bad", "declined", "deal") or db.is_dismissed(p["uid"]):
+            continue
+        out.append({**p, "lead_status": st})
+    return web.json_response({**data, "picks": out, "total": len(data.get("picks", [])), "hidden": len(data.get("picks", [])) - len(out)})
 
 
 async def api_picks_next(request: web.Request) -> web.Response:
@@ -1361,6 +1382,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/icons", api_icons)
     app.router.add_get("/api/picks", api_picks)
     app.router.add_get("/api/picks/next", api_picks_next)
+    app.router.add_get("/api/claude", api_claude_picks)
     app.router.add_post("/api/picks/label", api_picks_label)
     app.router.add_post("/api/picks/train", api_picks_train)
     app.router.add_get("/api/views", api_views)

@@ -1656,7 +1656,7 @@ document.addEventListener('click', e => {
 
 // ================= 1. FIND =================
 const VIEWS = [['rare','Rare'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
-const GAME_SORTS = [['','View sort'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
+const GAME_SORTS = [['','View sort'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
 const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
 function pFind() {
   const B = S.board, G = S.games, sc = S.scout;
@@ -2124,7 +2124,7 @@ function viewsCard() {
   const n = (k, f, step) => `<input type="number" ${step ? `step="${step}"` : ''} data-v="${k}" data-f="${f}" value="${V.views[k][f] ?? ''}" placeholder="any" style="padding:6px 8px">`;
   const row = k => { const r = V.views[k]; return `<div style="display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)">
       <div class="row-gap" style="justify-content:space-between"><input data-v="${k}" data-f="label" value="${esc(r.label)}" style="max-width:260px;font-weight:600">
-        <select data-v="${k}" data-f="sort" style="width:auto">${[['eff', 'Sort: efficiency'], ['ccu', 'Sort: players'], ['growth', 'Sort: growth'], ['visits', 'Sort: visits']].map(([v, l]) => `<option value="${v}" ${r.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <select data-v="${k}" data-f="sort" style="width:auto">${[['best', 'Sort: best (low visits, high CCU)'], ['eff', 'Sort: efficiency'], ['ccu', 'Sort: players'], ['growth', 'Sort: growth'], ['visits', 'Sort: visits']].map(([v, l]) => `<option value="${v}" ${r.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px" class="vgrid">
         <label class="small faint">Min CCU${n(k, 'min_ccu')}</label><label class="small faint">Max CCU${n(k, 'max_ccu')}</label>
         <label class="small faint">Min visits${n(k, 'min_visits')}</label><label class="small faint">Max visits${n(k, 'max_visits')}</label>
@@ -2503,6 +2503,76 @@ navHtml = function (full = true) {
 { const _ps3 = pSettings; pSettings = function () { return accountCard() + _ps3() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
+// ===================== Claude AI picks (start) =====================
+// A hand-reviewed list Claude built from live Roblox stats, your training labels, settings and the RoScouts rules.
+NAV3.splice(2, 0, ['claude', 'Claude AI', 'spark']);
+async function loadClaude() {
+  try { S.claude = await api('/api/claude'); } catch (e) { S.claude = {picks: [], error: String(e)}; }
+  if (S.page === 'claude') render();
+}
+function pClaude() {
+  const C = S.claude;
+  if (!C) return `<div class="page-h"><div><h1>Claude AI</h1></div></div>` + skel('rows');
+  const P = C.picks || [];
+  const when = C.generated ? new Date(C.generated * 1000).toLocaleString() : '';
+  const head = `<div class="page-h"><div><h1>Claude AI</h1>
+      <p class="faint">${P.length} games I'd scout first${when ? ` · picked ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden (you contacted or skipped them)` : ''}</p></div></div>
+    <div class="card cl-note">${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div>`;
+  if (!P.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
+  return head + `<div class="cl-list">` + P.map(p => {
+    const tier = p.tier === 'A' ? '<span class="pill g">Top pick</span>' : '<span class="pill a">Backup</span>';
+    const gr = p.g3 == null ? '' : `<span class="pill ${p.g3 >= 0 ? 'g' : 'r'}">${p.g3 >= 0 ? '+' : ''}${Math.round(p.g3 * 100)}% 3d</span>`;
+    return `<div class="cl-row">
+      <div class="cl-rank num">${p.rank}</div>
+      <div class="cl-main">
+        <div class="tgame">${thumb(p.uid)}<div style="min-width:0">
+          <a class="tname" href="javascript:void 0" onclick="openGame(${p.uid})" title="${esc(p.name)}">${esc(p.name)}</a>
+          <div class="tsub">${tier} <span>${esc(p.creator || '')}</span> ${p.partner ? `<span class="faint">· send to ${esc(p.partner)}</span>` : ''}</div></div></div>
+        <div class="cl-why">${esc(p.why)}</div>
+      </div>
+      <div class="cl-stats num">
+        <div><b>${fmt(p.ccu)}</b><small>CCU</small></div>
+        <div><b>${short(p.visits)}</b><small>visits</small></div>
+        <div><b>${fmt(p.per_m)}</b><small>per 1M</small></div>
+        <div><b>${Math.round(p.like * 100)}%</b><small>likes</small></div>
+        <div class="cl-gr">${gr}</div>
+      </div>
+      <div class="cl-act">
+        <a class="btn btn-q btn-sm" target="_blank" href="https://www.roblox.com/games/${p.place_id}">${ic('ext', 13)}Roblox</a>
+        ${p.lead_status ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="claudeQueue(${p.uid}, this)">${ic('plus', 14)}Queue</button>`}
+        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="claudeDone(${p.uid}, this, 'contacted')">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-s btn-sm" title="Skip this game" onclick="claudeDone(${p.uid}, this, 'skip')">${ic('skip', 13)}Skip</button>
+      </div></div>`;
+  }).join('') + `</div>`;
+}
+async function claudeQueue(uid, btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/scout', {target: 'u:' + uid});
+    toast(r.ev?.decline ? 'Not queued: ' + r.ev.decline : 'Added to your outreach queue', !!r.ev?.decline);
+    await loadClaude(); loadBoard();
+  });
+}
+async function claudeDone(uid, btn, kind) {
+  await busy(btn, async () => {
+    const p = (S.claude?.picks || []).find(x => x.uid === uid);
+    if (kind === 'contacted') { await api('/api/lead/status', {uid, status: 'contacted', name: p?.name || ''}); toast('Marked as contacted'); }
+    else { await api('/api/leads/delete', {uid}); toast('Skipped'); }
+    S.claude.picks = S.claude.picks.filter(x => x.uid !== uid); S.claude.hidden = (S.claude.hidden || 0) + 1;
+    render(); loadBoard(true);
+  });
+}
+{ const _go = go; go = function (p) {
+    if (p !== 'claude') return _go(p);
+    S.page = 'claude'; if (location.hash.slice(1) !== p) location.hash = p;
+    render(); loadClaude();
+  }; }
+{ const _r = render; render = function () {
+    _r();
+    if (S.page === 'claude') { $('#page').innerHTML = pClaude(); fillThumbs(); }
+  }; }
+window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'claude' && S.page !== 'claude') go('claude'); });
+// ===================== Claude AI picks (end) =====================
+
 // ===================== Account & Session =====================
 function renderUserCard() {
   const el = document.getElementById('user-card');
@@ -2602,7 +2672,7 @@ loadUser();
 
 (function () {
   const h = location.hash.slice(1);
-  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover'];
+  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude'];
   go(valid.includes(h) ? h : 'home');
   const sp = document.getElementById('splash');
   setTimeout(() => sp && sp.classList.add('gone'), 650);
@@ -2681,6 +2751,21 @@ html body #dmb pre { background: var(--panel-2); border: 1px solid var(--line); 
 html body #dmb .h { border-top-color: var(--line); }
 @media (min-width: 761px) { html body #dmb-btn { display: none; } }
 @media (max-width: 760px) { html body #dmb-btn { bottom: calc(76px + env(safe-area-inset-bottom)); right: 12px; } html body #dmb { left: 12px; right: 12px; width: auto; bottom: calc(124px + env(safe-area-inset-bottom)); } }
+/* Claude AI picks */
+.cl-note{padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:var(--text-3);line-height:1.6}
+.cl-list{display:flex;flex-direction:column;gap:8px}
+.cl-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.cl-rank{font-size:15px;font-weight:600;color:var(--text-3);text-align:center}
+.cl-main{min-width:0}
+.cl-main .tsub{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cl-why{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.cl-stats{display:grid;grid-template-columns:repeat(5,auto);gap:16px;align-items:center}
+.cl-stats div{display:flex;flex-direction:column;align-items:flex-end;min-width:48px}
+.cl-stats b{font-size:13.5px;font-weight:600}
+.cl-stats small{font-size:10.5px;color:var(--text-3)}
+.cl-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+@media (max-width: 1100px){.cl-row{grid-template-columns:28px minmax(0,1fr)}.cl-stats,.cl-act{grid-column:2}.cl-stats{justify-content:start;grid-template-columns:repeat(5,auto)}.cl-stats div{align-items:flex-start}.cl-act{justify-content:flex-start;max-width:none}}
+@media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{gap:12px}}
 </style>
 </body>
 </html>

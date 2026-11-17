@@ -1,4 +1,5 @@
 """Ultra-fast, concurrent sniper views. Efficiency = CCU per 1,000 visits."""
+import math
 import time
 import asyncio
 from datetime import datetime, timezone
@@ -10,12 +11,12 @@ import db
 # "recommended" values come from the research notes in RESEARCH_NOTES below.
 VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "max_age", "min_growth", "sort")
 RECOMMENDED_VIEWS = {
-    "main":   {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "max_age": None, "min_growth": None, "sort": "eff"},
+    "main":   {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "max_age": None, "min_growth": None, "sort": "best"},
     "small":  {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "eff"},
     "strong": {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "ccu"},
     "rising": {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "max_age": None, "min_growth": 0.30, "sort": "growth"},
     "fresh":  {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "max_age": 45,   "min_growth": None, "sort": "eff"},
-    "rare":   {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "max_age": None, "min_growth": None, "sort": "eff"},
+    "rare":   {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "max_age": None, "min_growth": None, "sort": "best"},
     "gems":   {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "max_age": None, "min_growth": None, "sort": "ccu"},
 }
 RESEARCH_NOTES = {
@@ -33,6 +34,23 @@ try:
     VIEW_RULES = {k: {**RECOMMENDED_VIEWS[k], **_json.loads(_saved_views).get(k, {})} for k in RECOMMENDED_VIEWS} if _saved_views         else {k: dict(v) for k, v in RECOMMENDED_VIEWS.items()}
 except Exception:
     VIEW_RULES = {k: dict(v) for k, v in RECOMMENDED_VIEWS.items()}
+# One-time switch of Rare/All from the old "eff" default to the new "best" (low visits + high CCU) sort.
+if not db.get_setting("views_best_v2"):
+    for _k in ("rare", "main"):
+        if VIEW_RULES[_k].get("sort") == "eff":
+            VIEW_RULES[_k]["sort"] = "best"
+    if _saved_views:
+        db.set_setting("views_json", _json.dumps(VIEW_RULES))
+    db.set_setting("views_best_v2", "1")
+
+
+SORT_KEYS = ("best", "eff", "ccu", "growth", "visits", "visits_asc")
+
+
+def best_score(ccu: float, visits: float) -> float:
+    """Low visits + lots of CCU. CCU counts double so tiny games with a nice ratio don't beat real ones:
+    800 CCU / 250K -> 0.40, 100 CCU / 20K -> -0.30, 300 CCU / 1M -> -1.05."""
+    return 2 * math.log10(max(ccu, 0) + 1) - math.log10(max(visits, 0) + 1)
 
 
 def _as_tuple(r):
@@ -61,7 +79,7 @@ def save_views(new: dict) -> dict:
                        ("min_eff", float), ("max_age", int), ("min_growth", float)):
             if f in r:
                 cur[f] = _num(r[f], typ)
-        if r.get("sort") in ("eff", "ccu", "growth", "visits"):
+        if r.get("sort") in SORT_KEYS:
             cur["sort"] = r["sort"]
         VIEWS[k] = _as_tuple(cur)
     db.set_setting("views_json", _json.dumps(VIEW_RULES))
@@ -328,7 +346,7 @@ def apply(view, games, sort: str | None = None):
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
     mine, max_age, min_gr = r["min_eff"] or 0.0, r["max_age"], r["min_growth"]
-    key = sort if sort in ("eff", "ccu", "growth", "visits", "visits_asc") else r["sort"]
+    key = sort if sort in SORT_KEYS else r["sort"]
     rejected_set = db.all_rejected_uids()
     try:
         import picker
@@ -362,7 +380,9 @@ def apply(view, games, sort: str | None = None):
                 pass
         out.append((g, e, gr, bonus))
 
-    if key == "eff":
+    if key == "best":
+        sk = lambda x: -(best_score(x[0].get("playing") or 0, x[0].get("visits") or 0) + x[3] * 0.1)
+    elif key == "eff":
         sk = lambda x: -(x[1] + x[3])
     elif key == "ccu":
         sk = lambda x: (-(x[0].get("playing") or 0), -(x[1] + x[3]))

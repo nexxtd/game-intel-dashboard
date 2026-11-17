@@ -4,8 +4,25 @@
     {
       "name": "scout-web",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-X", "utf8", "web.py"],
+      "runtimeArgs": [
+        "-X",
+        "utf8",
+        "web.py"
+      ],
       "port": 8080
+    },
+    {
+      "name": "scout-web-preview",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-X",
+        "utf8",
+        "web.py"
+      ],
+      "env": {
+        "PORT": "8091"
+      },
+      "port": 8091
     }
   ]
 }
