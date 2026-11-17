@@ -279,92 +279,14 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
         <div class="brand-name">Dashy <span class="pro">PRO</span></div>
       </div>
 
-      <div class="tabs">
-        <button id="tab-login" class="tab on" type="button" onclick="setMode('login')">Sign In</button>
-        <button id="tab-reg" class="tab" type="button" onclick="setMode('register')">Create Account</button>
-      </div>
-
-      <h2 id="form-title" class="title">Welcome back</h2>
-      <p id="form-sub" class="sub">Sign in with your username or email to open the dashboard.</p>
+      <h2 class="title">Who's scouting?</h2>
+      <p class="sub">Pick your account to open the dashboard.</p>
 
       <div id="alert" class="alert"></div>
 
-      <!-- Sign In Form -->
-      <form id="f-login" class="fields" onsubmit="submitLogin(event)">
-        <label class="f">
-          <span>Username or Email</span>
-          <input id="l-ident" type="text" autocomplete="username" placeholder="e.g. nexxt or you@example.com" required>
-        </label>
-        <label class="f">
-          <span>Password</span>
-          <div class="inp-wrap">
-            <input id="l-pw" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-            <button class="eye" type="button" onclick="togglePw('l-pw', this)" aria-label="Show password">
-              <svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </label>
-        <div class="check">
-          <label><input id="l-rem" type="checkbox" checked> Keep me signed in (30 days)</label>
-        </div>
-        <button id="l-btn" class="submit" type="submit">Sign In</button>
-      </form>
-
-      <!-- Create Account Form -->
-      <form id="f-reg" class="fields hidden" onsubmit="submitRegister(event)">
-        <div class="row2">
-          <label class="f">
-            <span>Username</span>
-            <input id="r-user" type="text" autocomplete="username" placeholder="nexxt" minlength="3" maxlength="32" required>
-          </label>
-          <label class="f">
-            <span>Display / Scout Name</span>
-            <input id="r-disp" type="text" autocomplete="name" placeholder="Nexxt">
-          </label>
-        </div>
-        <div class="row2">
-          <label class="f">
-            <span>Email <em>(optional)</em></span>
-            <input id="r-email" type="email" autocomplete="email" placeholder="you@example.com">
-          </label>
-          <label class="f">
-            <span>Discord Tag <em>(optional)</em></span>
-            <input id="r-discord" type="text" placeholder="username">
-          </label>
-        </div>
-        <label class="f">
-          <span>Password <em>(min 6 chars)</em></span>
-          <div class="inp-wrap">
-            <input id="r-pw" type="password" autocomplete="new-password" placeholder="Create a strong password" minlength="6" required oninput="updateStrength(this.value)">
-            <button class="eye" type="button" onclick="togglePw('r-pw', this)" aria-label="Show password">
-              <svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-          <div class="pw-meter">
-            <div class="pw-bars"><i id="b1"></i><i id="b2"></i><i id="b3"></i><i id="b4"></i></div>
-            <span id="pw-lbl" class="pw-label">Too short</span>
-          </div>
-        </label>
-        <label class="f">
-          <span>Confirm Password</span>
-          <div class="inp-wrap">
-            <input id="r-pw2" type="password" autocomplete="new-password" placeholder="Re-enter password" minlength="6" required>
-            <button class="eye" type="button" onclick="togglePw('r-pw2', this)" aria-label="Show password">
-              <svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </label>
-        <div class="check">
-          <label><input id="r-rem" type="checkbox" checked> Keep me signed in</label>
-        </div>
-        <button id="r-btn" class="submit" type="submit">Create Account &amp; Enter</button>
-      </form>
-
-      <div id="foot-login" class="foot">
-        Don't have an account yet? <a href="#register" onclick="event.preventDefault();setMode('register')">Create your account</a>
-      </div>
-      <div id="foot-reg" class="foot hidden">
-        Already have an account? <a href="#login" onclick="event.preventDefault();setMode('login')">Sign in instead</a>
+      <div class="fields">
+        <button class="submit" type="button" onclick="pick('detrix', this)">detrix</button>
+        <button class="submit" type="button" onclick="pick('nexxt', this)">nexxt</button>
       </div>
     </main>
   </div>
@@ -501,19 +423,22 @@ async function submitRegister(e) {
   }
 }
 
+async function pick(name, btn) {
+  btn.disabled = true; clearAlert();
+  try {
+    const r = await fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      credentials: 'include', body: JSON.stringify({username: name, remember: true})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not sign in');
+    location.href = nextUrl;
+  } catch (e) { showAlert(e.message); btn.disabled = false; }
+}
+
 (async function init() {
-  if (location.pathname === '/register' || location.pathname === '/signup' || location.hash === '#register') {
-    setMode('register');
-  } else {
-    try {
-      const me = await (await fetch('/api/auth/me')).json();
-      if (me.authenticated && !params.get('switch')) {
-        location.href = nextUrl;
-        return;
-      }
-      if (me.users_count === 0) setMode('register');
-    } catch {}
-  }
+  try {
+    const me = await (await fetch('/api/auth/me')).json();
+    if (me.authenticated && !params.get('switch')) location.href = nextUrl;
+  } catch {}
 })();
 </script>
 </body>

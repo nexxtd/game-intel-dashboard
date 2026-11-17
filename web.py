@@ -1275,6 +1275,8 @@ async def api_auth_me(request: web.Request) -> web.Response:
 
 
 async def api_auth_register(request: web.Request) -> web.Response:
+    return web.json_response({"error": "Sign-up is closed. Pick detrix or nexxt."}, status=403,
+                             headers={"Cache-Control": "no-store"})
     try:
         body = await request.json()
     except Exception:
@@ -1304,11 +1306,10 @@ async def api_auth_login(request: web.Request) -> web.Response:
     except Exception:
         body = {}
     ident = str(body.get("username") or body.get("email") or "").strip()
-    pw = str(body.get("password") or "")
-    user = auth.authenticate_user(ident, pw)
+    user = auth.team_user(ident)   # just detrix or nexxt, no password
     if not user:
         return web.json_response(
-            {"error": "Invalid username/email or password."},
+            {"error": "Pick detrix or nexxt."},
             status=401,
             headers={"Cache-Control": "no-store"},
         )

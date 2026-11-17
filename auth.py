@@ -116,7 +116,22 @@ def _public_user(row) -> dict | None:
     }
 
 
+# The only two accounts. No passwords: you pick your name on the login page.
+# Built in code (not the database) so logins keep working when Vercel wipes /tmp/scout.db.
+TEAM = {"detrix": 1001, "nexxt": 1002}
+
+
+def team_user(name: str) -> dict | None:
+    key = (name or "").strip().lower()
+    if key not in TEAM:
+        return None
+    return _public_user({"id": TEAM[key], "username": key, "display_name": key, "role": "admin", "scout_name": key})
+
+
 def _select_user_by_id(uid: int) -> dict | None:
+    for name, tid in TEAM.items():
+        if int(uid) == tid:
+            return team_user(name)
     row = DB.execute(
         "SELECT id, username, email, display_name, role, scout_name, discord_tag, bio, created_ts, last_login_ts "
         "FROM users WHERE id=?",
