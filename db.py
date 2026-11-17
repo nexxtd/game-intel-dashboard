@@ -430,6 +430,8 @@ def set_status(uid, status, notes="", name=None):
         except Exception:
             pass
     DB.commit()
+    import cloud_sync
+    cloud_sync.push(uid, status=status, name=name or (get_lead(uid) or [None, None])[1], dismissed=False)
 
 
 def delete_lead(uid: int):
@@ -440,6 +442,8 @@ def delete_lead(uid: int):
     DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
     DB.execute("INSERT OR REPLACE INTO dismissed VALUES(?, ?)", (uid, int(time.time())))
     DB.commit()
+    import cloud_sync
+    cloud_sync.push(uid, dismissed=True)
 
 
 def is_dismissed(uid: int) -> bool:

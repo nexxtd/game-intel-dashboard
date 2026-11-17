@@ -1244,8 +1244,26 @@ def _set_auth_cookie(resp: web.StreamResponse, token: str, max_age: int, request
     )
 
 
+async def _pull_marks():
+    """Bring in contacted/skip marks made on the other site (Turso). Throttled to every 30s."""
+    import cloud_sync
+    if cloud_sync.enabled():
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, cloud_sync.pull)
+        except Exception as e:
+            print("marks pull error:", e)
+
+
+async def _pull_marks_loop():
+    while True:
+        await _pull_marks()
+        await asyncio.sleep(30)
+
+
 @web.middleware
 async def _auth_middleware(request: web.Request, handler):
+    if request.path.startswith("/api/"):
+        await _pull_marks()
     user = auth.verify_session_cookie(request.cookies.get(auth.COOKIE_NAME))
     request["user"] = user
     if request.path in _PUBLIC_PATHS:
@@ -1444,6 +1462,7 @@ async def start_server(port: int | None = None):
         asyncio.create_task(sniper.pool(rbx))
         asyncio.create_task(pipeline.prefetch_loop())
         asyncio.create_task(watch.loop(rbx))
+        asyncio.create_task(_pull_marks_loop())
         return runner
     print(f"ℹ️ Web dashboard ports {p} and {p+1} already occupied.")
     return None

@@ -72,3 +72,14 @@
 - `OPENROUTER_API_KEY` – מפתח OpenRouter למודלים חינמיים (כולל גיבוי רב-מודלים אוטומטי)
 - `WEB_PORT` – פורט אתר הווב (ברירת מחדל: 8080)
 - `SCAN_INTERVAL_MIN` – מרווח סריקה אוטומטי בדקות (ברירת מחדל: 30)
+
+## ☁️ Shared marks (Turso)
+
+Contacted / skipped / queued marks are shared between the cloud site, your PC and the Claude AI
+list through a free Turso database. Without it each site keeps its own marks (and Vercel forgets them).
+
+1. turso.tech → create a database → copy its **URL** (`libsql://...`) and create a **database token**
+   (Database → Generate token). Not the organization API token.
+2. Put both in `.env` on your PC and in Vercel → Project → Settings → Environment Variables:
+   `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`. Redeploy Vercel and restart the bot.
+3. Once, on your PC, send your existing marks up: `.venv/Scripts/python.exe cloud_sync.py seed`

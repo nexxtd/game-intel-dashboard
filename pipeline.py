@@ -129,6 +129,8 @@ def claim(uid: int, user_id: int | None) -> None:
     _row(uid)
     DB.execute("UPDATE outreach SET contacted_by=? WHERE universe_id=?", (int(user_id), uid))
     DB.commit()
+    import cloud_sync
+    cloud_sync.push(uid, contacted_by=int(user_id))
 
 
 def visible_to(o: dict, user_id: int | None) -> bool:
