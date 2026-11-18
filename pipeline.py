@@ -273,7 +273,11 @@ def opener_for(uid: int) -> dict:
     owner = o["owner"] or info["creator"] or "there"
     intel = o.get("intel") or {}
     hook = intel.get("hook") or None
-    v = _next_variant("opener", len(scripts.OPENER_TEMPLATES))
+    scope, args = _dm_scope()
+    last = DB.execute(f"SELECT variant FROM dm_log WHERE kind='opener'{scope} ORDER BY ts DESC LIMIT 1", args).fetchone()
+    v = scripts.next_opener(last[0] if last else None)
+    if v in scripts._NEEDS_HOOK and not scripts._hook(hook):
+        v = 4 if last and last[0] == 3 else 3   # no game line for this game: stay on the short scripts
     return {"variant": v, "name": scripts.OPENER_NAMES[v],
             "text": scripts.opener(owner, info["name"], hook=hook, variant=v, ccu=info["ccu"])}
 

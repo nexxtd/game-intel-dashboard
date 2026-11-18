@@ -1183,8 +1183,9 @@ async def api_desk_action(request: web.Request) -> web.Response:
         info = pipeline.game_info(uid)
         o = pipeline._row(uid)
         owner = o["owner"] or info["creator"] or "there"
-        return web.json_response({"texts": scripts.all_openers(owner, info["name"], ccu=info["ccu"]),
-                                  "names": scripts.OPENER_NAMES})
+        hook = (o.get("intel") or {}).get("hook") or None
+        return web.json_response({"texts": scripts.all_openers(owner, info["name"], hook=hook, ccu=info["ccu"]),
+                                  "names": scripts.active_names(), "ids": scripts.ACTIVE_OPENERS})
     if act == "scripts":
         return web.json_response({"go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION,
                                   "stats": scripts.stats_request(), "partners": scripts.PARTNERS_REPLY})
@@ -1832,6 +1833,8 @@ async def start_server(port: int | None = None):
         asyncio.create_task(pipeline.prefetch_loop())
         asyncio.create_task(watch.loop(rbx))
         asyncio.create_task(_pull_marks_loop())
+        import cloud_base
+        asyncio.create_task(cloud_base.push_loop())   # keeps the site's copy of scout.db (in Turso) fresh
         return runner
     print(f"ℹ️ Web dashboard ports {p} and {p+1} already occupied.")
     return None

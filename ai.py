@@ -220,18 +220,18 @@ def _heuristic_review(game: dict, ev: dict, passes: list | None) -> dict:
     verdict = "skip" if (ip_risk or clone_risk or too_many_visits or too_few_visits or too_few_ccu or ev.get("decline")) else "submit"
 
     # Craft a natural, professional personalized hook (strictly no robotic jargon or formulas)
-    if age < 45 and ccu >= 100:
-        hook = f"has shown impressive early growth with {ccu:,} CCU in its first {age} days and great initial traction."
-    elif ratio >= 1000:
-        hook = "has really strong player retention and consistent active concurrents."
+    # Only things anyone can see on the game page (no retention claims: a scout can't see retention)
+    upd = re.search(r"\[([^\]]*\b(?:upd\w*|new|release|w\d+|island|world)\b[^\]]*)\]", name, re.IGNORECASE)
+    if upd:
+        hook = "just dropped a new update, looks great"
+    elif age < 45 and ccu >= 100:
+        hook = f"is already pulling around {ccu:,} players after {age} days"
     elif like and like >= 0.88:
-        hook = f"has built great community love with a {like:.0%} like ratio and consistent active players."
-    elif n_passes >= 3:
-        hook = "has established a solid core gameplay loop with active monetization already set up."
+        hook = f"has a {like:.0%} like ratio, players clearly enjoy it"
     else:
-        hook = f"has a steady active playerbase of {ccu:,} CCU with solid potential for scaling."
+        hook = ""
 
-    hook = clean_hook_text(hook)
+    hook = clean_hook_text(hook) if hook else ""
 
     if too_many_visits:
         reason = f"Visits exceed max limit ({visits:,} > {config.MAX_VISITS:,})"
@@ -335,7 +335,7 @@ Description:
 Return ONLY a valid JSON object with these keys:
 {{"verdict": "submit" | "skip", "ip_risk": true|false, "clone_risk": true|false,
   "reason": "<1-2 sentences>",
-  "hook": "<short honest compliment about THIS game's actual mechanics, CCU or retention, 1 sentence, natural, casual peer tone, no hype words, completely truthful. Start with a lowercase verb, e.g. 'has a solid core loop and steady player retention.' DO NOT mention formula stats like '(X CCU per 1M visits)' or phrases like 'extraordinary player engagement'. DO NOT say lies like 'we have been keeping an eye on', 'been following your game', 'noticed your journey' or fake familiarity. Do NOT include or repeat the game name.>"}}"""
+  "hook": "<short honest compliment about ONE concrete thing in THIS game: a mechanic, feature, theme or recent update named in its title or description (e.g. the ragdoll launcher, the co-op boss fights, the new island update). 1 short clause, casual peer tone, no hype words, completely truthful. Start with a lowercase verb, e.g. 'has a really fun ragdoll launch system' or 'just dropped a big island update'. Never claim retention, revenue or anything a player can't see. If the description gives nothing concrete, return an empty string. DO NOT mention formula stats like '(X CCU per 1M visits)' or phrases like 'extraordinary player engagement'. DO NOT say lies like 'we have been keeping an eye on', 'been following your game', 'noticed your journey' or fake familiarity. Do NOT include or repeat the game name.>"}}"""
 
     parsed = await _call_openrouter_json(
         prompt,
