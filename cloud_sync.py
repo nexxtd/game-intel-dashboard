@@ -2,7 +2,7 @@
 so the cloud site, the local site and the Claude AI refresh all see the same thing.
 
 Only active when TURSO_DATABASE_URL and TURSO_AUTH_TOKEN are set. Each change is pushed right away;
-every app pulls new marks at most every 30 seconds into its own scout.db. Without them nothing changes.
+every app pulls new marks at most every few seconds into its own scout.db. Without them nothing changes.
 The scout_marks table is created automatically on first use.
 """
 import threading
@@ -10,8 +10,8 @@ import time
 
 import cloud_db
 
-PULL_EVERY_S = 30
-_state = {"last_pull": 0.0, "since": 0, "ready": False}
+PULL_EVERY_S = 5
+_state = {"last_pull": 0.0, "since": 0, "ready": False, "synced": False}
 _lock = threading.Lock()
 _COLS = ("universe_id", "name", "status", "contacted_by", "dismissed", "updated_ts")
 
@@ -69,6 +69,19 @@ def _apply(rows: list[dict]) -> None:
     """Write pulled marks into the local scout.db without pushing them back."""
     import db
     D = db.DB
+    # One transaction: the connection is in autocommit mode, so without this every row is its own
+    # disk commit and the first full pull on a fresh server takes seconds.
+    with D._lock:
+        D.execute("BEGIN IMMEDIATE")
+        try:
+            _apply_rows(D, rows)
+            D.execute("COMMIT")
+        except Exception:
+            D.execute("ROLLBACK")
+            raise
+
+
+def _apply_rows(D, rows: list[dict]) -> None:
     for m in rows:
         uid = int(m["universe_id"])
         ts = int(m.get("updated_ts") or time.time())
@@ -90,7 +103,6 @@ def _apply(rows: list[dict]) -> None:
         if m.get("contacted_by"):
             D.execute("INSERT INTO outreach(universe_id) VALUES(?) ON CONFLICT(universe_id) DO NOTHING", (uid,))
             D.execute("UPDATE outreach SET contacted_by=? WHERE universe_id=?", (int(m["contacted_by"]), uid))
-    D.commit()
 
 
 def pull(force: bool = False) -> int:
@@ -117,8 +129,10 @@ def pull(force: bool = False) -> int:
             if len(rows) < 1000:
                 break
             offset += 1000
-        # gte: rows from the newest second get re-read next time; applying a mark twice is harmless
-        _state["since"] = newest
+        # Re-read a few seconds back so a mark stamped by a server whose clock lags slightly isn't
+        # skipped; applying a mark twice is harmless
+        _state["since"] = max(0, newest - 5)
+        _state["synced"] = True
         return total
     except Exception as e:
         print("turso pull failed:", e)

@@ -803,8 +803,7 @@ async def api_picks(request: web.Request) -> web.Response:
         n = max(1, min(100, int(request.query.get("n", 30))))
     except ValueError:
         n = 30
-    if not picker.STATE["trained_ts"]:
-        picker.train()
+    picker.ensure_trained()
     rows = picker.picks(games, n, request.query.get("sort", "payout"))
     return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
 
@@ -1244,10 +1243,20 @@ def _set_auth_cookie(resp: web.StreamResponse, token: str, max_age: int, request
     )
 
 
+_PULL_LOCK: asyncio.Lock | None = None
+
+
 async def _pull_marks():
-    """Bring in contacted/skip marks made on the other site (Turso). Throttled to every 30s."""
+    """Bring in contacted/skip marks made on the other site or another server (Turso). Throttled to every
+    few seconds. Requests that arrive while a pull is running wait for it instead of reading the old
+    local copy, which is what made a game you marked contacted show up again after a refresh."""
+    global _PULL_LOCK
     import cloud_sync
-    if cloud_sync.enabled():
+    if not cloud_sync.enabled():
+        return
+    if _PULL_LOCK is None:
+        _PULL_LOCK = asyncio.Lock()
+    async with _PULL_LOCK:
         try:
             await asyncio.get_running_loop().run_in_executor(None, cloud_sync.pull)
         except Exception as e:
@@ -1257,7 +1266,7 @@ async def _pull_marks():
 async def _pull_marks_loop():
     while True:
         await _pull_marks()
-        await asyncio.sleep(30)
+        await asyncio.sleep(10)
 
 
 @web.middleware

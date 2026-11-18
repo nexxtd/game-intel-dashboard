@@ -613,11 +613,28 @@ def train() -> dict:
         "by_human": len(human_idx),
     })
     db.set_setting("picker_trained_ts", str(STATE["trained_ts"]))
+    try:
+        db.set_setting("picker_model", json.dumps(STATE))
+    except Exception as e:
+        print("picker model save failed:", e)
     return status()
 
 
+def _load_saved() -> bool:
+    """Reuse the last trained model so a fresh server doesn't spend ~5s retraining before the first page loads."""
+    try:
+        saved = json.loads(db.get_setting("picker_model") or "null")
+    except Exception:
+        return False
+    if not isinstance(saved, dict) or not saved.get("weights") or not saved.get("trained_ts"):
+        return False
+    saved["stumps"] = [tuple(s) for s in saved.get("stumps") or []]
+    STATE.update({k: v for k, v in saved.items() if k in STATE})
+    return True
+
+
 def ensure_trained():
-    if not STATE["trained_ts"]:
+    if not STATE["trained_ts"] and not _load_saved():
         train()
 
 
