@@ -8,6 +8,7 @@ Terms of Service and gets accounts terminated. Instead the desk tells you WHEN i
 safe to send the next DM (per the RoScouts activity limits), rotates scripts so you
 never send the same text twice in a row, and logs what you did.
 """
+import contextvars
 import json
 import random
 import time
@@ -46,7 +47,42 @@ for _col in ("intel TEXT DEFAULT ''", "intel_ts INTEGER", "contacted_by INTEGER"
         DB.execute(f"ALTER TABLE outreach ADD COLUMN {_col}")
     except Exception:
         pass
+# dm_log.user_id: who sent it, so DM pacing and the scoreboard are per person
+try:
+    DB.execute("ALTER TABLE dm_log ADD COLUMN user_id INTEGER")
+except Exception:
+    pass
+# What each person types in about a game (where they DM the owner, notes, offer...) is theirs alone.
+# The old columns on outreach still hold what was typed before accounts existed; only admins see those.
+DB.execute("""CREATE TABLE IF NOT EXISTS outreach_private(
+    universe_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+    owner TEXT DEFAULT '', contact TEXT DEFAULT '', notes TEXT DEFAULT '', offer TEXT DEFAULT '',
+    other_studios TEXT DEFAULT '', updated_ts INTEGER,
+    PRIMARY KEY(universe_id, user_id))""")
+DB.execute("CREATE INDEX IF NOT EXISTS dm_log_user_ts ON dm_log(user_id, account, ts)")
 DB.commit()
+
+PRIVATE_FIELDS = ("owner", "contact", "notes", "offer", "other_studios")
+
+# The signed-in person for the current web request (set by web.py). None = background job / Discord bot.
+CURRENT_USER: contextvars.ContextVar[dict | None] = contextvars.ContextVar("CURRENT_USER", default=None)
+
+
+def _me() -> tuple[int | None, bool]:
+    u = CURRENT_USER.get()
+    if not u:
+        return None, True
+    return int(u["id"]), (u.get("role") == "admin")
+
+
+def _dm_scope() -> tuple[str, tuple]:
+    """SQL filter for 'DMs I sent' (admins also own the ones logged before accounts existed)."""
+    me, admin = _me()
+    if me is None:
+        return "", ()
+    if admin:
+        return " AND (user_id=? OR user_id IS NULL)", (me,)
+    return " AND user_id=?", (me,)
 
 # ---------------- RoScouts Discord activity guidelines ----------------
 # Main: 3-5 min between DMs, suggested 10/day (hard ceiling ~20).
@@ -99,13 +135,39 @@ def _row(uid: int) -> dict:
     d["stats"] = json.loads(d["stats"] or "{}")
     d["submissions"] = json.loads(d["submissions"] or "{}")
     d["intel"] = json.loads(d.get("intel") or "{}") if d.get("intel") else {}
+    me, admin = _me()
+    if me is not None:
+        p = DB.execute(f"SELECT {', '.join(PRIVATE_FIELDS)} FROM outreach_private WHERE universe_id=? AND user_id=?",
+                       (uid, me)).fetchone()
+        if p:
+            d.update(zip(PRIVATE_FIELDS, (v or "" for v in p)))
+        elif not admin:
+            # Someone else's notes stay hidden; the owner's name from the public Roblox lookup is fine
+            d.update({k: "" for k in PRIVATE_FIELDS})
+            d["owner"] = d["intel"].get("owner") or ""
     return d
+
+
+def _save_private(uid: int, me: int, fields: dict) -> None:
+    """Write this person's own fields for a game (starting from what they see now)."""
+    cur = _row(uid)
+    vals = {k: str(fields[k] if k in fields else (cur.get(k) or ""))[:2000] for k in PRIVATE_FIELDS}
+    DB.execute(f"INSERT OR REPLACE INTO outreach_private(universe_id, user_id, {', '.join(PRIVATE_FIELDS)}, updated_ts) "
+               f"VALUES(?, ?, {', '.join('?' * len(PRIVATE_FIELDS))}, ?)",
+               (uid, me, *vals.values(), int(time.time())))
 
 
 def update(uid: int, **fields) -> dict:
     _row(uid)
     allowed = {"owner", "contact", "account", "friended", "analytics_role", "other_studios",
                "offer", "notes", "stats", "submissions"}
+    me, _ = _me()
+    if me is not None:
+        mine = {k: v for k, v in fields.items() if k in PRIVATE_FIELDS}
+        if mine:
+            _save_private(uid, me, mine)
+            DB.commit()
+        fields = {k: v for k, v in fields.items() if k not in PRIVATE_FIELDS}
     sets, vals = [], []
     for k, v in fields.items():
         if k not in allowed:
@@ -134,9 +196,14 @@ def claim(uid: int, user_id: int | None) -> None:
 
 
 def visible_to(o: dict, user_id: int | None) -> bool:
-    """Contacted games are private to whoever contacted them. Unclaimed (legacy) games stay visible to everyone."""
+    """Contacted games are private to whoever contacted them. Unclaimed ones from before accounts
+    existed belong to the admins."""
     owner = o.get("contacted_by")
-    return not owner or not user_id or int(owner) == int(user_id)
+    if not user_id:
+        return True
+    if not owner:
+        return _me()[1]
+    return int(owner) == int(user_id)
 
 
 def game_info(uid: int) -> dict:
@@ -169,8 +236,9 @@ def pacing(account: str = "main") -> dict:
     rule = account_rule(account)
     now = int(time.time())
     since = now - rule["window_h"] * 3600
-    sent = DB.execute("SELECT ts FROM dm_log WHERE account=? AND ts>=? ORDER BY ts DESC",
-                      (account, since)).fetchall()
+    scope, args = _dm_scope()
+    sent = DB.execute(f"SELECT ts FROM dm_log WHERE account=? AND ts>=?{scope} ORDER BY ts DESC",
+                      (account, since, *args)).fetchall()
     used = len(sent)
     last = sent[0][0] if sent else 0
     # Deterministic per-message random gap so the countdown doesn't jump on refresh
@@ -194,7 +262,8 @@ def pacing(account: str = "main") -> dict:
 
 def _next_variant(kind: str, n: int) -> int:
     """Rotate scripts so consecutive DMs never use identical text."""
-    last = DB.execute("SELECT variant FROM dm_log WHERE kind=? ORDER BY ts DESC LIMIT 1", (kind,)).fetchone()
+    scope, args = _dm_scope()
+    last = DB.execute(f"SELECT variant FROM dm_log WHERE kind=?{scope} ORDER BY ts DESC LIMIT 1", (kind, *args)).fetchone()
     return ((last[0] if last else -1) + 1) % n
 
 
@@ -227,12 +296,19 @@ def log_sent(uid: int, kind: str, variant: int, account: str = "main", owner: st
     """Call this AFTER you sent the DM yourself."""
     now = int(time.time())
     o = _row(uid)
-    DB.execute("INSERT INTO dm_log(universe_id, account, kind, variant, ts) VALUES(?,?,?,?,?)",
-               (uid, account, kind, variant, now))
+    me, _ = _me()
+    DB.execute("INSERT INTO dm_log(id, universe_id, account, kind, variant, ts, user_id) VALUES(?,?,?,?,?,?,?)",
+               (db.new_id(), uid, account, kind, variant, now, me if me is not None else user_id))
     if kind == "opener":
-        DB.execute("UPDATE outreach SET contacted_ts=?, account=?, owner=COALESCE(NULLIF(?, ''), owner), "
-                   "contact=COALESCE(NULLIF(?, ''), contact) WHERE universe_id=?",
-                   (now, account, owner, contact, uid))
+        if me is not None:
+            DB.execute("UPDATE outreach SET contacted_ts=?, account=? WHERE universe_id=?", (now, account, uid))
+            typed = {k: v for k, v in (("owner", owner), ("contact", contact)) if v}
+            if typed:
+                _save_private(uid, me, typed)
+        else:
+            DB.execute("UPDATE outreach SET contacted_ts=?, account=?, owner=COALESCE(NULLIF(?, ''), owner), "
+                       "contact=COALESCE(NULLIF(?, ''), contact) WHERE universe_id=?",
+                       (now, account, owner, contact, uid))
         db.set_status(uid, "contacted")
         claim(uid, user_id)
     elif kind == "followup":
@@ -257,13 +333,21 @@ def _rate(sent: int, got: int) -> dict:
 
 
 def scoreboard() -> dict:
-    leads = DB.execute("SELECT universe_id, status FROM leads WHERE status IN ('contacted','replied','interested','deal')").fetchall()
+    """Admins see the whole team; everyone else sees only the games they contacted."""
+    me, admin = _me()
+    mine = me is not None and not admin
+    if mine:
+        leads = DB.execute("SELECT l.universe_id, l.status FROM leads l JOIN outreach o ON o.universe_id=l.universe_id "
+                           "WHERE l.status IN ('contacted','replied','interested','deal') AND o.contacted_by=?", (me,)).fetchall()
+    else:
+        leads = DB.execute("SELECT universe_id, status FROM leads WHERE status IN ('contacted','replied','interested','deal')").fetchall()
     status = dict(leads)
     contacted = len(leads)
     replied = sum(1 for s in status.values() if s in ANSWERED)
     by_script: dict[int, list[int]] = {}
     by_account: dict[str, list[int]] = {}
-    for uid, account, variant in DB.execute("SELECT universe_id, account, variant FROM dm_log WHERE kind='opener'"):
+    for uid, account, variant in DB.execute("SELECT universe_id, account, variant FROM dm_log WHERE kind='opener'"
+                                            + (" AND user_id=?" if mine else ""), (me,) if mine else ()):
         got = 1 if status.get(uid) in ANSWERED else 0
         a = by_script.setdefault(int(variant or 0), [0, 0]); a[0] += 1; a[1] += got
         b = by_account.setdefault(account or "main", [0, 0]); b[0] += 1; b[1] += got
@@ -274,8 +358,9 @@ def scoreboard() -> dict:
         sizes[k][0] += 1
         sizes[k][1] += 1 if st in ANSWERED else 0
     times = sorted((r[1] - r[0]) / 3600 for r in DB.execute(
-        "SELECT contacted_ts, replied_ts FROM outreach WHERE contacted_ts IS NOT NULL AND replied_ts IS NOT NULL") if r[1] > r[0])
-    n, total, cut = db.deal_totals()
+        "SELECT contacted_ts, replied_ts FROM outreach WHERE contacted_ts IS NOT NULL AND replied_ts IS NOT NULL"
+        + (" AND contacted_by=?" if mine else ""), (me,) if mine else ()) if r[1] > r[0])
+    n, total, cut = db.deal_totals(me if mine else None)
     names = scripts.OPENER_NAMES
     return {
         "contacted": contacted, "replied": replied, "rate": round(replied / contacted, 3) if contacted else None,
@@ -378,7 +463,8 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
     else:
         queue.sort(key=_rank)
     followups.sort(key=lambda x: -(x.get("days_since") or 0))
-    today = DB.execute("SELECT COUNT(*) FROM dm_log WHERE kind='opener' AND ts>=?", (now - 86400,)).fetchone()[0]
+    scope, args = _dm_scope()
+    today = DB.execute(f"SELECT COUNT(*) FROM dm_log WHERE kind='opener' AND ts>=?{scope}", (now - 86400, *args)).fetchone()[0]
     return {
         "queue": queue[:queue_size],
         "queue_total": len(queue),

@@ -331,6 +331,12 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
   transition: all .14s;
 }
 .chip-btn:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.chip-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+.chip-btn .kn { display: inline-block; min-width: 14px; margin-right: 6px; font-size: 10.5px; color: var(--text-3, #6b7280); font-variant-numeric: tabular-nums; }
+.chip-btn.on .kn { color: #a5b4fc; }
+.chip-btn.fact { border-style: dashed; }
+#teach-chips { flex-wrap: wrap; gap: 6px; max-height: 46vh; overflow-y: auto; }
+#teach-modal .modal-box { max-width: 560px; }
 
 /* toast */
 #toast {
@@ -786,7 +792,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
     </div>
     <p id="teach-sub" class="small muted">Why is this game a good or bad match?</p>
     <div id="teach-chips" class="row-gap"></div>
-    <input id="teach-reason" placeholder="Or type a custom reason..." onkeydown="if(event.key==='Enter')submitTeachModal();if(event.key==='Escape')closeTeachModal()">
+    <input id="teach-reason" placeholder="Anything else? (optional)" onkeydown="if(event.key==='Enter')submitTeachModal();if(event.key==='Escape')closeTeachModal()">
+    <div class="small faint">Pick any that fit (keys 1-9, 0). Enter saves, even with none picked. Dashed ones are saved but not learned, since they're about this game only.</div>
     <div class="row-gap" style="justify-content:flex-end">
       <button class="btn btn-q" onclick="closeTeachModal()">Cancel</button>
       <button id="teach-submit" class="btn btn-p" onclick="submitTeachModal()">Save &amp; Teach</button>
@@ -1007,44 +1014,68 @@ async function checkGame(uid, btn) {
   });
 }
 
-// ================= Custom Quick-Feedback Modal =================
-const TEACH_CHIPS = {
-  good: ['Strong Golden Ratio', 'Original Concept', 'High Retention', 'Fast Growth'],
-  bad: ['Clone / Copycat', 'Dead CCU/Visits', 'IP / Copyright', 'Low Quality / Cashgrab'],
-};
-function openTeachModal(uid, verdict, game) {
-  S.teach = {uid, verdict, game};
+// ================= Reason picker (why a game is good or bad; the AI learns from these) =================
+async function reasonList() {
+  if (!S.reasons) { try { S.reasons = await api('/api/reasons'); } catch (e) { S.reasons = {good: [], bad: []}; } }
+  return S.reasons;
+}
+async function openTeachModal(uid, verdict, game, onSave) {
+  const R = await reasonList();
+  S.teach = {uid, verdict, game, onSave, picked: new Set()};
   const isGood = verdict === 'good';
   const pill = $('#teach-pill');
   pill.className = 'pill ' + (isGood ? 'g' : 'r');
   pill.textContent = isGood ? 'Good pick' : 'Bad pick';
   $('#teach-title').textContent = game?.name || 'Game #' + uid;
   $('#teach-sub').textContent = isGood
-    ? 'What makes this a great pick? The scanner will look for more like it.'
-    : 'Why should the scanner hide and avoid games like this?';
-  $('#teach-chips').innerHTML = TEACH_CHIPS[verdict].map(r =>
-    `<button type="button" class="chip-btn" onclick="submitTeachModal('${esc(r)}')">${esc(r)}</button>`
+    ? 'What makes it good? The AI learns what these games have in common and looks for more like them.'
+    : 'What is wrong with it? The AI learns what these games have in common and ranks look-alikes lower.';
+  const keys = '1234567890';
+  $('#teach-chips').innerHTML = (R[verdict] || []).map((r, i) =>
+    `<button type="button" class="chip-btn${r.learns ? '' : ' fact'}" data-key="${esc(r.key)}" title="${r.learns ? 'The AI learns from this' : 'Saved, not learned: only about this game'}" onclick="toggleReason('${esc(r.key)}')">${i < keys.length ? `<span class="kn">${keys[i]}</span>` : ''}${esc(r.label)}</button>`
   ).join('');
   const input = $('#teach-reason');
-  input.value = isGood ? 'original concept, growing' : 'clone / dead / IP';
+  input.value = '';
   const sub = $('#teach-submit');
   sub.className = 'btn ' + (isGood ? 'btn-g' : 'btn-p');
+  sub.textContent = 'Save';
   $('#teach-modal').classList.remove('hidden');
-  setTimeout(() => { input.focus(); input.select(); }, 20);
+  setTimeout(() => document.activeElement && document.activeElement.blur && document.activeElement.blur(), 0);
+}
+function toggleReason(key) {
+  if (!S.teach) return;
+  const P = S.teach.picked;
+  P.has(key) ? P.delete(key) : P.add(key);
+  document.querySelectorAll('#teach-chips .chip-btn').forEach(b => b.classList.toggle('on', P.has(b.dataset.key)));
+  $('#teach-submit').textContent = P.size ? `Save (${P.size})` : 'Save';
 }
 function closeTeachModal() {
   S.teach = null;
   $('#teach-modal').classList.add('hidden');
 }
-async function submitTeachModal(presetReason) {
+async function submitTeachModal() {
   if (!S.teach) return;
-  const {uid, verdict, game} = S.teach;
-  const reason = (presetReason ?? $('#teach-reason').value).trim() || (verdict === 'good' ? 'good pick' : 'bad pick');
+  const {uid, verdict, game, onSave, picked} = S.teach;
+  const tags = [...picked];
+  const reason = $('#teach-reason').value.trim();
   closeTeachModal();
-  await api('/api/teach', {uid, name: game?.name || '', verdict, reason, ccu: game?.ccu || 0, visits: game?.visits || 0});
+  if (onSave) return onSave(tags, reason);
+  await api('/api/teach', {uid, name: game?.name || '', verdict, reason, tags, ccu: game?.ccu || 0, visits: game?.visits || 0});
   toast(verdict === 'good' ? 'Thanks, the scanner will look for more like this.' : 'Hidden. It won\'t show again.');
   loadGames(S.games?.page); loadBoard();
 }
+document.addEventListener('keydown', e => {
+  if (!S.teach) return;
+  const inInput = document.activeElement && document.activeElement.id === 'teach-reason';
+  if (e.key === 'Escape') { closeTeachModal(); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.key === 'Enter' && !inInput) { submitTeachModal(); e.preventDefault(); e.stopPropagation(); return; }
+  if (inInput || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = '1234567890'.indexOf(e.key);
+  if (i >= 0) {
+    const b = document.querySelectorAll('#teach-chips .chip-btn')[i];
+    if (b) { toggleReason(b.dataset.key); e.preventDefault(); e.stopPropagation(); }
+  }
+}, true);
 
 // ================= SCOUT NOW (focus mode) =================
 // One game at a time: owner + contacts already looked up, DM already written.
@@ -1264,8 +1295,12 @@ function pPicks() {
     <div style="display:grid;gap:16px">${model}${train}
       <div class="card tbl">${P.picks.length ? `<div class="thead" style="grid-template-columns:${pickGrid}"><span>#</span><span>Game &amp; Signals</span><span>AI Score</span><span>Players</span><span>Visits</span><span></span></div>` + rows : '<div class="empty">No games to rank yet. Run a scan.</div>'}</div></div>`;
 }
-async function label(uid, good, fromList) {
-  await api('/api/picks/label', {uid, label: good});
+function label(uid, good, fromList) {
+  const game = (S.tnext && S.tnext.id === uid ? S.tnext : null) || (S.picks?.picks || []).find(x => x.id === uid) || {};
+  openTeachModal(uid, good ? 'good' : 'bad', game, (tags, reason) => saveLabel(uid, good, fromList, tags, reason));
+}
+async function saveLabel(uid, good, fromList, tags, reason) {
+  await api('/api/picks/label', {uid, label: good, tags, reason});
   S.trained++; toast(good ? 'Good: added to your queue and the AI learned it' : 'Bad: hidden, and the AI learned it');
   if (fromList) S.picks.picks = S.picks.picks.filter(x => x.id !== uid);
   const nx = await api('/api/picks/next'); S.tnext = nx.game; S.picks.status = nx.status; render();
@@ -1615,14 +1650,18 @@ async function gdQueue(uid, btn) {
   await busy(btn, async () => { const r = await api('/api/scout', {target: 'u:' + uid});
     toast(r.ev.decline ? 'Not queued: ' + r.ev.decline : 'Added to your queue', !!r.ev.decline); loadBoard(); delete S.gcache[uid]; openGame(uid); });
 }
-async function gdTeach(uid, good) {
-  await api('/api/picks/label', {uid, label: good});
+function gdTeach(uid, good) {
+  const game = S.gcache?.[uid]?.game || {name: 'Game #' + uid};
+  openTeachModal(uid, good ? 'good' : 'bad', game, (tags, reason) => gdSaveTeach(uid, good, tags, reason));
+}
+async function gdSaveTeach(uid, good, tags, reason) {
+  await api('/api/picks/label', {uid, label: good, tags, reason});
   toast(good ? 'Good pick: queued and the AI learned it' : 'Bad pick: hidden and the AI learned it');
   delete S.gcache[uid];
   if (!good) closeGame(); else openGame(uid);
   loadBoard();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#gd').classList.contains('open')) closeGame(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.teach && $('#gd').classList.contains('open')) closeGame(); });
 function uidFrom(t) {
   let uid = t?.dataset?.uid;
   if (!uid) {
@@ -2500,7 +2539,7 @@ navHtml = function (full = true) {
 // Confetti only for a closed deal; everyday clicks stay quiet.
 { const _cf = confetti; confetti = function (x, y, n = 60) { if (n >= 100) _cf(x, y, n); }; }
 // The old dashboard link now lives at the bottom of Settings.
-{ const _ps3 = pSettings; pSettings = function () { return accountCard() + _ps3() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
+{ const _ps3 = pSettings; pSettings = function () { return accountCard() + adminCard() + _ps3() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
@@ -2637,10 +2676,58 @@ function accountCard() {
     </div>
     <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end">
       <div class="field"><label>Current password</label><input id="acc-pw-cur" type="password" placeholder="Current password"></div>
-      <div class="field"><label>New password</label><input id="acc-pw-new" type="password" placeholder="Min 6 characters"></div>
+      <div class="field"><label>New password</label><input id="acc-pw-new" type="password" placeholder="Min 8 characters"></div>
       <div><button class="btn btn-s btn-sm" onclick="changeAccountPassword(this)">Change password</button></div>
     </div>
   </div>`;
+}
+
+// Admins: the sign-up invite code and who has an account
+function adminCard() {
+  const u = S.user;
+  if (!u || u.role !== 'admin') return '';
+  const A = S.admin;
+  if (!A) { loadAdmin(); return `<div class="card" style="padding:18px 22px;margin-bottom:16px"><b>Team access</b><div class="small muted">Loading…</div></div>`; }
+  const link = A.code ? `${location.origin}/register?invite=${encodeURIComponent(A.code)}` : '';
+  const rows = (A.users || []).map(x => `<div class="row-gap" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
+      <div style="min-width:0"><b>${esc(x.display_name || x.username)}</b> <span class="small faint">@${esc(x.username)} · ${esc(x.role)}${x.last_login_ts ? ' · last in ' + new Date(x.last_login_ts * 1000).toLocaleDateString() : ''}</span></div>
+      ${x.role === 'admin' ? '' : `<button class="btn ${x.disabled ? 'btn-s' : 'btn-q'} btn-sm" onclick="adminToggleUser(${x.id}, ${!x.disabled}, this)">${x.disabled ? 'Turn back on' : 'Turn off'}</button>`}
+    </div>`).join('');
+  return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
+    <div style="margin-bottom:12px"><b>Team access</b><div class="small muted">People join with this invite code. Change it (or clear it) to stop new sign-ups; existing accounts keep working.</div></div>
+    <div class="row-gap" style="align-items:end;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:200px"><label>Invite code</label><input id="adm-code" value="${esc(A.code || '')}" placeholder="Empty = sign-up closed" spellcheck="false"></div>
+      <button class="btn btn-s btn-sm" onclick="$('#adm-code').value = Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, '0')).join('')">New random</button>
+      <button class="btn btn-p btn-sm" onclick="adminSaveCode(this)">Save code</button>
+    </div>
+    ${link ? `<div class="row-gap" style="margin-top:10px"><span class="small muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Invite link: ${esc(link)}</span><button class="btn btn-q btn-sm" onclick="copy(${esc(JSON.stringify(link))}, 'Invite link copied')">Copy link</button></div>` : ''}
+    ${A.shared ? '' : `<div class="small" style="margin-top:10px;color:#f59e0b">Accounts are only on this computer: set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN so every copy of the site shares them.</div>`}
+    <div style="margin-top:14px"><div class="small muted" style="margin-bottom:4px">${(A.users || []).length} accounts</div><div style="max-height:340px;overflow-y:auto;padding-right:4px">${rows}</div></div>
+  </div>`;
+}
+async function loadAdmin() {
+  if (S._adminLoading) return; S._adminLoading = true;
+  try {
+    const [inv, us] = await Promise.all([api('/api/admin/invite'), api('/api/admin/users')]);
+    S.admin = {...inv, users: us.users};
+    if (S.page === 'settings') render();
+  } catch (e) {} finally { S._adminLoading = false; }
+}
+async function adminSaveCode(btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/admin/invite', {code: $('#adm-code').value.trim()});
+    S.admin = {...S.admin, code: r.code};
+    toast(r.code ? 'Invite code saved' : 'Sign-up closed');
+    render();
+  });
+}
+async function adminToggleUser(id, off, btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/admin/users', {id, disabled: off});
+    S.admin = {...S.admin, users: r.users};
+    toast(off ? 'Account turned off' : 'Account turned back on');
+    render();
+  });
 }
 
 async function loadUser() {
@@ -2674,7 +2761,7 @@ async function saveAccountProfile(btn) {
 async function changeAccountPassword(btn) {
   const cur = $('#acc-pw-cur').value;
   const nw = $('#acc-pw-new').value;
-  if (!cur || nw.length < 6) { toast('Enter current password and a new password (min 6 chars)', true); return; }
+  if (!cur || nw.length < 8) { toast('Enter current password and a new password (min 8 chars)', true); return; }
   await busy(btn, async () => {
     const r = await api('/api/auth/profile', {current_password: cur, new_password: nw});
     S.user = r.user;

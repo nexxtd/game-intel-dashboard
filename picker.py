@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS picker_labels(
   source TEXT,
   ts INTEGER
 )""")
+try:
+    DB.execute("ALTER TABLE picker_labels ADD COLUMN tags TEXT")  # reason keys, JSON list
+except Exception:
+    pass
 DB.commit()
 
 STATE = {
@@ -44,6 +48,7 @@ STATE = {
     "by_claude": 0,
     "by_ai": 0,
     "by_human": 0,
+    "reasons": {},   # what each good/bad reason looks like in the numbers (see _fit_reasons)
 }
 
 NUMERIC = [
@@ -189,7 +194,12 @@ def _growth_for(uid: int, snaps_map: dict | None = None) -> float | None:
     if snaps_map is not None:
         h = snaps_map.get(uid, [])
     else:
-        h = DB.execute("SELECT ts, ccu, visits FROM snapshots WHERE universe_id=? ORDER BY ts ASC", (uid,)).fetchall()
+        # Only the first and last snapshot matter: two indexed lookups instead of loading the whole history
+        first = DB.execute("SELECT rowid, ts, ccu FROM snapshots WHERE universe_id=? ORDER BY ts ASC, rowid ASC LIMIT 1",
+                           (uid,)).fetchone()
+        last = DB.execute("SELECT rowid, ts, ccu FROM snapshots WHERE universe_id=? ORDER BY ts DESC, rowid DESC LIMIT 1",
+                          (uid,)).fetchone()
+        h = [first[1:], last[1:]] if first and last and first[0] != last[0] else []
     if len(h) >= 2 and (h[0][1] or 0) > 0:
         return max(-1.0, min(2.0, ((h[-1][1] or 0) - (h[0][1] or 0)) / max(h[0][1] or 1, 1)))
     return None
@@ -259,19 +269,189 @@ def features(g: dict, votes: dict | None = None, growth: float | None = None) ->
     return out
 
 
-def remember(uid: int, label: int, game: dict | None = None, source: str = "you"):
+def remember(uid: int, label: int, game: dict | None = None, source: str = "you", tags: list[str] | None = None):
     g = game or _game_for(uid) or {"id": uid}
     if g and g.get("created"):
         db.save_games_meta([g])
     DB.execute(
-        "INSERT OR REPLACE INTO picker_labels(universe_id, label, game_json, source, ts) VALUES(?,?,?,?,?)",
-        (uid, 1 if label > 0 else -1, json.dumps(g), source, int(time.time())),
+        "INSERT OR REPLACE INTO picker_labels(universe_id, label, game_json, source, ts, tags) VALUES(?,?,?,?,?,?)",
+        (uid, 1 if label > 0 else -1, json.dumps(g), source, int(time.time()), json.dumps(tags) if tags else None),
     )
     DB.commit()
 
 
-def dataset() -> list[tuple[int, dict, float, bool]]:
-    """Build deduplicated training rows (y, raw_feats, sample_weight, is_human)."""
+# ---------------- Reasons: WHY a game is good or bad ----------------
+# key: (kind, label, learnable, features it is usually about)
+# learnable=False: a fact about that one game (owner unreachable, already signed), not a pattern to
+# avoid in other games, so it is saved but the AI doesn't learn from it.
+REASONS = {
+    # bad
+    "too_big": ("bad", "Too big / already popular", True, ["log_ccu", "log_visits", "above_300_ccu"]),
+    "too_small": ("bad", "Too small / dead", True, ["log_ccu", "log_eff", "golden_margin"]),
+    "declining": ("bad", "Players dropping", True, ["growth", "log_since_update"]),
+    "spike": ("bad", "One-time spike, won't last", True, ["growth", "log_eff", "log_age"]),
+    "abandoned": ("bad", "Dev stopped updating", True, ["log_since_update", "upd_tag"]),
+    "clone": ("bad", "Clone / copycat", True, ["flag_modded", "flag_steal", "copy_allowed"]),
+    "brainrot": ("bad", "Brainrot / meme trend", True, ["flag_brainrot", "flag_steal", "flag_rng"]),
+    "ip_risk": ("bad", "IP / copyright risk", True, ["flag_anime_ip"]),
+    "cashgrab": ("bad", "Cash-grab / pay-to-win", True, ["like_ratio", "fav_rate"]),
+    "low_quality": ("bad", "Low quality / unfinished", True, ["desc_len_log", "flag_untitled", "flag_alpha_beta", "like_ratio"]),
+    "botted": ("bad", "Fake / botted numbers", True, ["log_eff", "fav_rate", "like_ratio"]),
+    "bad_genre": ("bad", "Genre partners don't want", True, ["flag_obby", "flag_horror", "flag_sim", "flag_rng"]),
+    "inappropriate": ("bad", "Inappropriate content", True, ["flag_blocked"]),
+    "has_publisher": ("bad", "Already has a publisher/studio", False, ["is_group", "verified"]),
+    "unreachable": ("bad", "Owner unreachable", False, []),
+    # good
+    "good_ratio": ("good", "Strong CCU per visits", True, ["log_eff", "golden_margin"]),
+    "growing": ("good", "Growing fast", True, ["growth"]),
+    "fresh": ("good", "Fresh release", True, ["log_age"]),
+    "right_size": ("good", "Right size for a deal", True, ["log_ccu", "log_visits", "in_visit_window"]),
+    "loved": ("good", "Players love it (likes/favs)", True, ["like_ratio", "fav_rate", "log_fav"]),
+    "active_dev": ("good", "Updated often", True, ["log_since_update", "upd_tag", "flag_codes"]),
+    "original": ("good", "Original concept", True, ["flag_modded", "flag_steal", "flag_brainrot"]),
+    "polished": ("good", "Polished / good visuals", True, ["desc_len_log", "like_ratio"]),
+    "partner_genre": ("good", "Genre partners want", True, ["flag_tycoon", "flag_rpg", "flag_sandbox", "flag_sim"]),
+    "monetizable": ("good", "Easy to monetize", True, ["max_players", "flag_tycoon", "flag_sim"]),
+    "solo_dev": ("good", "Small / solo developer", True, ["is_group", "verified"]),
+    "reachable": ("good", "Owner easy to reach", False, ["has_discord_hint"]),
+}
+REASON_MIN_EXAMPLES = 3
+# Older marks only have free text: these phrases (including the old quick chips) map to reasons
+_LEGACY_REASON_WORDS = [
+    ("ratio", "good_ratio"), ("golden", "good_ratio"), ("efficien", "good_ratio"), ("retention", "loved"),
+    ("engaged", "loved"), ("community", "loved"), ("growing", "growing"), ("growth", "growing"),
+    ("original", "original"), ("tycoon", "partner_genre"), ("good fit", "partner_genre"), ("indie", "solo_dev"),
+    ("clone", "clone"), ("copycat", "clone"), ("dead", "too_small"), ("copyright", "ip_risk"), ("ip /", "ip_risk"),
+    ("cashgrab", "cashgrab"), ("cash grab", "cashgrab"), ("low quality", "low_quality"), ("brainrot", "brainrot"),
+    ("botted", "botted"), ("declin", "declining"), ("dying", "declining"),
+]
+
+
+def reason_catalog() -> dict:
+    out = {"good": [], "bad": []}
+    for k, (kind, label, learnable, _f) in REASONS.items():
+        out[kind].append({"key": k, "label": label, "learns": learnable})
+    return out
+
+
+def clean_tags(tags, verdict: str | None = None) -> list[str]:
+    """Keep known reason keys (of the right kind), in catalog order, no repeats."""
+    want = set(t for t in (tags or []) if isinstance(t, str))
+    return [k for k, (kind, *_r) in REASONS.items() if k in want and (verdict is None or kind == verdict)]
+
+
+def tags_label(tags: list[str]) -> str:
+    return ", ".join(REASONS[t][1] for t in tags if t in REASONS)
+
+
+def legacy_tags(reason: str | None, good: bool) -> list[str]:
+    text = (reason or "").lower()
+    found = [k for w, k in _LEGACY_REASON_WORDS if w in text]
+    return clean_tags(found, "good" if good else "bad")
+
+
+def _parse_tags(raw, reason: str | None, good: bool) -> list[str]:
+    try:
+        tags = json.loads(raw) if raw else []
+    except Exception:
+        tags = []
+    return clean_tags(tags, "good" if good else "bad") or legacy_tags(reason, good)
+
+
+def _fit_reasons(tag_rows: list[tuple[list[str], dict]]) -> dict:
+    """For each reason with a few examples: which numbers set those games apart from the rest of
+    your marks. Pure math (no database), so it runs in the training thread."""
+    if not tag_rows:
+        return {}
+    xs = [x for _, x in tag_rows]
+    med, mean, std = {}, {}, {}
+    for k in FEATURE_KEYS:
+        vals = sorted(x[k] for x in xs if x.get(k) is not None)
+        med[k] = vals[len(vals) // 2] if vals else 0.0
+        full = [x.get(k) if x.get(k) is not None else med[k] for x in xs]
+        mean[k] = sum(full) / len(full)
+        var = sum((v - mean[k]) ** 2 for v in full) / max(1, len(full) - 1)
+        std[k] = math.sqrt(var) if var > 1e-9 else 0.0
+    zs = [{k: ((x.get(k) if x.get(k) is not None else med[k]) - mean[k]) / std[k] if std[k] else 0.0
+           for k in FEATURE_KEYS} for x in xs]
+    models = {}
+    for key, (kind, label, learnable, focus) in REASONS.items():
+        if not learnable:
+            continue
+        inn = [i for i, (tags, _) in enumerate(tag_rows) if key in tags]
+        if len(inn) < REASON_MIN_EXAMPLES:
+            continue
+        inset = set(inn)
+        out = [i for i in range(len(zs)) if i not in inset]
+        if not out:
+            continue
+        diff = {k: sum(zs[i][k] for i in inn) / len(inn) - sum(zs[i][k] for i in out) / len(out) for k in FEATURE_KEYS}
+        # A missing flag ("no votes", "not a tycoon") only counts when the reason is about that flag:
+        # otherwise it just says your marked games differ from average, which fits most games
+        pick = sorted((k for k in FEATURE_KEYS if abs(diff[k]) >= 0.4
+                       and not (k in BINARY_FLAGS and diff[k] < 0 and k not in focus)),
+                      key=lambda k: -abs(diff[k]) * (1.5 if k in focus else 1.0))[:6]
+        if not pick:
+            continue  # these games don't share anything measurable: nothing to learn yet
+        sig = {k: round(diff[k], 4) for k in pick}
+        s_in = sorted(_match_score(zs[i], sig, pick) for i in inn)
+        s_out = sorted(_match_score(zs[i], sig, pick) for i in out)
+        thr = max(0.5, (s_in[len(s_in) // 2] + s_out[int(len(s_out) * 0.75)]) / 2)
+        hit_in = sum(1 for v in s_in if v >= thr) / len(s_in)
+        hit_out = sum(1 for v in s_out if v >= thr) / len(s_out)
+        precision = hit_in / (hit_in + hit_out) if hit_in + hit_out else 0.0
+        conf = min(1.0, len(inn) / 8) * max(0.0, min(1.0, (precision - 0.5) / 0.35))
+        if conf <= 0:
+            continue  # the pattern also fits lots of other games: not reliable enough to use
+        models[key] = {"sig": sig, "order": pick, "thr": round(thr, 4), "conf": round(conf, 3), "n": len(inn),
+                       "because": [_reason_dir(k, sig[k]) for k in pick[:2]]}
+    return {"means": mean, "stds": std, "medians": med, "tags": models}
+
+
+def _match_score(z: dict, sig: dict, order: list) -> float:
+    """How strongly a game shows a reason's pattern (about 1 = as much as the games you tagged).
+    It must show the strongest signal and at least half of the others, else it doesn't match."""
+    agree = {k: z[k] * (1 if sig[k] > 0 else -1) / abs(sig[k]) for k in sig}
+    if agree[order[0]] < 0.5 or sum(1 for k in sig if agree[k] >= 0.5) * 2 < len(sig):
+        return -1.0
+    return sum(sig[k] * z[k] for k in sig) / (sum(v * v for v in sig.values()) or 1.0)
+
+
+def _reason_dir(k: str, v: float) -> str:
+    if k in BINARY_FLAGS:
+        return _label(k) if v > 0 else "not " + _label(k)
+    return ("high " if v > 0 else "low ") + _label(k)
+
+
+def reason_matches(g: dict, x: dict | None = None) -> list[dict]:
+    """Learned reasons this game looks like, strongest first."""
+    R = STATE.get("reasons") or {}
+    models = R.get("tags") or {}
+    if not models:
+        return []
+    x = x or features(g)
+    mean, std, med = R["means"], R["stds"], R["medians"]
+    out = []
+    for key, m in models.items():
+        if key not in REASONS:
+            continue
+        sig = m["sig"]
+        z = {k: ((x.get(k) if x.get(k) is not None else med.get(k, 0.0)) - mean.get(k, 0.0)) / std[k]
+             if std.get(k) else 0.0 for k in sig}
+        s = _match_score(z, sig, m.get("order") or sorted(sig, key=lambda k: -abs(sig[k])))
+        if s < m["thr"]:
+            continue
+        strength = min(1.0, 0.5 + 0.5 * (s - m["thr"]) / max(0.3, 1.0 - m["thr"]))
+        kind, label = REASONS[key][0], REASONS[key][1]
+        out.append({"key": key, "kind": kind, "label": label, "weight": round(m["conf"] * strength, 3),
+                    "because": m.get("because") or []})
+    out.sort(key=lambda r: -r["weight"])
+    return out
+
+
+def dataset(with_tags: bool = False):
+    """Build deduplicated training rows (y, raw_feats, sample_weight, is_human).
+    with_tags=True also returns [(reason keys, raw_feats)] for every labelled game."""
     meta_map = db.get_all_games_meta()
     votes_map = db.get_all_votes_meta()
     snaps_map: dict[int, list] = {}
@@ -281,8 +461,8 @@ def dataset() -> list[tuple[int, dict, float, bool]]:
     records: dict[int, dict] = {}
 
     # 1. picker_labels (ordered chronologically so latest intentional label wins)
-    for uid, label, gj, src, ts in DB.execute(
-        "SELECT universe_id, label, game_json, source, ts FROM picker_labels WHERE universe_id IS NOT NULL ORDER BY ts ASC"
+    for uid, label, gj, src, ts, tags_raw in DB.execute(
+        "SELECT universe_id, label, game_json, source, ts, tags FROM picker_labels WHERE universe_id IS NOT NULL ORDER BY ts ASC"
     ):
         if not uid:
             continue
@@ -297,11 +477,12 @@ def dataset() -> list[tuple[int, dict, float, bool]]:
         g.setdefault("id", uid)
         is_human = (src != "ai_guide")
         wt = 0.45 if src == "ai_guide" else (2.5 if src == "deal" else 1.0)
-        records[uid] = {"uid": uid, "y": 1 if label > 0 else 0, "g": g, "w": wt, "human": is_human}
+        records[uid] = {"uid": uid, "y": 1 if label > 0 else 0, "g": g, "w": wt, "human": is_human,
+                        "tags": _parse_tags(tags_raw, None, label > 0)}
 
     # 2. Explicit human feedback overrides any prior label
-    for uid, name, verdict, ccu, visits in DB.execute(
-        "SELECT universe_id, name, verdict, ccu, visits FROM feedback WHERE universe_id IS NOT NULL ORDER BY ts ASC"
+    for uid, name, verdict, ccu, visits, reason, tags_raw in DB.execute(
+        "SELECT universe_id, name, verdict, ccu, visits, reason, tags FROM feedback WHERE universe_id IS NOT NULL ORDER BY ts ASC"
     ):
         g = dict(meta_map.get(uid) or db.get_game_cache(uid) or {})
         g.setdefault("id", uid)
@@ -311,7 +492,10 @@ def dataset() -> list[tuple[int, dict, float, bool]]:
             g["playing"] = ccu or 0
         if not g.get("visits"):
             g["visits"] = visits or 0
-        records[uid] = {"uid": uid, "y": 1 if str(verdict).lower() == "good" else 0, "g": g, "w": 1.3, "human": True}
+        good = str(verdict).lower() == "good"
+        prev = records.get(uid) or {}
+        tags = _parse_tags(tags_raw, reason, good) or (prev.get("tags") if prev.get("y") == (1 if good else 0) else [])
+        records[uid] = {"uid": uid, "y": 1 if good else 0, "g": g, "w": 1.3, "human": True, "tags": tags or []}
 
     # 3. High-signal outreach/deal outcomes (real conversion outcomes!)
     for uid, name, st in DB.execute(
@@ -324,13 +508,14 @@ def dataset() -> list[tuple[int, dict, float, bool]]:
         if not g.get("name"):
             g["name"] = name
         wt = 2.5 if st == "deal" else 1.6
-        records[uid] = {"uid": uid, "y": 1, "g": g, "w": wt, "human": True}
+        records[uid] = {"uid": uid, "y": 1, "g": g, "w": wt, "human": True, "tags": (records.get(uid) or {}).get("tags") or []}
 
-    out = []
+    out, tag_rows = [], []
     for uid, r in sorted(records.items()):
         x = features(r["g"], votes=votes_map.get(uid), growth=_growth_for(uid, snaps_map))
         out.append((r["y"], x, r["w"], r["human"]))
-    return out
+        tag_rows.append((r.get("tags") or [], x))
+    return (out, tag_rows) if with_tags else out
 
 
 # ---------------- Pure-Python Models (Fold-Safe) ----------------
@@ -522,9 +707,30 @@ def _fit(rows: list[tuple[int, dict, float, bool]]):
     return weights, means, stds, bias, medians, s_base, s_lr, stumps
 
 
-def train() -> dict:
-    """Evaluate strictly out-of-fold on human labels, then fit final ensemble."""
-    rows = dataset()
+def train_counts() -> dict:
+    """The database counts train() reports (read separately so the math can run off the main thread)."""
+    q = lambda sql: DB.execute(sql).fetchone()[0]
+    return {"deal_outcomes": q("SELECT COUNT(*) FROM leads WHERE status IN ('deal', 'interested', 'replied')"),
+            "deal_labels": q("SELECT COUNT(*) FROM picker_labels WHERE source='deal'"),
+            "by_claude": q("SELECT COUNT(*) FROM picker_labels WHERE source='claude'"),
+            "by_ai": q("SELECT COUNT(*) FROM picker_labels WHERE source='ai_guide'")}
+
+
+def save_state() -> None:
+    db.set_setting("picker_trained_ts", str(STATE["trained_ts"]))
+    try:
+        db.set_setting("picker_model", json.dumps(STATE))
+    except Exception as e:
+        print("picker model save failed:", e)
+
+
+def train(rows: list | None = None, counts: dict | None = None, save: bool = True, tag_rows: list | None = None) -> dict:
+    """Evaluate strictly out-of-fold on human labels, then fit final ensemble.
+    With rows + counts given (and save=False) it touches no database, so it can run in a worker thread."""
+    if rows is None:
+        rows, tag_rows = dataset(with_tags=True)
+    if tag_rows is not None:
+        STATE["reasons"] = _fit_reasons(tag_rows)
     human_idx = [i for i, r in enumerate(rows) if r[3]]
     ai_rows = [r for r in rows if not r[3]]
     pos = sum(1 for y, _, _, _ in rows if y == 1)
@@ -584,8 +790,8 @@ def train() -> dict:
     top_pos = [_label(k) for k in ranked[:5]]
     top_neg = [_label(k) for k in sorted(FEATURE_KEYS, key=lambda k: w.get(k, 0.0))[:5]]
 
-    deal_outcomes = DB.execute("SELECT COUNT(*) FROM leads WHERE status IN ('deal', 'interested', 'replied')").fetchone()[0]
-    deal_labels = DB.execute("SELECT COUNT(*) FROM picker_labels WHERE source='deal'").fetchone()[0]
+    counts = counts or train_counts()
+    deal_outcomes, deal_labels = counts["deal_outcomes"], counts["deal_labels"]
 
     STATE.update({
         "weights": w,
@@ -608,15 +814,12 @@ def train() -> dict:
         "top_pos": top_pos,
         "top_neg": top_neg,
         "outcomes": max(deal_outcomes, deal_labels),
-        "by_claude": DB.execute("SELECT COUNT(*) FROM picker_labels WHERE source='claude'").fetchone()[0],
-        "by_ai": DB.execute("SELECT COUNT(*) FROM picker_labels WHERE source='ai_guide'").fetchone()[0],
+        "by_claude": counts["by_claude"],
+        "by_ai": counts["by_ai"],
         "by_human": len(human_idx),
     })
-    db.set_setting("picker_trained_ts", str(STATE["trained_ts"]))
-    try:
-        db.set_setting("picker_model", json.dumps(STATE))
-    except Exception as e:
-        print("picker model save failed:", e)
+    if save:
+        save_state()
     return status()
 
 
@@ -655,6 +858,7 @@ def status() -> dict:
         k: STATE[k]
         for k in ("n", "pos", "neg", "accuracy", "roc_auc", "pr_auc", "f1", "p25", "trained_ts", "top_pos", "top_neg")
     } | {
+        "reasons_learned": sorted(((STATE.get("reasons") or {}).get("tags") or {}).keys()),
         "ready": bool(STATE["weights"]),
         "trust": round(_trust(), 2),
         "outcomes": STATE.get("outcomes", 0),
@@ -701,6 +905,16 @@ def score(g: dict) -> dict:
     contrib.sort(key=lambda kv: -kv[1])
     why = [_dir_label(k, zv) for k, c, zv in contrib[:3] if c > 0.07]
     against = [_dir_label(k, zv) for k, c, zv in sorted(contrib, key=lambda kv: kv[1])[:2] if c < -0.07]
+    # Reasons you gave on past marks: a game that looks like your "Players dropping" games drops
+    # (up to 25 points), one that looks like your "Growing fast" games rises (up to 15)
+    matches = reason_matches(g, x)
+    bad = [m for m in matches if m["kind"] == "bad"]
+    good = [m for m in matches if m["kind"] == "good"]
+    penalty = min(0.25, sum(0.12 * m["weight"] for m in bad))
+    bonus = min(0.15, sum(0.08 * m["weight"] for m in good))
+    final = max(0.0, min(1.0, final - penalty + bonus))
+    against = [f"like your '{m['label']}' marks" for m in bad[:2]] + against
+    why = [f"like your '{m['label']}' marks" for m in good[:2]] + why
     ccu = max(0, g.get("playing") or 0)
     size = max(0.15, min(1.0, (math.log10(ccu + 1) - 1.7) / 2.0))
     return {
@@ -710,6 +924,7 @@ def score(g: dict) -> dict:
         "prior": round(prior * 100),
         "why": why,
         "against": against,
+        "reasons": [{"key": m["key"], "kind": m["kind"], "label": m["label"], "because": m["because"]} for m in matches[:4]],
     }
 
 
@@ -804,4 +1019,4 @@ def score(g: dict) -> dict:
             _SCORE_CACHE.clear()
         hit = _score_uncached(g)
         _SCORE_CACHE[key] = hit
-    return {**hit, "why": list(hit["why"]), "against": list(hit["against"])}
+    return {**hit, "why": list(hit["why"]), "against": list(hit["against"]), "reasons": list(hit.get("reasons") or [])}

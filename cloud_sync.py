@@ -67,11 +67,11 @@ def push_many(rows: list[dict]) -> int:
 
 def _apply(rows: list[dict]) -> None:
     """Write pulled marks into the local scout.db without pushing them back."""
-    import db
-    D = db.DB
+    import shared
     # One transaction: the connection is in autocommit mode, so without this every row is its own
-    # disk commit and the first full pull on a fresh server takes seconds.
-    with D._lock:
+    # disk commit and the first full pull on a fresh server takes seconds. applying(): these rows
+    # came from Turso, so the shared-table triggers must not send them straight back.
+    with shared.applying() as D:
         D.execute("BEGIN IMMEDIATE")
         try:
             _apply_rows(D, rows)

@@ -1,5 +1,6 @@
 """Fast, beautiful, real-time web dashboard for Dashy."""
 import asyncio
+import gzip
 import json
 import os
 import time
@@ -44,20 +45,11 @@ def get_bot():
 
 
 async def handle_index(request: web.Request) -> web.Response:
-    with open(os.path.join(BASE_DIR, "templates", "index.html"), encoding="utf-8") as f:
-        return web.Response(
-            text=f.read(),
-            content_type="text/html",
-            headers={
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "Pragma": "no-cache",
-                "Expires": "0"
-            }
-        )
+    return _page("index.html", request)
 
 
 async def api_status(request: web.Request) -> web.Response:
-    n, total_deals, total_cuts = db.deal_totals()
+    n, total_deals, total_cuts = db.deal_totals(None if _is_admin(request) else _user_id(request))
     leads = db.leads()
     status_counts = {}
     for _, _, _, st in leads:
@@ -182,6 +174,8 @@ async def _warm_last_viewed(uid: int):
 
 async def api_last_viewed(request: web.Request) -> web.Response:
     """Record or inspect the game the user clicked/selected on the website."""
+    if not _is_admin(request):
+        return web.json_response({})
     if request.method == "GET":
         return web.json_response(db.get_last_viewed_game())
     try:
@@ -334,8 +328,12 @@ async def api_leads(request: web.Request) -> web.Response:
     if sort not in ("score", "ccu"):
         sort = "score"
     rows = db.leads(st)
+    me = _user_id(request)
+    claimed = dict(db.DB.execute("SELECT universe_id, contacted_by FROM outreach WHERE contacted_by IS NOT NULL").fetchall())
     out = []
     for u, n, sc, s in rows:
+        if s != "new" and not pipeline.visible_to({"contacted_by": claimed.get(u)}, me):
+            continue
         info = pipeline.game_info(u)
         out.append({
             "uid": u,
@@ -359,6 +357,8 @@ async def api_update_lead(request: web.Request) -> web.Response:
         name = str(body.get("name", "")).strip() or None
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
+    if not _may_change(request, uid):
+        return web.json_response({"error": "A teammate already contacted this game."}, status=403)
 
     db.set_status(uid, status, notes, name=name)
     if status == "contacted":
@@ -369,6 +369,19 @@ async def api_update_lead(request: web.Request) -> web.Response:
 def _user_id(request: web.Request) -> int | None:
     u = request.get("user") or {}
     return int(u["id"]) if u.get("id") else None
+
+
+def _may_change(request: web.Request, uid: int) -> bool:
+    """A game someone else contacted is theirs: only they (or an admin) can change it."""
+    if _is_admin(request):
+        return True
+    row = db.DB.execute("SELECT contacted_by FROM outreach WHERE universe_id=?", (uid,)).fetchone()
+    owner = row[0] if row else None
+    if owner is None:
+        # contacted before accounts existed: those belong to the admins
+        st = db.DB.execute("SELECT status FROM leads WHERE universe_id=?", (uid,)).fetchone()
+        return not st or st[0] in ("new", "bad", "declined")
+    return int(owner) == _user_id(request)
 
 
 async def api_delete_lead(request: web.Request) -> web.Response:
@@ -384,8 +397,9 @@ async def api_delete_lead(request: web.Request) -> web.Response:
 
 
 async def api_deals(request: web.Request) -> web.Response:
-    n, total_deals, total_cuts = db.deal_totals()
-    rows = db.recent_deals(50)
+    mine = None if _is_admin(request) else _user_id(request)  # admins see the whole team's deals
+    n, total_deals, total_cuts = db.deal_totals(mine)
+    rows = db.recent_deals(50, mine)
     deals = [
         {"id": d, "game": g, "amount": a, "my_cut": c, "user": u, "ts": ts}
         for d, g, a, c, u, ts in rows
@@ -435,8 +449,10 @@ async def api_add_deal(request: web.Request) -> web.Response:
         except Exception:
             pass
 
-    db.add_deal(game, amount, my_cut, 0, user_name, note)
-    n, total_deals, total_cuts = db.deal_totals()
+    me = request.get("user") or {}
+    user_name = me.get("scout_name") or me.get("username") or user_name
+    db.add_deal(game, amount, my_cut, me.get("id") or 0, user_name, note)
+    n, total_deals, total_cuts = db.deal_totals(None if _is_admin(request) else me.get("id"))
 
     # Broadcast to Discord channel if bot is running
     b = get_bot()
@@ -460,7 +476,8 @@ async def api_delete_deal(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Invalid id"}, status=400)
 
-    db.delete_deal(did)
+    if not db.delete_deal(did, None if _is_admin(request) else _user_id(request)):
+        return web.json_response({"error": "You can only delete your own deals."}, status=403)
     return web.json_response({"ok": True})
 
 
@@ -469,16 +486,17 @@ async def api_teach(request: web.Request) -> web.Response:
         b = await request.json()
         uid = int(b["uid"])
         name = str(b.get("name", "Game"))
-        verdict = str(b.get("verdict", "good")).lower()
-        reason = str(b.get("reason", ""))
+        verdict = "good" if str(b.get("verdict", "good")).lower() == "good" else "bad"
+        tags = picker.clean_tags(b.get("tags"), verdict)
+        reason = str(b.get("reason", "")).strip()[:300] or picker.tags_label(tags) or f"{verdict} pick"
         ccu = int(b.get("ccu", 0))
         visits = int(b.get("visits", 0))
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
     g = db.get_game_meta(uid) or db.get_game_cache(uid) or {"id": uid, "name": name, "playing": ccu, "visits": visits}
-    picker.remember(uid, 1 if verdict == "good" else 0, g, source="pick")
-    db.add_feedback(uid, name, verdict, reason, ccu, visits)
+    picker.remember(uid, 1 if verdict == "good" else 0, g, source="pick", tags=tags)
+    db.add_feedback(uid, name, verdict, reason, ccu, visits, tags=tags)
     # Automatically update lead status
     if verdict == "bad":
         db.set_status(uid, "bad", f"AI Trained: BAD ({reason})")
@@ -505,7 +523,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
     # Step 1: Purge all bad games from DB cache and memory cache, then retrain ML Picker
     purged_db = db.purge_bad_games()
     purged_mem = sniper.purge_bad_from_cache()
-    picker_st = picker.train()
+    picker_st = await _train_off_loop()
 
     # Step 2: Redo pool search applying latest AI learning
     try:
@@ -785,15 +803,36 @@ async def api_find_discord(request: web.Request) -> web.Response:
 _train_task = {"t": None}
 
 
-def _retrain_soon():
-    """Debounced retrain on the event loop (the shared SQLite connection is not thread-safe)."""
+_TRAIN_LOCK: asyncio.Lock | None = None
+
+
+async def _train_off_loop() -> dict:
+    """Retrain the AI picker without freezing the site: the database reads (~0.6s) run here, the
+    math (~2s) in a worker thread with no database access, then the model is saved here."""
+    global _TRAIN_LOCK
+    if _TRAIN_LOCK is None:
+        _TRAIN_LOCK = asyncio.Lock()
+    async with _TRAIN_LOCK:
+        (rows, tag_rows), counts = picker.dataset(with_tags=True), picker.train_counts()
+        st = await asyncio.get_running_loop().run_in_executor(
+            None, lambda: picker.train(rows=rows, counts=counts, save=False, tag_rows=tag_rows))
+        picker.save_state()
+        bust_read_cache()  # picks and board scores change with the model
+        return st
+
+
+def _retrain_soon(delay: float = 3):
+    """Debounced: a burst of good/bad marks leads to one retrain a few seconds after the last one."""
     t = _train_task["t"]
     if t is not None and not t.done():
         t.cancel()
 
     async def _later():
-        await asyncio.sleep(2)
-        picker.train()
+        await asyncio.sleep(delay)
+        try:
+            await _train_off_loop()
+        except Exception as e:
+            print("retrain failed:", e)
     _train_task["t"] = asyncio.create_task(_later())
 
 
@@ -840,12 +879,15 @@ async def api_picks_label(request: web.Request) -> web.Response:
     try:
         b = await request.json()
         uid, label = int(b["uid"]), int(bool(b["label"]))
-        reason = str(b.get("reason", "")).strip() or ("AI training: good" if label else "AI training: bad")
+        tags = picker.clean_tags(b.get("tags"), "good" if label else "bad")
+        reason = str(b.get("reason", "")).strip()[:300] or picker.tags_label(tags) \
+            or ("AI training: good" if label else "AI training: bad")
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
     g = db.get_game_meta(uid) or db.get_game_cache(uid) or {}
-    picker.remember(uid, label, g or None, source="training")
-    db.add_feedback(uid, g.get("name", ""), "good" if label else "bad", reason, g.get("playing") or 0, g.get("visits") or 0)
+    picker.remember(uid, label, g or None, source="training", tags=tags)
+    db.add_feedback(uid, g.get("name", ""), "good" if label else "bad", reason, g.get("playing") or 0, g.get("visits") or 0,
+                    tags=tags)
     if label:
         if not db.get_lead(uid):
             db.upsert_lead(uid, g.get("name", ""), 60)
@@ -857,8 +899,14 @@ async def api_picks_label(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "status": picker.status()})
 
 
+async def api_reasons(request: web.Request) -> web.Response:
+    """Reason chips for marking a game good or bad (and which ones the AI has learned so far)."""
+    return web.json_response({**picker.reason_catalog(), "learned": picker.status().get("reasons_learned", [])},
+                             headers={"Cache-Control": "max-age=60"})
+
+
 async def api_picks_train(request: web.Request) -> web.Response:
-    st = picker.train()
+    st = await _train_off_loop()
     return web.json_response(st)
 
 
@@ -972,6 +1020,8 @@ async def api_watch(request: web.Request) -> web.Response:
         b = await request.json()
         if b.get("action") == "seen":
             watch.mark_seen()
+        elif b.get("action") in ("check", "seed") and not _is_admin(request):
+            return web.json_response({"error": "Only an admin can run that."}, status=403)
         elif b.get("action") == "check":
             asyncio.create_task(watch.cycle(rbx))
         elif b.get("action") == "seed":
@@ -998,14 +1048,28 @@ async def api_views(request: web.Request) -> web.Response:
 # ---------------- Outreach Desk ----------------
 
 
-def _page(name: str) -> web.Response:
-    with open(os.path.join(BASE_DIR, "templates", name), encoding="utf-8") as f:
-        return web.Response(text=f.read(), content_type="text/html",
-                            headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+_PAGE_CACHE: dict[str, tuple[float, bytes, bytes]] = {}
+
+
+def _page(name: str, request: web.Request | None = None) -> web.Response:
+    """Serve a template from memory, gzipped once up front; re-read only when the file on disk changes."""
+    fp = os.path.join(BASE_DIR, "templates", name)
+    mtime = os.path.getmtime(fp)
+    hit = _PAGE_CACHE.get(name)
+    if not hit or hit[0] != mtime:
+        with open(fp, "rb") as f:
+            raw = f.read()
+        hit = _PAGE_CACHE[name] = (mtime, raw, gzip.compress(raw, 6))
+    headers = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "0",
+               "Vary": "Accept-Encoding"}
+    if request is not None and "gzip" in request.headers.get("Accept-Encoding", ""):
+        headers["Content-Encoding"] = "gzip"
+        return web.Response(body=hit[2], content_type="text/html", charset="utf-8", headers=headers)
+    return web.Response(body=hit[1], content_type="text/html", charset="utf-8", headers=headers)
 
 
 async def handle_app(request: web.Request) -> web.Response:
-    return _page("app.html")
+    return _page("app.html", request)
 
 
 async def handle_desk(request: web.Request) -> web.Response:
@@ -1035,6 +1099,8 @@ _icon_cache: dict[int, str | None] = {}
 async def api_icons(request: web.Request) -> web.Response:
     """Batch game icons (public thumbnails API, one request per 50 games, cached in memory)."""
     ids = [int(x) for x in request.query.get("ids", "").split(",") if x.strip().isdigit()][:100]
+    if len(_icon_cache) > 20_000:  # keep memory bounded on a long-running server
+        _icon_cache.clear()
     need = [i for i in ids if i not in _icon_cache]
     for k in range(0, len(need), 50):
         chunk = need[k:k + 50]
@@ -1067,6 +1133,10 @@ async def api_desk_action(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
+    if act in ("save_studio", "delete_studio") and not _is_admin(request):
+        return web.json_response({"error": "Only an admin can change the studio list."}, status=403)
+    if uid is not None and act in ("sent", "replied", "status", "update", "submitted") and not _may_change(request, uid):
+        return web.json_response({"error": "A teammate already contacted this game."}, status=403)
     if uid is not None and act in ("opener", "followup", "opener_all", "sent", "replied", "proof", "ticket") and not b.get("prefetch"):
         db.set_last_viewed_game(uid, owner=str(b.get("owner") or ""))
 
@@ -1090,7 +1160,10 @@ async def api_desk_action(request: web.Request) -> web.Response:
         _retrain_soon()
         return web.json_response({"ok": True})
     if act == "update":
-        return web.json_response(pipeline.update(uid, **(b.get("fields") or {})))
+        fields = b.get("fields") or {}
+        if fields and all(k in pipeline.PRIVATE_FIELDS for k in fields):
+            request["private_write"] = True  # only this person's view changes
+        return web.json_response(pipeline.update(uid, **fields))
     if act == "proof":
         return web.json_response({"text": pipeline.progress_proof(uid)})
     if act == "ticket":
@@ -1122,7 +1195,8 @@ async def api_desk_action(request: web.Request) -> web.Response:
 async def _compress(request: web.Request, handler):
     """gzip the page and JSON (they shrink ~80%), so the browser gets them faster."""
     resp = await handler(request)
-    if isinstance(resp, web.Response) and "gzip" in request.headers.get("Accept-Encoding", "") \
+    if isinstance(resp, web.Response) and "Content-Encoding" not in resp.headers \
+            and "gzip" in request.headers.get("Accept-Encoding", "") \
             and (resp.content_type or "").startswith(("text/", "application/json")) \
             and resp.body is not None and len(resp.body) > 1024:
         resp.enable_compression(web.ContentCoding.gzip)
@@ -1151,7 +1225,7 @@ async def api_dmbot_generate(request):
 
 # ---------------- Owner analytics packs (/analytics in Discord posts them) ----------------
 async def handle_analytics_page(request):
-    return _page("analytics.html")
+    return _page("analytics.html", request)
 
 
 async def api_analytics(request):
@@ -1245,23 +1319,54 @@ def _set_auth_cookie(resp: web.StreamResponse, token: str, max_age: int, request
 
 
 _PULL_LOCK: asyncio.Lock | None = None
+_CLOUD_ON: bool | None = None
+_LAST_PULL = [0.0]
+PULL_EVERY_S = 3
+WRITE_COOKIE = "dashy_w"          # when this browser last changed something (ms)
+_MY_WRITES: dict[int, None] = {}  # write stamps issued by this server (it already has those changes)
 
 
-async def _pull_marks():
-    """Bring in contacted/skip marks made on the other site or another server (Turso). Throttled to every
-    few seconds. Requests that arrive while a pull is running wait for it instead of reading the old
-    local copy, which is what made a game you marked contacted show up again after a refresh."""
-    global _PULL_LOCK
+def _sync_all() -> int:
     import cloud_sync
-    if not cloud_sync.enabled():
+    import shared
+    return cloud_sync.pull(force=True) + shared.sync(force=True)
+
+
+async def _pull_marks(force: bool = False, need_after: float | None = None):
+    """Bring in what teammates changed on other copies of the site (Turso): marks, follow-ups, notes,
+    DM counts, deals, settings. At most every few seconds, or right away before a change and when this
+    browser changed something on another copy (so your own click never looks lost)."""
+    global _PULL_LOCK, _CLOUD_ON
+    import cloud_sync
+    if _CLOUD_ON is None:
+        _CLOUD_ON = cloud_sync.enabled()
+    if not _CLOUD_ON:
         return
     if _PULL_LOCK is None:
         _PULL_LOCK = asyncio.Lock()
+    need = (need_after or time.time()) if force else None
+    if force and _LAST_PULL[0] >= need:
+        return  # a pull that started after we needed one has already finished
+    if not force and not _PULL_LOCK.locked() and time.time() - _LAST_PULL[0] < PULL_EVERY_S:
+        return
     async with _PULL_LOCK:
+        # Many requests arriving together share one pull: whoever waited behind a pull that began
+        # after they arrived doesn't need another one.
+        if force and _LAST_PULL[0] >= need:
+            return
+        if not force and time.time() - _LAST_PULL[0] < PULL_EVERY_S:
+            return
+        started = time.time()
         try:
-            await asyncio.get_running_loop().run_in_executor(None, cloud_sync.pull)
+            n = await asyncio.get_running_loop().run_in_executor(None, _sync_all)
+            _LAST_PULL[0] = started
+            if n:
+                bust_read_cache()
+            import shared
+            if shared.take_changed() & {"picker_labels", "feedback"}:
+                _retrain_soon()  # teammates marked games good/bad on another copy: learn from them here too
         except Exception as e:
-            print("marks pull error:", e)
+            print("cloud pull error:", e)
 
 
 async def _pull_marks_loop():
@@ -1270,87 +1375,292 @@ async def _pull_marks_loop():
         await asyncio.sleep(10)
 
 
+def _needs_fresh(request: web.Request) -> float | None:
+    """When this browser changed something on another copy that we haven't pulled yet: its time."""
+    raw = request.cookies.get(WRITE_COOKIE, "")
+    if not raw.isdigit():
+        return None
+    ms = int(raw)
+    return ms / 1000 if ms not in _MY_WRITES and ms / 1000 > _LAST_PULL[0] else None
+
+
+_FLUSH: dict = {"fut": None}
+
+
+async def _flush_shared(resp: web.StreamResponse | None) -> None:
+    """Send this request's changes to Turso before answering (Vercel may freeze the copy right after).
+    One flush runs at a time and takes everything waiting, so a burst of saves shares a round trip."""
+    import shared
+    if not shared.pending():
+        return
+    for _ in range(3):
+        fut = _FLUSH["fut"]
+        if fut is None or fut.done():
+            fut = _FLUSH["fut"] = asyncio.get_running_loop().run_in_executor(None, shared.flush)
+        try:
+            await asyncio.shield(fut)
+        except Exception as e:
+            print("shared flush error:", e)
+            break
+        if not shared.pending():
+            break
+    if resp is not None and not resp.prepared:
+        ms = int(time.time() * 1000)
+        _MY_WRITES[ms] = None
+        while len(_MY_WRITES) > 2000:
+            _MY_WRITES.pop(next(iter(_MY_WRITES)))
+        resp.set_cookie(WRITE_COOKIE, str(ms), max_age=120, path="/", httponly=True, samesite="Lax")
+
+
+# Changes that affect everyone (limits, views, alerts, the Discord bot, deleting shared data, heavy
+# retrains) are for admins. Everyone can scout, claim games and track their own outreach.
+_ADMIN_ONLY = {
+    ("POST", "/api/settings"), ("POST", "/api/views"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
+    ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
+    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"),
+    ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
+}
+
+
+def _is_admin(request: web.Request) -> bool:
+    return (request.get("user") or {}).get("role") == "admin"
+
+
 @web.middleware
 async def _auth_middleware(request: web.Request, handler):
-    if request.path.startswith("/api/"):
-        await _pull_marks()
-    user = auth.verify_session_cookie(request.cookies.get(auth.COOKIE_NAME))
+    path = request.path
+    is_api = path.startswith("/api/")
+    is_write = is_api and request.method not in ("GET", "HEAD", "OPTIONS")
+    cookie = request.cookies.get(auth.COOKIE_NAME)
+    user = auth.cached_session(cookie) if cookie else None
+    if user is auth.MISS:  # first request from this person on this copy in a minute: ask the account store
+        if auth.shared_accounts():
+            user = await asyncio.get_running_loop().run_in_executor(None, auth.verify_session_cookie, cookie)
+        else:
+            user = auth.verify_session_cookie(cookie)
     request["user"] = user
-    if request.path in _PUBLIC_PATHS:
+    token = pipeline.CURRENT_USER.set(user)
+    try:
+        if path in _PUBLIC_PATHS:
+            return await handler(request)
+        if user is None:
+            if is_api:
+                return web.json_response({"error": "Authentication required", "login_url": "/login"},
+                                         status=401, headers={"Cache-Control": "no-store"})
+            nxt = auth.safe_next_url(request.rel_url.human_repr())
+            raise web.HTTPFound(f"/login?next={quote(nxt, safe='/')}")
+        if (request.method, path) in _ADMIN_ONLY and user.get("role") != "admin":
+            return web.json_response({"error": "Only an admin can change that."}, status=403,
+                                     headers={"Cache-Control": "no-store"})
+        if is_api:
+            fresh = _needs_fresh(request)
+            await _pull_marks(force=bool(is_write or fresh), need_after=None if is_write else fresh)
         return await handler(request)
-    if user is None:
-        if request.path.startswith("/api/"):
-            return web.json_response(
-                {"error": "Authentication required", "login_url": "/login"},
-                status=401,
-                headers={"Cache-Control": "no-store"},
-            )
-        nxt = auth.safe_next_url(request.rel_url.human_repr())
-        raise web.HTTPFound(f"/login?next={quote(nxt, safe='/')}")
-    return await handler(request)
+    finally:
+        pipeline.CURRENT_USER.reset(token)
+
+
+# ---------------- Shared reads: many people, one computation ----------------
+# The app polls the board and watchlist every minute per open tab. When lots of people have it open,
+# identical reads arriving together share one computation (single-flight) and reuse it for a few
+# seconds. Any change (a POST to /api/..., or marks pulled from the cloud) clears it at once, so
+# nobody sees their own click "not stick".
+_READ_TTL = {
+    "/api/desk": 5, "/api/leads": 5, "/api/watch": 5, "/api/status": 3, "/api/games": 10,
+    "/api/claude": 10, "/api/picks": 10, "/api/deals": 10, "/api/training": 10,
+    "/api/settings": 15, "/api/views": 15, "/api/alerts": 15,
+}
+# Answers that differ per person (claimed games, own notes/deals/DM counts) are cached per person
+_PER_USER_READS = {"/api/desk", "/api/leads", "/api/deals", "/api/status"}
+_READ_CACHE_MAX = 500
+_read_cache: dict[tuple, tuple] = {}
+_read_inflight: dict[tuple, asyncio.Future] = {}
+_read_gen = [0]
+
+
+_read_user_gen: dict = {}
+
+
+def bust_read_cache(only_user: int | None = None) -> None:
+    """Drop cached answers. only_user: the change was private to that person (their own notes),
+    so other people's cached boards are still right."""
+    if only_user is not None:
+        _read_user_gen[only_user] = _read_user_gen.get(only_user, 0) + 1
+        for k in [k for k in _read_cache if k[2] == only_user]:
+            _read_cache.pop(k, None)
+        return
+    _read_gen[0] += 1
+    _read_cache.clear()
+
+
+def _snapshot(resp: web.Response) -> tuple:
+    hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-encoding", "content-type")}
+    return resp.status, bytes(resp.body), resp.content_type, resp.charset, hdrs
+
+
+def _from_snapshot(snap: tuple) -> web.Response:
+    status, body, ctype, charset, hdrs = snap
+    return web.Response(status=status, body=body, content_type=ctype, charset=charset, headers=hdrs)
+
+
+@web.middleware
+async def _shared_reads(request: web.Request, handler):
+    path = request.path
+    if not path.startswith("/api/"):
+        return await handler(request)
+    if request.method not in ("GET", "HEAD"):
+        resp = None
+        try:
+            resp = await handler(request)
+            return resp
+        finally:
+            # a write happened (or was attempted): next read recomputes
+            bust_read_cache(_user_id(request) if request.get("private_write") else None)
+            await _flush_shared(resp)
+    ttl = _READ_TTL.get(path)
+    if not ttl:
+        return await handler(request)
+    uid = (request.get("user") or {}).get("id") if path in _PER_USER_READS else None
+    key = (path, request.query_string, uid)
+    now = time.monotonic()
+    hit = _read_cache.get(key)
+    if hit and hit[0] > now:
+        return _from_snapshot(hit[1])
+    fut = _read_inflight.get(key)
+    if fut is not None:
+        snap = await asyncio.shield(fut)
+        if snap is not None:
+            return _from_snapshot(snap)
+        return await handler(request)
+    fut = asyncio.get_running_loop().create_future()
+    _read_inflight[key] = fut
+    gen, ugen = _read_gen[0], _read_user_gen.get(uid)
+    snap = None
+    try:
+        resp = await handler(request)
+        if isinstance(resp, web.Response) and resp.status == 200 and resp.body is not None \
+                and not isinstance(resp, web.FileResponse):
+            snap = _snapshot(resp)
+            if gen == _read_gen[0] and ugen == _read_user_gen.get(uid):  # nothing changed while computing
+                if len(_read_cache) >= _READ_CACHE_MAX:
+                    _read_cache.clear()
+                _read_cache[key] = (time.monotonic() + ttl, snap)
+        return resp
+    finally:
+        _read_inflight.pop(key, None)
+        if not fut.done():
+            fut.set_result(snap)
 
 
 async def handle_login(request: web.Request) -> web.Response:
-    return _page("login.html")
+    return _page("login.html", request)
 
 
 async def api_auth_me(request: web.Request) -> web.Response:
     user = request.get("user")
-    return web.json_response(
-        {"authenticated": user is not None, "user": user, "users_count": auth.users_count()},
-        headers={"Cache-Control": "no-store"},
-    )
+    return web.json_response({"authenticated": user is not None, "user": user},
+                             headers={"Cache-Control": "no-store"})
+
+
+# Sign-in attempts per (IP, username): slows down password guessing without bothering real people
+_LOGIN_FAILS: dict[tuple[str, str], list[float]] = {}
+_LOGIN_WINDOW_S, _LOGIN_MAX_FAILS = 15 * 60, 8
+
+
+def _client_ip(request: web.Request) -> str:
+    fwd = request.headers.get("X-Forwarded-For", "")
+    return (fwd.split(",")[0].strip() if fwd else "") or (request.remote or "?")
+
+
+def _login_blocked(key: tuple[str, str]) -> bool:
+    now = time.time()
+    fails = [t for t in _LOGIN_FAILS.get(key, []) if now - t < _LOGIN_WINDOW_S]
+    _LOGIN_FAILS[key] = fails
+    if len(_LOGIN_FAILS) > 10_000:
+        _LOGIN_FAILS.clear()
+    return len(fails) >= _LOGIN_MAX_FAILS
+
+
+def _no_store(data: dict, status: int = 200) -> web.Response:
+    return web.json_response(data, status=status, headers={"Cache-Control": "no-store"})
+
+
+async def _in_thread(fn, *args, **kwargs):
+    """Password hashing and account-store calls: keep them off the event loop."""
+    return await asyncio.get_running_loop().run_in_executor(None, lambda: fn(*args, **kwargs))
+
+
+def _accounts_unavailable() -> web.Response | None:
+    """On Vercel every copy has its own throwaway disk: accounts there only work through Turso."""
+    if os.environ.get("VERCEL") and not auth.shared_accounts():
+        return _no_store({"error": "Accounts aren't set up on this server yet: add TURSO_DATABASE_URL and "
+                                   "TURSO_AUTH_TOKEN in Vercel, then redeploy."}, 503)
+    return None
 
 
 async def api_auth_register(request: web.Request) -> web.Response:
-    return web.json_response({"error": "Sign-up is closed. Pick detrix or nexxt."}, status=403,
-                             headers={"Cache-Control": "no-store"})
+    if (bad := _accounts_unavailable()) is not None:
+        return bad
     try:
         body = await request.json()
     except Exception:
         body = {}
+    key = (_client_ip(request), "#register")
+    if _login_blocked(key):
+        return _no_store({"error": "Too many tries. Wait a few minutes and try again."}, 429)
     try:
-        user = auth.create_user(
+        user = await _in_thread(
+            auth.create_user,
             username=str(body.get("username") or ""),
             password=str(body.get("password") or ""),
+            invite_code=str(body.get("invite_code") or ""),
             email=str(body.get("email") or ""),
             display_name=str(body.get("display_name") or ""),
             scout_name=str(body.get("scout_name") or ""),
             discord_tag=str(body.get("discord_tag") or ""),
         )
     except ValueError as e:
-        return web.json_response({"error": str(e)}, status=400, headers={"Cache-Control": "no-store"})
-
-    remember = bool(body.get("remember", True))
-    tok, ttl = auth.create_session(user, remember=remember)
-    resp = web.json_response({"ok": True, "user": user}, headers={"Cache-Control": "no-store"})
+        if "invite" in str(e).lower():
+            _LOGIN_FAILS.setdefault(key, []).append(time.time())
+        return _no_store({"error": str(e)}, 400)
+    except Exception as e:
+        print("register error:", e)
+        return _no_store({"error": "Couldn't reach the account store. Try again in a moment."}, 503)
+    tok, ttl = auth.create_session(user, remember=bool(body.get("remember", True)))
+    resp = _no_store({"ok": True, "user": user})
     _set_auth_cookie(resp, tok, ttl, request)
     return resp
 
 
 async def api_auth_login(request: web.Request) -> web.Response:
+    if (bad := _accounts_unavailable()) is not None:
+        return bad
     try:
         body = await request.json()
     except Exception:
         body = {}
     ident = str(body.get("username") or body.get("email") or "").strip()
-    user = auth.team_user(ident)   # just detrix or nexxt, no password
+    password = str(body.get("password") or "")
+    key = (_client_ip(request), ident.lower())
+    if _login_blocked(key):
+        return _no_store({"error": "Too many wrong passwords. Wait 15 minutes and try again."}, 429)
+    try:
+        user = await _in_thread(auth.authenticate_user, ident, password)
+    except Exception as e:
+        print("login error:", e)
+        return _no_store({"error": "Couldn't reach the account store. Try again in a moment."}, 503)
     if not user:
-        return web.json_response(
-            {"error": "Pick detrix or nexxt."},
-            status=401,
-            headers={"Cache-Control": "no-store"},
-        )
-    remember = bool(body.get("remember", True))
-    tok, ttl = auth.create_session(user, remember=remember)
-    resp = web.json_response({"ok": True, "user": user}, headers={"Cache-Control": "no-store"})
+        _LOGIN_FAILS.setdefault(key, []).append(time.time())
+        return _no_store({"error": "Wrong username or password."}, 401)
+    _LOGIN_FAILS.pop(key, None)
+    tok, ttl = auth.create_session(user, remember=bool(body.get("remember", True)))
+    resp = _no_store({"ok": True, "user": user})
     _set_auth_cookie(resp, tok, ttl, request)
     return resp
 
 
 async def api_auth_logout(request: web.Request) -> web.Response:
-    auth.delete_session_cookie(request.cookies.get(auth.COOKIE_NAME))
-    resp = web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+    resp = _no_store({"ok": True})
     resp.del_cookie(auth.COOKIE_NAME, path="/")
     return resp
 
@@ -1358,15 +1668,16 @@ async def api_auth_logout(request: web.Request) -> web.Response:
 async def api_auth_profile(request: web.Request) -> web.Response:
     user = request.get("user")
     if not user:
-        return web.json_response({"error": "Authentication required"}, status=401)
+        return _no_store({"error": "Authentication required"}, 401)
     if request.method == "GET":
-        return web.json_response({"user": user}, headers={"Cache-Control": "no-store"})
+        return _no_store({"user": user})
     try:
         body = await request.json()
     except Exception:
         body = {}
     try:
-        updated = auth.update_profile(
+        updated = await _in_thread(
+            auth.update_profile,
             user["id"],
             display_name=body.get("display_name"),
             email=body.get("email"),
@@ -1377,16 +1688,39 @@ async def api_auth_profile(request: web.Request) -> web.Response:
             new_password=body.get("new_password"),
         )
     except ValueError as e:
-        return web.json_response({"error": str(e)}, status=400, headers={"Cache-Control": "no-store"})
-
+        return _no_store({"error": str(e)}, 400)
     tok, ttl = auth.create_session(updated, remember=True)
-    resp = web.json_response({"ok": True, "user": updated}, headers={"Cache-Control": "no-store"})
+    resp = _no_store({"ok": True, "user": updated})
     _set_auth_cookie(resp, tok, ttl, request)
     return resp
 
 
+# ---------------- Admin: invite code and accounts ----------------
+async def api_admin_invite(request: web.Request) -> web.Response:
+    if request.method == "POST":
+        try:
+            b = await request.json()
+            code = await _in_thread(auth.set_invite_code, str(b.get("code") or ""))
+        except ValueError as e:
+            return _no_store({"error": str(e)}, 400)
+        return _no_store({"ok": True, "code": code})
+    return _no_store({"code": await _in_thread(auth.get_invite_code), "shared": auth.shared_accounts()})
+
+
+async def api_admin_users(request: web.Request) -> web.Response:
+    if request.method == "POST":
+        try:
+            b = await request.json()
+            await _in_thread(auth.set_disabled, int(b["id"]), bool(b.get("disabled", True)))
+        except (KeyError, TypeError, ValueError) as e:
+            return _no_store({"error": str(e) or "Invalid request"}, 400)
+    return _no_store({"users": await _in_thread(auth.list_users)})
+
+
 def create_app() -> web.Application:
-    app = web.Application(middlewares=[_compress, _auth_middleware], client_max_size=60 * 1024 * 1024)
+    import shared
+    shared.install()   # track changes to the team's shared tables (no-op without Turso)
+    app = web.Application(middlewares=[_compress, _auth_middleware, _shared_reads], client_max_size=60 * 1024 * 1024)
     app.router.add_get("/login", handle_login)
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
@@ -1396,6 +1730,10 @@ def create_app() -> web.Application:
     app.router.add_post("/api/auth/logout", api_auth_logout)
     app.router.add_get("/api/auth/profile", api_auth_profile)
     app.router.add_post("/api/auth/profile", api_auth_profile)
+    app.router.add_get("/api/admin/invite", api_admin_invite)
+    app.router.add_post("/api/admin/invite", api_admin_invite)
+    app.router.add_get("/api/admin/users", api_admin_users)
+    app.router.add_post("/api/admin/users", api_admin_users)
     app.router.add_get("/analytics", handle_analytics_page)
     app.router.add_get("/api/analytics", api_analytics)
     app.router.add_get("/api/analytics/pack", api_analytics_pack)
@@ -1411,6 +1749,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/icons", api_icons)
     app.router.add_get("/api/picks", api_picks)
     app.router.add_get("/api/picks/next", api_picks_next)
+    app.router.add_get("/api/reasons", api_reasons)
     app.router.add_get("/api/claude", api_claude_picks)
     app.router.add_post("/api/picks/label", api_picks_label)
     app.router.add_post("/api/picks/train", api_picks_train)
@@ -1452,7 +1791,7 @@ def create_app() -> web.Application:
 async def start_server(port: int | None = None):
     p = port or config.WEB_PORT
     app = create_app()
-    runner = web.AppRunner(app)
+    runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     started_any = False
     # Try binding to both target port and alternate port so user can access either http://localhost:8080 or http://localhost:8081
@@ -1461,7 +1800,9 @@ async def start_server(port: int | None = None):
             # "0.0.0.0" is IPv4-only: on Windows the browser tries localhost over IPv6 first and
             # stalls ~200ms per request. None = listen on every interface, IPv4 and IPv6.
             host = None if config.WEB_HOST in ("0.0.0.0", "", "::") else config.WEB_HOST
-            site = web.TCPSite(runner, host, port_to_try)
+            # backlog: room for a few hundred browsers connecting in the same instant (default 128 made
+            # the overflow wait 3-15s for Windows to retry the connection)
+            site = web.TCPSite(runner, host, port_to_try, backlog=1024)
             await site.start()
             print(f"🚀 Dashy Web Dashboard running at http://localhost:{port_to_try}")
             started_any = True

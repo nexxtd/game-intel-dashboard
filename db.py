@@ -98,6 +98,10 @@ try:
     DB.execute("PRAGMA busy_timeout=30000")
     DB.execute("PRAGMA journal_mode=WAL")
     DB.execute("PRAGMA synchronous=NORMAL")
+    # Keep the hot part of the database in memory: 64 MB page cache, memory-mapped reads, temp tables in RAM
+    DB.execute("PRAGMA cache_size=-65536")
+    DB.execute("PRAGMA mmap_size=268435456")
+    DB.execute("PRAGMA temp_store=MEMORY")
 except Exception:
     pass
 DB.executescript("""
@@ -331,9 +335,15 @@ def mark_creator(cid):
     DB.commit()
 
 
+def new_id() -> int:
+    """Row id that two servers can't both pick (shared tables sync between the PC and Vercel copies)."""
+    import random
+    return int(time.time() * 1000) * 1000 + random.randrange(1000)
+
+
 def add_deal(game, amount, my_cut, user_id, user_name, note):
-    DB.execute("INSERT INTO deals(game,amount,my_cut,user_id,user_name,note,ts) VALUES(?,?,?,?,?,?,?)",
-               (game, amount, my_cut, user_id, user_name, note, int(time.time())))
+    DB.execute("INSERT INTO deals(id,game,amount,my_cut,user_id,user_name,note,ts) VALUES(?,?,?,?,?,?,?,?)",
+               (new_id(), game, amount, my_cut, user_id, user_name, note, int(time.time())))
     DB.commit()
 
 
@@ -342,11 +352,18 @@ def deal_totals(user_id=None):
     return DB.execute(q + (" WHERE user_id=?" if user_id else ""), (user_id,) if user_id else ()).fetchone()
 
 
-def recent_deals(n=15):
+def recent_deals(n=15, user_id=None):
+    if user_id:
+        return DB.execute("SELECT id, game, amount, my_cut, user_name, ts FROM deals WHERE user_id=? ORDER BY ts DESC LIMIT ?",
+                          (user_id, n)).fetchall()
     return DB.execute("SELECT id, game, amount, my_cut, user_name, ts FROM deals ORDER BY ts DESC LIMIT ?", (n,)).fetchall()
 
 
-def delete_deal(deal_id):
+def delete_deal(deal_id, user_id=None):
+    if user_id:  # a scout can only delete their own deals
+        cur = DB.execute("DELETE FROM deals WHERE id=? AND user_id=?", (deal_id, user_id))
+        DB.commit()
+        return cur.rowcount
     cur = DB.execute("DELETE FROM deals WHERE id=?", (deal_id,))
     DB.commit()
     return cur.rowcount
@@ -458,17 +475,21 @@ def _lim():
 
 
 def leads(status=None):
+    # Per-lead lookups through the primary key and snap_idx. The old form scanned every snapshot row
+    # (400k+) on each call, which took over a second and stalled the whole site under load.
     bounds_sql = """
-        l.universe_id NOT IN (SELECT universe_id FROM games_cache WHERE visits > ? OR visits < ? OR ccu < ?)
-        AND l.universe_id NOT IN (
-            SELECT s.universe_id FROM snapshots s
-            WHERE s.universe_id NOT IN (SELECT universe_id FROM games_cache)
-              AND s.rowid = (
-                  SELECT s2.rowid FROM snapshots s2
-                  WHERE s2.universe_id = s.universe_id
-                  ORDER BY s2.ts DESC, s2.rowid DESC LIMIT 1
-              )
-              AND (s.visits > ? OR s.visits < ? OR s.ccu < ?)
+        NOT EXISTS (SELECT 1 FROM games_cache gc WHERE gc.universe_id = l.universe_id
+                    AND (gc.visits > ? OR gc.visits < ? OR gc.ccu < ?))
+        AND NOT (
+            NOT EXISTS (SELECT 1 FROM games_cache gc2 WHERE gc2.universe_id = l.universe_id)
+            AND EXISTS (
+                SELECT 1 FROM (
+                    SELECT s.visits, s.ccu FROM snapshots s
+                    WHERE s.universe_id = l.universe_id
+                    ORDER BY s.ts DESC, s.rowid DESC LIMIT 1
+                ) z
+                WHERE z.visits > ? OR z.visits < ? OR z.ccu < ?
+            )
         )
     """
     if status and status not in ("all", "active"):
@@ -541,13 +562,19 @@ def purge_bad_games():
 
 
 # ---------------- AI Training & Feedback ----------------
-def add_feedback(uid, name, verdict, reason, ccu, visits):
+try:
+    DB.execute("ALTER TABLE feedback ADD COLUMN tags TEXT")  # reason keys (JSON list), see picker.REASONS
+except Exception:
+    pass
+
+
+def add_feedback(uid, name, verdict, reason, ccu, visits, tags=None):
     verdict = verdict.lower().strip()
     if verdict not in ("good", "bad"):
         verdict = "bad"
     DB.execute(
-        "INSERT INTO feedback(universe_id, name, verdict, reason, ccu, visits, ts) VALUES(?,?,?,?,?,?,?)",
-        (uid, name, verdict, reason, ccu, visits, int(time.time()))
+        "INSERT INTO feedback(rowid, universe_id, name, verdict, reason, ccu, visits, ts, tags) VALUES(?,?,?,?,?,?,?,?,?)",
+        (new_id(), uid, name, verdict, reason, ccu, visits, int(time.time()), json.dumps(tags) if tags else None)
     )
     if verdict == "bad":
         _archive_meta_for([uid])
@@ -729,7 +756,13 @@ def set_last_viewed_game(
     ccu: int | None = None,
     raw_target: str = "",
 ) -> dict:
-    """Persist the most recently clicked/viewed game in settings (canonical u:<uid> format)."""
+    """Persist the most recently clicked/viewed game in settings (canonical u:<uid> format).
+    It drives the admins' Discord DM bot, so only admins' clicks move it."""
+    import sys
+    _pl = sys.modules.get("pipeline")
+    _u = _pl.CURRENT_USER.get() if _pl else None
+    if _u and _u.get("role") != "admin":
+        return {}
     uid_int = None
     if uid is not None and str(uid).strip():
         s_uid = str(uid).strip()

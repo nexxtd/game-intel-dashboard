@@ -83,3 +83,26 @@ list through a free Turso database. Without it each site keeps its own marks (an
 2. Put both in `.env` on your PC and in Vercel → Project → Settings → Environment Variables:
    `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`. Redeploy Vercel and restart the bot.
 3. Once, on your PC, send your existing marks up: `.venv/Scripts/python.exe cloud_sync.py seed`
+
+## 👥 Accounts for the whole team (up to 100+ people)
+
+Everyone signs in with their own username and password. New people join with an **invite code**.
+Every copy of the site shares accounts and work through Turso (set it up as above first; on Vercel it is required).
+
+- **Shared pool with claims:** everyone sees the same new games. Once someone marks a game contacted
+  (or logs the DM) it is theirs: it disappears for everyone else and only they (or an admin) can change it.
+- **Private per person:** what you type about a game (where you DM the owner, notes, offer, other studios),
+  your DM pacing, your scoreboard and your deals. Admins see the whole team's deals and scoreboard.
+- **Admins only (detrix, nexxt):** Settings limits, views, alerts, the Discord DM bot, studio list,
+  deleting leads/training, scans and retraining, the invite code and turning accounts off.
+
+One-time setup, on the PC, with `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` in `.env`:
+
+1. Send the team's existing work to Turso: `.venv/Scripts/python.exe shared.py seed` (and `cloud_sync.py seed` if you never did)
+2. Give each admin a password (min 8 characters, asked twice, never shown):
+   `.venv/Scripts/python.exe auth.py set-admin nexxt` and `.venv/Scripts/python.exe auth.py set-admin detrix`
+3. Set the invite code: `.venv/Scripts/python.exe auth.py invite <code>` (or later in the app: Settings → Team access,
+   which also gives you a ready-to-send invite link). An empty code closes sign-up.
+4. Optional in Vercel: `SESSION_SECRET` (any long random text). Without it a secret is created once and kept in Turso.
+
+`.venv/Scripts/python.exe auth.py users` lists everyone.

@@ -102,10 +102,26 @@ class TursoDB:
         pass
 
 
+_CONN: dict = {}
+
+
 def connect():
     """TursoDB when configured, else None (caller falls back to the local database)."""
     url = os.getenv("TURSO_DATABASE_URL") or os.getenv("LIBSQL_URL") or ""
     token = os.getenv("TURSO_AUTH_TOKEN") or os.getenv("LIBSQL_AUTH_TOKEN") or ""
     if url and token:
-        return TursoDB(url, token)
+        key = (url, token)
+        if key not in _CONN:
+            _CONN.clear()
+            _CONN[key] = TursoDB(url, token)
+        return _CONN[key]
     return None
+
+
+def stmt(sql: str, params=()) -> dict:
+    """One statement for TursoDB._run (a whole batch goes in one HTTP round trip)."""
+    return {"sql": sql, "args": [_arg(p) for p in params]}
+
+
+def rows_of(result: dict) -> list[tuple]:
+    return [tuple(_val(c) for c in row) for row in result.get("rows", [])]
