@@ -826,7 +826,8 @@ async def api_claude_picks(request: web.Request) -> web.Response:
         if p["uid"] in hidden or st in ("contacted", "bad", "declined", "deal") or db.is_dismissed(p["uid"]):
             continue
         out.append({**p, "lead_status": st})
-    return web.json_response({**data, "picks": out, "total": len(data.get("picks", [])), "hidden": len(data.get("picks", [])) - len(out)})
+    import cloud_sync
+    return web.json_response({**data, "shared": cloud_sync.enabled(), "picks": out, "total": len(data.get("picks", [])), "hidden": len(data.get("picks", [])) - len(out)})
 
 
 async def api_picks_next(request: web.Request) -> web.Response:

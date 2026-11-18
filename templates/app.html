@@ -2506,8 +2506,19 @@ navHtml = function (full = true) {
 // ===================== Claude AI picks (start) =====================
 // A hand-reviewed list Claude built from live Roblox stats, your training labels, settings and the RoScouts rules.
 NAV3.splice(2, 0, ['claude', 'Claude AI', 'spark']);
+// Games you marked here stay hidden in this browser even if the server forgot the mark
+// (Vercel without Turso loses marks on every restart/redeploy).
+const CL_KEY = 'claudeHidden';
+function clHidden() {
+  try { const m = JSON.parse(localStorage.getItem(CL_KEY) || '{}'), cut = Date.now() - 60 * 864e5;
+    for (const k in m) if (m[k] < cut) delete m[k]; return m; } catch (e) { return {}; }
+}
+function clHide(uid) { try { const m = clHidden(); m[uid] = Date.now(); localStorage.setItem(CL_KEY, JSON.stringify(m)); } catch (e) {} }
 async function loadClaude() {
   try { S.claude = await api('/api/claude'); } catch (e) { S.claude = {picks: [], error: String(e)}; }
+  const h = clHidden(), before = (S.claude.picks || []).length;
+  S.claude.picks = (S.claude.picks || []).filter(p => !h[p.uid]);
+  S.claude.hidden = (S.claude.hidden || 0) + before - S.claude.picks.length;
   if (S.page === 'claude') render();
 }
 function pClaude() {
@@ -2521,6 +2532,7 @@ function pClaude() {
   const when = C.generated ? new Date(C.generated * 1000).toLocaleString() : '';
   const head = `<div class="page-h"><div><h1>Claude AI</h1>
       <p class="faint">${ALL.length} games I'd scout first${when ? ` · picked ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden (you contacted or skipped them)` : ''}</p></div></div>
+    ${C.shared === false ? `<div class="small faint" style="margin:-4px 0 10px">Shared marks are off on this server (no Turso keys), so contacted/skip marks are only remembered in this browser.</div>` : ''}
     <div class="card cl-note">${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div>`;
   if (!ALL.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
   return head + seg + `<div class="cl-list">` + P.map(p => {
@@ -2561,6 +2573,7 @@ async function claudeDone(uid, btn, kind) {
     const p = (S.claude?.picks || []).find(x => x.uid === uid);
     if (kind === 'contacted') { await api('/api/lead/status', {uid, status: 'contacted', name: p?.name || ''}); toast('Marked as contacted'); }
     else { await api('/api/leads/delete', {uid}); toast('Skipped'); }
+    clHide(uid);
     S.claude.picks = S.claude.picks.filter(x => x.uid !== uid); S.claude.hidden = (S.claude.hidden || 0) + 1;
     render(); loadBoard(true);
   });
