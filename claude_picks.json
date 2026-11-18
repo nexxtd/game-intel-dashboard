@@ -24,7 +24,9 @@
    "ai": 80,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Original magic RPG with its own world and growing fast; the best numbers on this list. 2,438 CCU on 694K visits (3,512/1M, hot). 96% likes, 14 favorites per 1K visits. Up 43% vs 3 days ago. Updated today. 11 gamepasses. Your AI: 80/100."
+   "why": "Original magic RPG with its own world and growing fast; the best numbers on this list. 2,438 CCU on 694K visits (3,512/1M, hot). 96% likes, 14 favorites per 1K visits. Up 43% vs 3 days ago. Updated today. 11 gamepasses. Your AI: 80/100.",
+   "age": 36,
+   "nite": false
   },
   {
    "rank": 2,
@@ -40,7 +42,9 @@
    "ai": 79,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Build a fleet and raid other bases; clear PvP loop with very high likes. 1,074 CCU on 329K visits (3,267/1M, hot). 96% likes, 13 favorites per 1K visits. Up 184% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 79/100."
+   "why": "Build a fleet and raid other bases; clear PvP loop with very high likes. 1,074 CCU on 329K visits (3,267/1M, hot). 96% likes, 13 favorites per 1K visits. Up 184% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 79/100.",
+   "age": 35,
+   "nite": false
   },
   {
    "rank": 3,
@@ -56,7 +60,10 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Chop trees to build a staircase to space; trend format with its own twist and 96% likes. 1,518 CCU on 191K visits (7,952/1M, hot). 95% likes. Up 674% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 83/100."
+   "why": "Chop trees to build a staircase to space; trend format with its own twist and 96% likes. 1,518 CCU on 191K visits (7,952/1M, hot). 95% likes. Up 674% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 83/100.",
+   "age": 15,
+   "nite": true,
+   "nite_score": 95.7
   },
   {
    "rank": 4,
@@ -72,7 +79,9 @@
    "ai": 85,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "2,350 CCU on 383K visits (6,143/1M, hot). 98% likes, 110 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 85/100."
+   "why": "2,350 CCU on 383K visits (6,143/1M, hot). 98% likes, 110 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 85/100.",
+   "age": 19,
+   "nite": false
   },
   {
    "rank": 5,
@@ -88,7 +97,9 @@
    "ai": 84,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "3,461 CCU on 688K visits (5,030/1M, hot). 98% likes, 102 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 84/100."
+   "why": "3,461 CCU on 688K visits (5,030/1M, hot). 98% likes, 102 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 84/100.",
+   "age": 13,
+   "nite": false
   },
   {
    "rank": 6,
@@ -104,7 +115,10 @@
    "ai": 87,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "2,112 CCU on 213K visits (9,928/1M, hot). 93% likes, 91 favorites per 1K visits. Updated today. 12 gamepasses. Your AI: 87/100."
+   "why": "2,112 CCU on 213K visits (9,928/1M, hot). 93% likes, 91 favorites per 1K visits. Updated today. 12 gamepasses. Your AI: 87/100.",
+   "age": 15,
+   "nite": true,
+   "nite_score": 61.5
   },
   {
    "rank": 7,
@@ -120,7 +134,10 @@
    "ai": 79,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Clean-the-Backrooms with a creepy twist; cleaning plus anomaly trend. 770 CCU on 183K visits (4,203/1M, hot). 86% likes, 14 favorites per 1K visits. Up 435% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 79/100."
+   "why": "Clean-the-Backrooms with a creepy twist; cleaning plus anomaly trend. 770 CCU on 183K visits (4,203/1M, hot). 86% likes, 14 favorites per 1K visits. Up 435% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 79/100.",
+   "age": 50,
+   "nite": true,
+   "nite_score": 69.2
   },
   {
    "rank": 8,
@@ -136,7 +153,10 @@
    "ai": 84,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Build a bot, add weapons, fight waves; very sticky for 100K visits. 1,007 CCU on 179K visits (5,635/1M, hot). 89% likes, 75 favorites per 1K visits. Updated 3d ago. 12 gamepasses. Your AI: 84/100."
+   "why": "Build a bot, add weapons, fight waves; very sticky for 100K visits. 1,007 CCU on 179K visits (5,635/1M, hot). 89% likes, 75 favorites per 1K visits. Updated 3d ago. 12 gamepasses. Your AI: 84/100.",
+   "age": 51,
+   "nite": true,
+   "nite_score": 49.5
   },
   {
    "rank": 9,
@@ -152,7 +172,9 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "Simple build-a-house loop with 23 gamepasses, so it already monetizes hard. 3,097 CCU on 500K visits (6,199/1M, hot). 88% likes, 14 favorites per 1K visits. Updated today. 23 gamepasses. Your AI: 83/100."
+   "why": "Simple build-a-house loop with 23 gamepasses, so it already monetizes hard. 3,097 CCU on 500K visits (6,199/1M, hot). 88% likes, 14 favorites per 1K visits. Updated today. 23 gamepasses. Your AI: 83/100.",
+   "age": 23,
+   "nite": false
   },
   {
    "rank": 10,
@@ -168,7 +190,9 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "4,034 CCU on 730K visits (5,529/1M, hot). 94% likes, 8 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 83/100."
+   "why": "4,034 CCU on 730K visits (5,529/1M, hot). 94% likes, 8 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 83/100.",
+   "age": 20,
+   "nite": false
   },
   {
    "rank": 11,
@@ -184,7 +208,10 @@
    "ai": 84,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Sequel to a fishing game, near-perfect 99% likes on only 100K visits; fishing is what closed your Misfits deal. 1,423 CCU on 139K visits (10,218/1M, hot). 99% likes. Updated today. 9 gamepasses. Your AI: 84/100."
+   "why": "Sequel to a fishing game, near-perfect 99% likes on only 100K visits; fishing is what closed your Misfits deal. 1,423 CCU on 139K visits (10,218/1M, hot). 99% likes. Updated today. 9 gamepasses. Your AI: 84/100.",
+   "age": 19,
+   "nite": true,
+   "nite_score": 72.6
   },
   {
    "rank": 12,
@@ -200,7 +227,10 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "1,230 CCU on 296K visits (4,152/1M, hot). 92% likes, 84 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 83/100."
+   "why": "1,230 CCU on 296K visits (4,152/1M, hot). 92% likes, 84 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 83/100.",
+   "age": 11,
+   "nite": true,
+   "nite_score": 54.1
   },
   {
    "rank": 13,
@@ -216,7 +246,10 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Build and train your own battle bot from parts. 1,094 CCU on 298K visits (3,677/1M, hot). 87% likes, 32 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 83/100."
+   "why": "Build and train your own battle bot from parts. 1,094 CCU on 298K visits (3,677/1M, hot). 87% likes, 32 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 83/100.",
+   "age": 21,
+   "nite": true,
+   "nite_score": 41.7
   },
   {
    "rank": 14,
@@ -232,7 +265,9 @@
    "ai": 82,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Whole-life sim where every choice matters; 2.8K CCU on 357K visits, original idea. 1,495 CCU on 432K visits (3,459/1M, hot). 83% likes, 44 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 82/100."
+   "why": "Whole-life sim where every choice matters; 2.8K CCU on 357K visits, original idea. 1,495 CCU on 432K visits (3,459/1M, hot). 83% likes, 44 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 82/100.",
+   "age": 18,
+   "nite": false
   },
   {
    "rank": 15,
@@ -248,7 +283,9 @@
    "ai": 83,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Buy real cities and grow a property empire; tycoon depth with new trade routes update. 1,394 CCU on 297K visits (4,692/1M, hot). 81% likes, 15 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 83/100."
+   "why": "Buy real cities and grow a property empire; tycoon depth with new trade routes update. 1,394 CCU on 297K visits (4,692/1M, hot). 81% likes, 15 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 83/100.",
+   "age": 26,
+   "nite": false
   },
   {
    "rank": 16,
@@ -264,7 +301,10 @@
    "ai": 82,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Ragdoll physics sandbox with a new 8-player mode; ragdoll games you marked good keep getting bought. 671 CCU on 230K visits (2,919/1M, hot). 93% likes, 198 favorites per 1K visits. Updated today. 15 gamepasses. Your AI: 82/100."
+   "why": "Ragdoll physics sandbox with a new 8-player mode; ragdoll games you marked good keep getting bought. 671 CCU on 230K visits (2,919/1M, hot). 93% likes, 198 favorites per 1K visits. Updated today. 15 gamepasses. Your AI: 82/100.",
+   "age": 9,
+   "nite": true,
+   "nite_score": 52.3
   },
   {
    "rank": 17,
@@ -280,7 +320,9 @@
    "ai": 77,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Cozy room-decorating rounds with a new theme each round; you already marked it good. 957 CCU on 451K visits (2,122/1M, hot). 94% likes, 31 favorites per 1K visits. Up 20% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 77/100."
+   "why": "Cozy room-decorating rounds with a new theme each round; you already marked it good. 957 CCU on 451K visits (2,122/1M, hot). 94% likes, 31 favorites per 1K visits. Up 20% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 77/100.",
+   "age": 24,
+   "nite": false
   },
   {
    "rank": 18,
@@ -296,7 +338,10 @@
    "ai": 84,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "Story pet game: raise a mysterious cat in your new house; 219 CCU on 85K visits. 256 CCU on 86K visits (2,971/1M, hot). 87% likes, 34 favorites per 1K visits. Up 67% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 84/100."
+   "why": "Story pet game: raise a mysterious cat in your new house; 219 CCU on 85K visits. 256 CCU on 86K visits (2,971/1M, hot). 87% likes, 34 favorites per 1K visits. Up 67% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 84/100.",
+   "age": 10,
+   "nite": true,
+   "nite_score": 61.0
   },
   {
    "rank": 19,
@@ -312,7 +357,9 @@
    "ai": 85,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Catch giant fish and run a sushi shop; fishing closed your last deal. 671 CCU on 61K visits (10,973/1M, hot). 83% likes, 8 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 85/100."
+   "why": "Catch giant fish and run a sushi shop; fishing closed your last deal. 671 CCU on 61K visits (10,973/1M, hot). 83% likes, 8 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 85/100.",
+   "age": 21,
+   "nite": false
   },
   {
    "rank": 20,
@@ -328,7 +375,10 @@
    "ai": 80,
    "tier": "A",
    "partner": "Locked In / Looped",
-   "why": "+1 clicker where defeated bosses join your army. 792 CCU on 268K visits (2,957/1M, hot). 96% likes, 7 favorites per 1K visits. Updated today. 10 gamepasses. Your AI: 80/100."
+   "why": "+1 clicker where defeated bosses join your army. 792 CCU on 268K visits (2,957/1M, hot). 96% likes, 7 favorites per 1K visits. Updated today. 10 gamepasses. Your AI: 80/100.",
+   "age": 19,
+   "nite": true,
+   "nite_score": 56.8
   },
   {
    "rank": 21,
@@ -344,7 +394,10 @@
    "ai": 77,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Cozy dig-through-stars cleaning game on its second world. 653 CCU on 268K visits (2,438/1M, hot). 93% likes, 27 favorites per 1K visits. Updated 4d ago. 18 gamepasses. Your AI: 77/100."
+   "why": "Cozy dig-through-stars cleaning game on its second world. 653 CCU on 268K visits (2,438/1M, hot). 93% likes, 27 favorites per 1K visits. Updated 4d ago. 18 gamepasses. Your AI: 77/100.",
+   "age": 34,
+   "nite": true,
+   "nite_score": 49.8
   },
   {
    "rank": 22,
@@ -360,7 +413,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Crazy-taxi style missions with a robber twist; 2.5K CCU on 735K visits. 2,497 CCU on 937K visits (2,664/1M, hot). 85% likes, 5 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 75/100."
+   "why": "Crazy-taxi style missions with a robber twist; 2.5K CCU on 735K visits. 2,497 CCU on 937K visits (2,664/1M, hot). 85% likes, 5 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 75/100.",
+   "age": 21,
+   "nite": false
   },
   {
    "rank": 23,
@@ -376,7 +431,10 @@
    "ai": 81,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Co-op ragdoll city with collectible powers; not a reskinned ragdoll kit. 510 CCU on 136K visits (3,750/1M, hot). 90% likes, 9 favorites per 1K visits. Updated today. 12 gamepasses. Your AI: 81/100."
+   "why": "Co-op ragdoll city with collectible powers; not a reskinned ragdoll kit. 510 CCU on 136K visits (3,750/1M, hot). 90% likes, 9 favorites per 1K visits. Updated today. 12 gamepasses. Your AI: 81/100.",
+   "age": 10,
+   "nite": true,
+   "nite_score": 46.9
   },
   {
    "rank": 24,
@@ -392,7 +450,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Roll-for-units plus conquer-areas; RNG loop with an idle earner, a format partners own. 1,032 CCU on 312K visits (3,304/1M, hot). 89% likes. Up 29% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 74/100."
+   "why": "Roll-for-units plus conquer-areas; RNG loop with an idle earner, a format partners own. 1,032 CCU on 312K visits (3,304/1M, hot). 89% likes. Up 29% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 74/100.",
+   "age": 86,
+   "nite": false
   },
   {
    "rank": 25,
@@ -408,7 +468,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Cozy clean-up-after-a-tornado game; cleaning games are on your good list (Clean the Bugs, Clean the Magic Library). 892 CCU on 430K visits (2,073/1M, hot). 92% likes, 25 favorites per 1K visits. Down 19% vs 3 days ago. Updated 4d ago. 8 gamepasses. Your AI: 74/100."
+   "why": "Cozy clean-up-after-a-tornado game; cleaning games are on your good list (Clean the Bugs, Clean the Magic Library). 892 CCU on 430K visits (2,073/1M, hot). 92% likes, 25 favorites per 1K visits. Down 19% vs 3 days ago. Updated 4d ago. 8 gamepasses. Your AI: 74/100.",
+   "age": 55,
+   "nite": false
   },
   {
    "rank": 26,
@@ -424,7 +486,9 @@
    "ai": 76,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Excavator mining-company tycoon with expeditions update. 398 CCU on 282K visits (1,409/1M, hot). 88% likes, 12 favorites per 1K visits. Up 52% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 76/100."
+   "why": "Excavator mining-company tycoon with expeditions update. 398 CCU on 282K visits (1,409/1M, hot). 88% likes, 12 favorites per 1K visits. Up 52% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 76/100.",
+   "age": 27,
+   "nite": false
   },
   {
    "rank": 27,
@@ -440,7 +504,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Throw-for-rewards format (Misfits owns Throw Food for Animals) with a plant twist. 1,737 CCU on 892K visits (1,948/1M, hot). 90% likes. Updated today. 10 gamepasses. Your AI: 75/100."
+   "why": "Throw-for-rewards format (Misfits owns Throw Food for Animals) with a plant twist. 1,737 CCU on 892K visits (1,948/1M, hot). 90% likes. Updated today. 10 gamepasses. Your AI: 75/100.",
+   "age": 20,
+   "nite": false
   },
   {
    "rank": 28,
@@ -456,7 +522,9 @@
    "ai": 78,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "440 CCU on 340K visits (1,296/1M, hot). 99% likes, 105 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 78/100."
+   "why": "440 CCU on 340K visits (1,296/1M, hot). 99% likes, 105 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 78/100.",
+   "age": 31,
+   "nite": false
   },
   {
    "rank": 29,
@@ -472,7 +540,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "645 CCU on 574K visits (1,124/1M, hot). 94% likes, 110 favorites per 1K visits. Updated today. 11 gamepasses. Your AI: 75/100."
+   "why": "645 CCU on 574K visits (1,124/1M, hot). 94% likes, 110 favorites per 1K visits. Updated today. 11 gamepasses. Your AI: 75/100.",
+   "age": 30,
+   "nite": false
   },
   {
    "rank": 30,
@@ -488,7 +558,9 @@
    "ai": 81,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "663 CCU on 308K visits (2,154/1M, hot). 84% likes, 41 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 81/100."
+   "why": "663 CCU on 308K visits (2,154/1M, hot). 84% likes, 41 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 81/100.",
+   "age": 41,
+   "nite": false
   },
   {
    "rank": 31,
@@ -504,7 +576,10 @@
    "ai": 84,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Island-to-city RTS where you fight other players for the map. 346 CCU on 91K visits (3,797/1M, hot). 86% likes, 24 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 84/100."
+   "why": "Island-to-city RTS where you fight other players for the map. 346 CCU on 91K visits (3,797/1M, hot). 86% likes, 24 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 84/100.",
+   "age": 46,
+   "nite": true,
+   "nite_score": 39.9
   },
   {
    "rank": 32,
@@ -520,7 +595,9 @@
    "ai": 80,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Solo sword simulator with worlds and bosses, still small so easy to reach the owner first. 340 CCU on 113K visits (2,997/1M, hot). 85% likes, 40 favorites per 1K visits. Updated today. 20 gamepasses. Your AI: 80/100."
+   "why": "Solo sword simulator with worlds and bosses, still small so easy to reach the owner first. 340 CCU on 113K visits (2,997/1M, hot). 85% likes, 40 favorites per 1K visits. Updated today. 20 gamepasses. Your AI: 80/100.",
+   "age": 47,
+   "nite": false
   },
   {
    "rank": 33,
@@ -536,7 +613,9 @@
    "ai": 79,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "Community-driven large-scale medieval battles, 91% likes. 290 CCU on 62K visits (4,647/1M, hot). 91% likes, 10 favorites per 1K visits. Up 0% vs 3 days ago. Updated 3d ago. 2 gamepasses. Your AI: 79/100."
+   "why": "Community-driven large-scale medieval battles, 91% likes. 290 CCU on 62K visits (4,647/1M, hot). 91% likes, 10 favorites per 1K visits. Up 0% vs 3 days ago. Updated 3d ago. 2 gamepasses. Your AI: 79/100.",
+   "age": 231,
+   "nite": false
   },
   {
    "rank": 34,
@@ -552,7 +631,10 @@
    "ai": 75,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Animal ranch builder, brand new. 340 CCU on 130K visits (2,613/1M, hot). 93% likes. Up 691% vs 3 days ago. Updated 5d ago. 4 gamepasses. Your AI: 75/100."
+   "why": "Animal ranch builder, brand new. 340 CCU on 130K visits (2,613/1M, hot). 93% likes. Up 691% vs 3 days ago. Updated 5d ago. 4 gamepasses. Your AI: 75/100.",
+   "age": 5,
+   "nite": true,
+   "nite_score": 79.1
   },
   {
    "rank": 35,
@@ -568,7 +650,9 @@
    "ai": 73,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Real-location bass fishing (Lake Fork, Florida Keys), 97% likes; fishing closed your last deal. 748 CCU on 679K visits (1,102/1M, hot). 97% likes, 20 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 21 gamepasses. Your AI: 73/100."
+   "why": "Real-location bass fishing (Lake Fork, Florida Keys), 97% likes; fishing closed your last deal. 748 CCU on 679K visits (1,102/1M, hot). 97% likes, 20 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 21 gamepasses. Your AI: 73/100.",
+   "age": 22,
+   "nite": false
   },
   {
    "rank": 36,
@@ -584,7 +668,9 @@
    "ai": 82,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Office tycoon you marked good; dev is still patching every few days. 925 CCU on 630K visits (1,468/1M, hot). 81% likes, 21 favorites per 1K visits. Down 23% vs 3 days ago. Updated 4d ago. 9 gamepasses. Your AI: 82/100."
+   "why": "Office tycoon you marked good; dev is still patching every few days. 925 CCU on 630K visits (1,468/1M, hot). 81% likes, 21 favorites per 1K visits. Down 23% vs 3 days ago. Updated 4d ago. 9 gamepasses. Your AI: 82/100.",
+   "age": 430,
+   "nite": false
   },
   {
    "rank": 37,
@@ -600,7 +686,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Locked In / Looped",
-   "why": "+1 evolution format (partners own these) with a sandworm twist. 1,286 CCU on 787K visits (1,635/1M, hot). 88% likes. Updated today. 15 gamepasses. Your AI: 74/100."
+   "why": "+1 evolution format (partners own these) with a sandworm twist. 1,286 CCU on 787K visits (1,635/1M, hot). 88% likes. Updated today. 15 gamepasses. Your AI: 74/100.",
+   "age": 18,
+   "nite": false
   },
   {
    "rank": 38,
@@ -616,7 +704,9 @@
    "ai": 80,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Hatch and grow weird creatures; original theme. 320 CCU on 107K visits (2,980/1M, hot). 81% likes, 34 favorites per 1K visits. Up 23% vs 3 days ago. Updated 3d ago. 3 gamepasses. Your AI: 80/100."
+   "why": "Hatch and grow weird creatures; original theme. 320 CCU on 107K visits (2,980/1M, hot). 81% likes, 34 favorites per 1K visits. Up 23% vs 3 days ago. Updated 3d ago. 3 gamepasses. Your AI: 80/100.",
+   "age": 33,
+   "nite": false
   },
   {
    "rank": 39,
@@ -632,7 +722,9 @@
    "ai": 77,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "1,102 CCU on 429K visits (2,568/1M, hot). 91% likes. Updated 3d ago. 1 gamepasses. Your AI: 77/100."
+   "why": "1,102 CCU on 429K visits (2,568/1M, hot). 91% likes. Updated 3d ago. 1 gamepasses. Your AI: 77/100.",
+   "age": 54,
+   "nite": false
   },
   {
    "rank": 40,
@@ -648,7 +740,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "370 CCU on 370K visits (999/1M, healthy). 95% likes, 35 favorites per 1K visits. Updated 2d ago. 9 gamepasses. Your AI: 75/100."
+   "why": "370 CCU on 370K visits (999/1M, healthy). 95% likes, 35 favorites per 1K visits. Updated 2d ago. 9 gamepasses. Your AI: 75/100.",
+   "age": 31,
+   "nite": false
   },
   {
    "rank": 41,
@@ -664,7 +758,9 @@
    "ai": 80,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "384 CCU on 114K visits (3,366/1M, hot). 95% likes, 5 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 80/100."
+   "why": "384 CCU on 114K visits (3,366/1M, hot). 95% likes, 5 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 80/100.",
+   "age": 92,
+   "nite": false
   },
   {
    "rank": 42,
@@ -680,7 +776,9 @@
    "ai": 68,
    "tier": "A",
    "partner": "Misfits / Increates",
-   "why": "Co-op jungle riverboat adventure with 98% likes; players love it. 1,030 CCU on 903K visits (1,140/1M, hot). 98% likes, 11 favorites per 1K visits. Down 23% vs 3 days ago. Updated 4d ago. 1 gamepasses. Your AI: 68/100."
+   "why": "Co-op jungle riverboat adventure with 98% likes; players love it. 1,030 CCU on 903K visits (1,140/1M, hot). 98% likes, 11 favorites per 1K visits. Down 23% vs 3 days ago. Updated 4d ago. 1 gamepasses. Your AI: 68/100.",
+   "age": 34,
+   "nite": false
   },
   {
    "rank": 43,
@@ -696,7 +794,10 @@
    "ai": 81,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "311 CCU on 179K visits (1,736/1M, hot). 86% likes, 35 favorites per 1K visits. Updated today. 17 gamepasses. Your AI: 81/100."
+   "why": "311 CCU on 179K visits (1,736/1M, hot). 86% likes, 35 favorites per 1K visits. Updated today. 17 gamepasses. Your AI: 81/100.",
+   "age": 24,
+   "nite": true,
+   "nite_score": 35.4
   },
   {
    "rank": 44,
@@ -712,7 +813,10 @@
    "ai": 81,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "504 CCU on 149K visits (3,388/1M, hot). 91% likes. Updated 3d ago. 2 gamepasses. Your AI: 81/100."
+   "why": "504 CCU on 149K visits (3,388/1M, hot). 91% likes. Updated 3d ago. 2 gamepasses. Your AI: 81/100.",
+   "age": 19,
+   "nite": true,
+   "nite_score": 49.3
   },
   {
    "rank": 45,
@@ -728,7 +832,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Catch falling stars and trace constellations; original idea, 1.4K CCU. 653 CCU on 533K visits (1,225/1M, hot). 91% likes, 25 favorites per 1K visits. Down 30% vs 3 days ago. Updated today. 27 gamepasses. Your AI: 74/100."
+   "why": "Catch falling stars and trace constellations; original idea, 1.4K CCU. 653 CCU on 533K visits (1,225/1M, hot). 91% likes, 25 favorites per 1K visits. Down 30% vs 3 days ago. Updated today. 27 gamepasses. Your AI: 74/100.",
+   "age": 48,
+   "nite": false
   },
   {
    "rank": 46,
@@ -744,7 +850,9 @@
    "ai": 73,
    "tier": "A",
    "partner": "Locked In / Looped",
-   "why": "+1 speed flying game with suits across four worlds. 375 CCU on 224K visits (1,670/1M, hot). 94% likes, 11 favorites per 1K visits. Down 13% vs 3 days ago. Updated 5d ago. 20 gamepasses. Your AI: 73/100."
+   "why": "+1 speed flying game with suits across four worlds. 375 CCU on 224K visits (1,670/1M, hot). 94% likes, 11 favorites per 1K visits. Down 13% vs 3 days ago. Updated 5d ago. 20 gamepasses. Your AI: 73/100.",
+   "age": 22,
+   "nite": false
   },
   {
    "rank": 47,
@@ -760,7 +868,9 @@
    "ai": 82,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Noodle-stand tycoon with offline earnings. 313 CCU on 164K visits (1,904/1M, hot). 81% likes, 84 favorites per 1K visits. Updated 3d ago. 18 gamepasses. Your AI: 82/100."
+   "why": "Noodle-stand tycoon with offline earnings. 313 CCU on 164K visits (1,904/1M, hot). 81% likes, 84 favorites per 1K visits. Updated 3d ago. 18 gamepasses. Your AI: 82/100.",
+   "age": 15,
+   "nite": false
   },
   {
    "rank": 48,
@@ -776,7 +886,10 @@
    "ai": 73,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Roll for monsters and contain them in your base, 95% likes. 347 CCU on 190K visits (1,822/1M, hot). 95% likes, 7 favorites per 1K visits. Updated 1d ago. 23 gamepasses. Your AI: 73/100."
+   "why": "Roll for monsters and contain them in your base, 95% likes. 347 CCU on 190K visits (1,822/1M, hot). 95% likes, 7 favorites per 1K visits. Updated 1d ago. 23 gamepasses. Your AI: 73/100.",
+   "age": 41,
+   "nite": true,
+   "nite_score": 50.3
   },
   {
    "rank": 49,
@@ -792,7 +905,10 @@
    "ai": 80,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Chaotic classroom game, 745 CCU on 132K visits. 315 CCU on 141K visits (2,239/1M, hot). 88% likes, 10 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 80/100."
+   "why": "Chaotic classroom game, 745 CCU on 132K visits. 315 CCU on 141K visits (2,239/1M, hot). 88% likes, 10 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 80/100.",
+   "age": 26,
+   "nite": true,
+   "nite_score": 40.3
   },
   {
    "rank": 50,
@@ -808,7 +924,9 @@
    "ai": 73,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "376 CCU on 407K visits (925/1M, healthy). 94% likes, 18 favorites per 1K visits. Updated 1d ago. 4 gamepasses. Your AI: 73/100."
+   "why": "376 CCU on 407K visits (925/1M, healthy). 94% likes, 18 favorites per 1K visits. Updated 1d ago. 4 gamepasses. Your AI: 73/100.",
+   "age": 34,
+   "nite": false
   },
   {
    "rank": 51,
@@ -824,7 +942,9 @@
    "ai": 80,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "400 CCU on 331K visits (1,210/1M, hot). 85% likes, 86 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 80/100."
+   "why": "400 CCU on 331K visits (1,210/1M, hot). 85% likes, 86 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 80/100.",
+   "age": 19,
+   "nite": false
   },
   {
    "rank": 52,
@@ -840,7 +960,9 @@
    "ai": 72,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "541 CCU on 533K visits (1,016/1M, hot). 84% likes, 79 favorites per 1K visits. Updated 3d ago. 13 gamepasses. Your AI: 72/100."
+   "why": "541 CCU on 533K visits (1,016/1M, hot). 84% likes, 79 favorites per 1K visits. Updated 3d ago. 13 gamepasses. Your AI: 72/100.",
+   "age": 25,
+   "nite": false
   },
   {
    "rank": 53,
@@ -856,7 +978,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Plane-crash survivors build a jungle fortress; build-pad tycoon with a story hook. 612 CCU on 983K visits (623/1M, healthy). 87% likes, 49 favorites per 1K visits. Updated today. 16 gamepasses. Your AI: 74/100."
+   "why": "Plane-crash survivors build a jungle fortress; build-pad tycoon with a story hook. 612 CCU on 983K visits (623/1M, healthy). 87% likes, 49 favorites per 1K visits. Updated today. 16 gamepasses. Your AI: 74/100.",
+   "age": 34,
+   "nite": false
   },
   {
    "rank": 54,
@@ -872,7 +996,9 @@
    "ai": 73,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "257 CCU on 309K visits (832/1M, healthy). 95% likes, 24 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 73/100."
+   "why": "257 CCU on 309K visits (832/1M, healthy). 95% likes, 24 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 73/100.",
+   "age": 44,
+   "nite": false
   },
   {
    "rank": 55,
@@ -888,7 +1014,9 @@
    "ai": 68,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "861 CCU on 867K visits (993/1M, healthy). 83% likes, 116 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 68/100."
+   "why": "861 CCU on 867K visits (993/1M, healthy). 83% likes, 116 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 68/100.",
+   "age": 20,
+   "nite": false
   },
   {
    "rank": 56,
@@ -904,7 +1032,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Story-driven bike license test with a garage surprise; like Pass Your Driving Test, which you marked good. 813 CCU on 478K visits (1,700/1M, hot). 80% likes. Updated 4d ago. 7 gamepasses. Your AI: 75/100."
+   "why": "Story-driven bike license test with a garage surprise; like Pass Your Driving Test, which you marked good. 813 CCU on 478K visits (1,700/1M, hot). 80% likes. Updated 4d ago. 7 gamepasses. Your AI: 75/100.",
+   "age": 16,
+   "nite": false
   },
   {
    "rank": 57,
@@ -920,7 +1050,9 @@
    "ai": 74,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Nostalgia/mystery game with its own lore; strong likes. 429 CCU on 269K visits (1,598/1M, hot). 81% likes, 17 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 74/100."
+   "why": "Nostalgia/mystery game with its own lore; strong likes. 429 CCU on 269K visits (1,598/1M, hot). 81% likes, 17 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 74/100.",
+   "age": 43,
+   "nite": false
   },
   {
    "rank": 58,
@@ -936,7 +1068,9 @@
    "ai": 76,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "309 CCU on 279K visits (1,108/1M, hot). 87% likes, 22 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 76/100."
+   "why": "309 CCU on 279K visits (1,108/1M, hot). 87% likes, 22 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 76/100.",
+   "age": 29,
+   "nite": false
   },
   {
    "rank": 59,
@@ -952,7 +1086,9 @@
    "ai": 67,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "297 CCU on 380K visits (781/1M, healthy). 93% likes, 21 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 67/100."
+   "why": "297 CCU on 380K visits (781/1M, healthy). 93% likes, 21 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 67/100.",
+   "age": 34,
+   "nite": false
   },
   {
    "rank": 60,
@@ -968,7 +1104,9 @@
    "ai": 82,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Mall tycoon you marked good. 303 CCU on 313K visits (967/1M, healthy). 82% likes, 18 favorites per 1K visits. Down 17% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 82/100."
+   "why": "Mall tycoon you marked good. 303 CCU on 313K visits (967/1M, healthy). 82% likes, 18 favorites per 1K visits. Down 17% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 82/100.",
+   "age": 38,
+   "nite": false
   },
   {
    "rank": 61,
@@ -984,7 +1122,9 @@
    "ai": 59,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "771 CCU on 975K visits (791/1M, healthy). 96% likes. Updated 4d ago. 15 gamepasses. Your AI: 59/100."
+   "why": "771 CCU on 975K visits (791/1M, healthy). 96% likes. Updated 4d ago. 15 gamepasses. Your AI: 59/100.",
+   "age": 108,
+   "nite": false
   },
   {
    "rank": 62,
@@ -1000,7 +1140,9 @@
    "ai": 67,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "723 CCU on 897K visits (806/1M, healthy). 91% likes, 5 favorites per 1K visits. Updated 1d ago. 5 gamepasses. Your AI: 67/100."
+   "why": "723 CCU on 897K visits (806/1M, healthy). 91% likes, 5 favorites per 1K visits. Updated 1d ago. 5 gamepasses. Your AI: 67/100.",
+   "age": 17,
+   "nite": false
   },
   {
    "rank": 63,
@@ -1016,7 +1158,9 @@
    "ai": 62,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Merge ships and conquer islands; 97% likes. 516 CCU on 515K visits (1,002/1M, hot). 97% likes, 7 favorites per 1K visits. Down 26% vs 3 days ago. Updated 2d ago. 4 gamepasses. Your AI: 62/100."
+   "why": "Merge ships and conquer islands; 97% likes. 516 CCU on 515K visits (1,002/1M, hot). 97% likes, 7 favorites per 1K visits. Down 26% vs 3 days ago. Updated 2d ago. 4 gamepasses. Your AI: 62/100.",
+   "age": 90,
+   "nite": false
   },
   {
    "rank": 64,
@@ -1032,7 +1176,9 @@
    "ai": 62,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "366 CCU on 553K visits (661/1M, healthy). 90% likes, 36 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 62/100."
+   "why": "366 CCU on 553K visits (661/1M, healthy). 90% likes, 36 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 62/100.",
+   "age": 28,
+   "nite": false
   },
   {
    "rank": 65,
@@ -1048,7 +1194,9 @@
    "ai": 79,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "Rescue and evolve ranch animals, brand new. 262 CCU on 123K visits (2,137/1M, hot). 89% likes. Down 16% vs 3 days ago. Updated 4d ago. 4 gamepasses. Your AI: 79/100."
+   "why": "Rescue and evolve ranch animals, brand new. 262 CCU on 123K visits (2,137/1M, hot). 89% likes. Down 16% vs 3 days ago. Updated 4d ago. 4 gamepasses. Your AI: 79/100.",
+   "age": 4,
+   "nite": false
   },
   {
    "rank": 66,
@@ -1064,7 +1212,9 @@
    "ai": 60,
    "tier": "A",
    "partner": "Locked In / Looped",
-   "why": "547 CCU on 900K visits (608/1M, healthy). 92% likes. Updated 2d ago. 18 gamepasses. Your AI: 60/100."
+   "why": "547 CCU on 900K visits (608/1M, healthy). 92% likes. Updated 2d ago. 18 gamepasses. Your AI: 60/100.",
+   "age": 45,
+   "nite": false
   },
   {
    "rank": 67,
@@ -1080,7 +1230,9 @@
    "ai": 75,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Freestyle scooter tricks in skateparks; skill game with a loyal crowd. 831 CCU on 669K visits (1,243/1M, hot). 84% likes. Down 26% vs 3 days ago. Updated 1d ago. 1 gamepasses. Your AI: 75/100."
+   "why": "Freestyle scooter tricks in skateparks; skill game with a loyal crowd. 831 CCU on 669K visits (1,243/1M, hot). 84% likes. Down 26% vs 3 days ago. Updated 1d ago. 1 gamepasses. Your AI: 75/100.",
+   "age": 39,
+   "nite": false
   },
   {
    "rank": 68,
@@ -1096,7 +1248,9 @@
    "ai": 69,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Wood-processing tycoon with offline income. 728 CCU on 621K visits (1,171/1M, hot). 83% likes. Down 40% vs 3 days ago. Updated today. 12 gamepasses. Your AI: 69/100."
+   "why": "Wood-processing tycoon with offline income. 728 CCU on 621K visits (1,171/1M, hot). 83% likes. Down 40% vs 3 days ago. Updated today. 12 gamepasses. Your AI: 69/100.",
+   "age": 99,
+   "nite": false
   },
   {
    "rank": 69,
@@ -1112,7 +1266,9 @@
    "ai": 61,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "386 CCU on 488K visits (791/1M, healthy). 93% likes. Updated 4d ago. 6 gamepasses. Your AI: 61/100."
+   "why": "386 CCU on 488K visits (791/1M, healthy). 93% likes. Updated 4d ago. 6 gamepasses. Your AI: 61/100.",
+   "age": 39,
+   "nite": false
   },
   {
    "rank": 70,
@@ -1128,7 +1284,9 @@
    "ai": 56,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Dentist clinic sim with satisfying treatments; 434 CCU. 490 CCU on 736K visits (666/1M, healthy). 86% likes, 5 favorites per 1K visits. Down 34% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 56/100."
+   "why": "Dentist clinic sim with satisfying treatments; 434 CCU. 490 CCU on 736K visits (666/1M, healthy). 86% likes, 5 favorites per 1K visits. Down 34% vs 3 days ago. Updated today. 9 gamepasses. Your AI: 56/100.",
+   "age": 26,
+   "nite": false
   },
   {
    "rank": 71,
@@ -1144,7 +1302,9 @@
    "ai": 38,
    "tier": "A",
    "partner": "Misfits / Indigo",
-   "why": "Grow one table into a billion-dollar brand; original business tycoon. 278 CCU on 716K visits (388/1M, healthy). 89% likes, 49 favorites per 1K visits. Updated 2d ago. 19 gamepasses. Your AI: 38/100."
+   "why": "Grow one table into a billion-dollar brand; original business tycoon. 278 CCU on 716K visits (388/1M, healthy). 89% likes, 49 favorites per 1K visits. Updated 2d ago. 19 gamepasses. Your AI: 38/100.",
+   "age": 42,
+   "nite": false
   },
   {
    "rank": 72,
@@ -1160,7 +1320,9 @@
    "ai": 49,
    "tier": "A",
    "partner": "Locked In / Increates",
-   "why": "Apple tower defense with 96% likes; same idea as Sakadung Apple TD, which you marked good. 378 CCU on 709K visits (533/1M, healthy). 96% likes. Down 11% vs 3 days ago. Updated today. 2 gamepasses. Your AI: 49/100."
+   "why": "Apple tower defense with 96% likes; same idea as Sakadung Apple TD, which you marked good. 378 CCU on 709K visits (533/1M, healthy). 96% likes. Down 11% vs 3 days ago. Updated today. 2 gamepasses. Your AI: 49/100.",
+   "age": 27,
+   "nite": false
   },
   {
    "rank": 73,
@@ -1176,7 +1338,10 @@
    "ai": 82,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Dress-up doll game with 93% likes; strong for a young audience. 112 CCU on 40K visits (2,772/1M, hot). 92% likes, 45 favorites per 1K visits. Up 93% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 82/100."
+   "why": "Dress-up doll game with 93% likes; strong for a young audience. 112 CCU on 40K visits (2,772/1M, hot). 92% likes, 45 favorites per 1K visits. Up 93% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 82/100.",
+   "age": 33,
+   "nite": true,
+   "nite_score": 78.9
   },
   {
    "rank": 74,
@@ -1192,7 +1357,10 @@
    "ai": 84,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Classic American diner tycoon, 65 CCU on only 10K visits with 92% likes. 95 CCU on 19K visits (4,960/1M, hot). 92% likes, 21 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 84/100."
+   "why": "Classic American diner tycoon, 65 CCU on only 10K visits with 92% likes. 95 CCU on 19K visits (4,960/1M, hot). 92% likes, 21 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 84/100.",
+   "age": 15,
+   "nite": true,
+   "nite_score": 55.7
   },
   {
    "rank": 75,
@@ -1208,7 +1376,10 @@
    "ai": 83,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Rush into burning buildings to rescue animals; 133 CCU on 51K visits. 149 CCU on 51K visits (2,934/1M, hot). 92% likes, 108 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 83/100."
+   "why": "Rush into burning buildings to rescue animals; 133 CCU on 51K visits. 149 CCU on 51K visits (2,934/1M, hot). 92% likes, 108 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 83/100.",
+   "age": 5,
+   "nite": true,
+   "nite_score": 50.1
   },
   {
    "rank": 76,
@@ -1224,7 +1395,9 @@
    "ai": 82,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Roll for eggs, 71 CCU on 16K visits. 82 CCU on 16K visits (5,193/1M, hot). 80% likes, 18 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 82/100."
+   "why": "Roll for eggs, 71 CCU on 16K visits. 82 CCU on 16K visits (5,193/1M, hot). 80% likes, 18 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 82/100.",
+   "age": 65,
+   "nite": false
   },
   {
    "rank": 77,
@@ -1240,7 +1413,10 @@
    "ai": 81,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Throw balls to catch money-making pets; throw format Misfits owns. 107 CCU on 50K visits (2,159/1M, hot). 89% likes, 126 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 81/100."
+   "why": "Throw balls to catch money-making pets; throw format Misfits owns. 107 CCU on 50K visits (2,159/1M, hot). 89% likes, 126 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 81/100.",
+   "age": 19,
+   "nite": true,
+   "nite_score": 41.2
   },
   {
    "rank": 78,
@@ -1256,7 +1432,10 @@
    "ai": 81,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Buy mystery boxes and sell watches, 96% likes. 61 CCU on 20K visits (3,095/1M, hot). 96% likes, 9 favorites per 1K visits. Updated 2d ago. 13 gamepasses. Your AI: 81/100."
+   "why": "Buy mystery boxes and sell watches, 96% likes. 61 CCU on 20K visits (3,095/1M, hot). 96% likes, 9 favorites per 1K visits. Updated 2d ago. 13 gamepasses. Your AI: 81/100.",
+   "age": 17,
+   "nite": true,
+   "nite_score": 58.7
   },
   {
    "rank": 79,
@@ -1272,7 +1451,9 @@
    "ai": 83,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Build, run and sell your own cars; deep builder in beta. 70 CCU on 30K visits (2,368/1M, hot). 81% likes, 40 favorites per 1K visits. Up 71% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 83/100."
+   "why": "Build, run and sell your own cars; deep builder in beta. 70 CCU on 30K visits (2,368/1M, hot). 81% likes, 40 favorites per 1K visits. Up 71% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 83/100.",
+   "age": 30,
+   "nite": false
   },
   {
    "rank": 80,
@@ -1288,7 +1469,10 @@
    "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Buy wrecked cars, fix and flip them; 92% likes. 92 CCU on 53K visits (1,749/1M, hot). 92% likes, 16 favorites per 1K visits. Updated 6d ago. 20 gamepasses. Your AI: 78/100."
+   "why": "Buy wrecked cars, fix and flip them; 92% likes. 92 CCU on 53K visits (1,749/1M, hot). 92% likes, 16 favorites per 1K visits. Updated 6d ago. 20 gamepasses. Your AI: 78/100.",
+   "age": 23,
+   "nite": true,
+   "nite_score": 46.6
   },
   {
    "rank": 81,
@@ -1304,7 +1488,10 @@
    "ai": 81,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Snipe monsters down a lane and catch them; 96% likes on only 19K visits. 45 CCU on 25K visits (1,784/1M, hot). 96% likes, 234 favorites per 1K visits. Updated today. 18 gamepasses. Your AI: 81/100."
+   "why": "Snipe monsters down a lane and catch them; 96% likes on only 19K visits. 45 CCU on 25K visits (1,784/1M, hot). 96% likes, 234 favorites per 1K visits. Updated today. 18 gamepasses. Your AI: 81/100.",
+   "age": 9,
+   "nite": true,
+   "nite_score": 55.2
   },
   {
    "rank": 82,
@@ -1320,7 +1507,10 @@
    "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Cook orders and grow a home-kitchen food business. 69 CCU on 37K visits (1,869/1M, hot). 92% likes, 13 favorites per 1K visits. Updated 2d ago. 6 gamepasses. Your AI: 80/100."
+   "why": "Cook orders and grow a home-kitchen food business. 69 CCU on 37K visits (1,869/1M, hot). 92% likes, 13 favorites per 1K visits. Updated 2d ago. 6 gamepasses. Your AI: 80/100.",
+   "age": 15,
+   "nite": true,
+   "nite_score": 46.6
   },
   {
    "rank": 83,
@@ -1336,7 +1526,10 @@
    "ai": 81,
    "tier": "C",
    "partner": "Creator Exchange / Misfits",
-   "why": "Cozy farm-and-pets valley builder, 94% likes on 29K visits. 81 CCU on 30K visits (2,663/1M, hot). 94% likes, 8 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 81/100."
+   "why": "Cozy farm-and-pets valley builder, 94% likes on 29K visits. 81 CCU on 30K visits (2,663/1M, hot). 94% likes, 8 favorites per 1K visits. Updated today. 4 gamepasses. Your AI: 81/100.",
+   "age": 41,
+   "nite": true,
+   "nite_score": 52.6
   },
   {
    "rank": 84,
@@ -1352,7 +1545,10 @@
    "ai": 88,
    "tier": "C",
    "partner": "Xolbor / Misfits",
-   "why": "Dig down 10 layers to the core; your AI rates it 89. 46 CCU on 22K visits (2,095/1M, hot). 87% likes, 55 favorites per 1K visits. Updated today. 14 gamepasses. Your AI: 88/100."
+   "why": "Dig down 10 layers to the core; your AI rates it 89. 46 CCU on 22K visits (2,095/1M, hot). 87% likes, 55 favorites per 1K visits. Updated today. 14 gamepasses. Your AI: 88/100.",
+   "age": 6,
+   "nite": true,
+   "nite_score": 40.3
   },
   {
    "rank": 85,
@@ -1368,7 +1564,9 @@
    "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Smash crates, get stronger, hatch pets. 116 CCU on 65K visits (1,794/1M, hot). 84% likes, 67 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 78/100."
+   "why": "Smash crates, get stronger, hatch pets. 116 CCU on 65K visits (1,794/1M, hot). 84% likes, 67 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 78/100.",
+   "age": 85,
+   "nite": false
   },
   {
    "rank": 86,
@@ -1384,7 +1582,9 @@
    "ai": 88,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Open gacha card packs; your AI rates it 88. 46 CCU on 21K visits (2,240/1M, hot). 85% likes, 57 favorites per 1K visits. Updated today. 18 gamepasses. Your AI: 88/100."
+   "why": "Open gacha card packs; your AI rates it 88. 46 CCU on 21K visits (2,240/1M, hot). 85% likes, 57 favorites per 1K visits. Updated today. 18 gamepasses. Your AI: 88/100.",
+   "age": 31,
+   "nite": false
   },
   {
    "rank": 87,
@@ -1400,7 +1600,10 @@
    "ai": 79,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Clicker with rebirths and pets, 94% likes. 127 CCU on 82K visits (1,547/1M, hot). 94% likes. Updated today. 18 gamepasses. Your AI: 79/100."
+   "why": "Clicker with rebirths and pets, 94% likes. 127 CCU on 82K visits (1,547/1M, hot). 94% likes. Updated today. 18 gamepasses. Your AI: 79/100.",
+   "age": 34,
+   "nite": true,
+   "nite_score": 48.4
   },
   {
    "rank": 88,
@@ -1416,7 +1619,9 @@
    "ai": 73,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Pet hatching with huge pets, 72 CCU on 46K visits. 72 CCU on 46K visits (1,579/1M, hot). 88% likes, 13 favorites per 1K visits. Updated today. 11 gamepasses. Your AI: 73/100."
+   "why": "Pet hatching with huge pets, 72 CCU on 46K visits. 72 CCU on 46K visits (1,579/1M, hot). 88% likes, 13 favorites per 1K visits. Updated today. 11 gamepasses. Your AI: 73/100.",
+   "age": 276,
+   "nite": false
   },
   {
    "rank": 89,
@@ -1432,7 +1637,9 @@
    "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Buy a small football club and grow it (fictional clubs). 119 CCU on 68K visits (1,760/1M, hot). 82% likes, 12 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 80/100."
+   "why": "Buy a small football club and grow it (fictional clubs). 119 CCU on 68K visits (1,760/1M, hot). 82% likes, 12 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 80/100.",
+   "age": 34,
+   "nite": false
   },
   {
    "rank": 90,
@@ -1448,7 +1655,9 @@
    "ai": 82,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Kick an egg and outrun the wave. 59 CCU on 26K visits (2,266/1M, hot). 82% likes, 25 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 82/100."
+   "why": "Kick an egg and outrun the wave. 59 CCU on 26K visits (2,266/1M, hot). 82% likes, 25 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 82/100.",
+   "age": 20,
+   "nite": false
   },
   {
    "rank": 91,
@@ -1464,7 +1673,10 @@
    "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Throw bait and catch sea monsters; fishing closed your last deal. 42 CCU on 28K visits (1,504/1M, hot). 90% likes, 99 favorites per 1K visits. Updated today. 10 gamepasses. Your AI: 80/100."
+   "why": "Throw bait and catch sea monsters; fishing closed your last deal. 42 CCU on 28K visits (1,504/1M, hot). 90% likes, 99 favorites per 1K visits. Updated today. 10 gamepasses. Your AI: 80/100.",
+   "age": 14,
+   "nite": true,
+   "nite_score": 41.5
   },
   {
    "rank": 92,
@@ -1480,7 +1692,9 @@
    "ai": 73,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Planet-hopping RPG fighter with a small loyal crowd and 91% likes. 69 CCU on 41K visits (1,692/1M, hot). 92% likes, 17 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 73/100."
+   "why": "Planet-hopping RPG fighter with a small loyal crowd and 91% likes. 69 CCU on 41K visits (1,692/1M, hot). 92% likes, 17 favorites per 1K visits. Updated today. 1 gamepasses. Your AI: 73/100.",
+   "age": 1494,
+   "nite": false
   },
   {
    "rank": 93,
@@ -1496,7 +1710,9 @@
    "ai": 86,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Mining factory builder, 60 CCU on 24K visits; your AI rates it 87. 46 CCU on 25K visits (1,849/1M, hot). 84% likes, 35 favorites per 1K visits. Down 8% vs 3 days ago. Updated 2d ago. 5 gamepasses. Your AI: 86/100."
+   "why": "Mining factory builder, 60 CCU on 24K visits; your AI rates it 87. 46 CCU on 25K visits (1,849/1M, hot). 84% likes, 35 favorites per 1K visits. Down 8% vs 3 days ago. Updated 2d ago. 5 gamepasses. Your AI: 86/100.",
+   "age": 64,
+   "nite": false
   },
   {
    "rank": 94,
@@ -1512,7 +1728,9 @@
    "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Buy wrecks and fix them up in your scrapyard garage. 91 CCU on 54K visits (1,688/1M, hot). 83% likes. Up 15% vs 3 days ago. Updated 3d ago. 8 gamepasses. Your AI: 78/100."
+   "why": "Buy wrecks and fix them up in your scrapyard garage. 91 CCU on 54K visits (1,688/1M, hot). 83% likes. Up 15% vs 3 days ago. Updated 3d ago. 8 gamepasses. Your AI: 78/100.",
+   "age": 39,
+   "nite": false
   },
   {
    "rank": 95,
@@ -1528,7 +1746,10 @@
    "ai": 78,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Throw-for-animals format with fishing bait, 96% likes. 53 CCU on 32K visits (1,639/1M, hot). 96% likes. Updated 2d ago. 2 gamepasses. Your AI: 78/100."
+   "why": "Throw-for-animals format with fishing bait, 96% likes. 53 CCU on 32K visits (1,639/1M, hot). 96% likes. Updated 2d ago. 2 gamepasses. Your AI: 78/100.",
+   "age": 10,
+   "nite": true,
+   "nite_score": 54.2
   },
   {
    "rank": 96,
@@ -1544,7 +1765,10 @@
    "ai": 85,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Creature-evolution survival in its first playtest, 93% likes; reach the dev before release. 234 CCU on 31K visits (7,609/1M, hot). 94% likes, 19 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 85/100."
+   "why": "Creature-evolution survival in its first playtest, 93% likes; reach the dev before release. 234 CCU on 31K visits (7,609/1M, hot). 94% likes, 19 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 85/100.",
+   "age": 11,
+   "nite": true,
+   "nite_score": 62.3
   },
   {
    "rank": 97,
@@ -1560,7 +1784,9 @@
    "ai": 90,
    "tier": "B",
    "partner": "Xolbor / Misfits",
-   "why": "Tycoon you marked good. 259 CCU on 44K visits (5,940/1M, hot). 80% likes, 58 favorites per 1K visits. Up 74% vs 3 days ago. Updated today. 5 gamepasses. Your AI: 90/100."
+   "why": "Tycoon you marked good. 259 CCU on 44K visits (5,940/1M, hot). 80% likes, 58 favorites per 1K visits. Up 74% vs 3 days ago. Updated today. 5 gamepasses. Your AI: 90/100.",
+   "age": 22,
+   "nite": false
   },
   {
    "rank": 98,
@@ -1576,7 +1802,9 @@
    "ai": 88,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "Tycoon you marked good; new Season 1 event and back on the rise. 711 CCU on 106K visits (6,707/1M, hot). 75% likes. Up 111% vs 3 days ago. Updated today. 29 gamepasses. Your AI: 88/100."
+   "why": "Tycoon you marked good; new Season 1 event and back on the rise. 711 CCU on 106K visits (6,707/1M, hot). 75% likes. Up 111% vs 3 days ago. Updated today. 29 gamepasses. Your AI: 88/100.",
+   "age": 63,
+   "nite": false
   },
   {
    "rank": 99,
@@ -1592,7 +1820,9 @@
    "ai": 79,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Cookie factory tycoon you marked good; 2.8K CCU, likes just at 75% so it's a backup. 8,781 CCU on 781K visits (11,240/1M, hot). 76% likes. Up 427% vs 3 days ago. Updated 1d ago. 11 gamepasses. Your AI: 79/100."
+   "why": "Cookie factory tycoon you marked good; 2.8K CCU, likes just at 75% so it's a backup. 8,781 CCU on 781K visits (11,240/1M, hot). 76% likes. Up 427% vs 3 days ago. Updated 1d ago. 11 gamepasses. Your AI: 79/100.",
+   "age": 139,
+   "nite": false
   },
   {
    "rank": 100,
@@ -1608,7 +1838,9 @@
    "ai": 83,
    "tier": "B",
    "partner": "Misfits / Increates",
-   "why": "1,383 CCU on 267K visits (5,189/1M, hot). 80% likes, 50 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 83/100."
+   "why": "1,383 CCU on 267K visits (5,189/1M, hot). 80% likes, 50 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 83/100.",
+   "age": 18,
+   "nite": false
   },
   {
    "rank": 101,
@@ -1624,7 +1856,9 @@
    "ai": 83,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "House-renovation sim with 2.5K CCU; likes a bit lower so it's a backup. 4,977 CCU on 969K visits (5,137/1M, hot). 76% likes, 12 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 83/100."
+   "why": "House-renovation sim with 2.5K CCU; likes a bit lower so it's a backup. 4,977 CCU on 969K visits (5,137/1M, hot). 76% likes, 12 favorites per 1K visits. Updated today. 13 gamepasses. Your AI: 83/100.",
+   "age": 27,
+   "nite": false
   },
   {
    "rank": 102,
@@ -1640,7 +1874,9 @@
    "ai": 82,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Build and upgrade engines; 3.6K CCU on 254K visits and climbing fast, likes a bit low so it's a backup. 4,318 CCU on 581K visits (7,435/1M, hot). 77% likes, 10 favorites per 1K visits. Updated 4d ago. 6 gamepasses. Your AI: 82/100."
+   "why": "Build and upgrade engines; 3.6K CCU on 254K visits and climbing fast, likes a bit low so it's a backup. 4,318 CCU on 581K visits (7,435/1M, hot). 77% likes, 10 favorites per 1K visits. Updated 4d ago. 6 gamepasses. Your AI: 82/100.",
+   "age": 19,
+   "nite": false
   },
   {
    "rank": 103,
@@ -1656,7 +1892,10 @@
    "ai": 88,
    "tier": "B",
    "partner": "Xolbor / Misfits",
-   "why": "Thrift-shop tycoon with rare finds; your AI's top score. 172 CCU on 56K visits (3,094/1M, hot). 96% likes, 10 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 88/100."
+   "why": "Thrift-shop tycoon with rare finds; your AI's top score. 172 CCU on 56K visits (3,094/1M, hot). 96% likes, 10 favorites per 1K visits. Updated today. 8 gamepasses. Your AI: 88/100.",
+   "age": 28,
+   "nite": true,
+   "nite_score": 59.6
   },
   {
    "rank": 104,
@@ -1672,7 +1911,9 @@
    "ai": 82,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Steer drones and missiles to sink ships; fresh 16-day-old game. 172 CCU on 41K visits (4,212/1M, hot). 84% likes. Up 493% vs 3 days ago. Updated today. 8 gamepasses. Your AI: 82/100."
+   "why": "Steer drones and missiles to sink ships; fresh 16-day-old game. 172 CCU on 41K visits (4,212/1M, hot). 84% likes. Up 493% vs 3 days ago. Updated today. 8 gamepasses. Your AI: 82/100.",
+   "age": 16,
+   "nite": false
   },
   {
    "rank": 105,
@@ -1688,7 +1929,10 @@
    "ai": 82,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Steer thrown weapons through rings at giant bosses; fresh twist. 218 CCU on 58K visits (3,729/1M, hot). 92% likes, 6 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 82/100."
+   "why": "Steer thrown weapons through rings at giant bosses; fresh twist. 218 CCU on 58K visits (3,729/1M, hot). 92% likes, 6 favorites per 1K visits. Updated today. 9 gamepasses. Your AI: 82/100.",
+   "age": 40,
+   "nite": true,
+   "nite_score": 52.6
   },
   {
    "rank": 106,
@@ -1704,7 +1948,9 @@
    "ai": 83,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "435 CCU on 60K visits (7,228/1M, hot). 80% likes. Updated today. 2 gamepasses. Your AI: 83/100."
+   "why": "435 CCU on 60K visits (7,228/1M, hot). 80% likes. Updated today. 2 gamepasses. Your AI: 83/100.",
+   "age": 13,
+   "nite": false
   },
   {
    "rank": 107,
@@ -1720,7 +1966,9 @@
    "ai": 84,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Classic Durak card game; huge in Eastern Europe and very sticky. 208 CCU on 42K visits (4,974/1M, hot). 79% likes, 18 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 84/100."
+   "why": "Classic Durak card game; huge in Eastern Europe and very sticky. 208 CCU on 42K visits (4,974/1M, hot). 79% likes, 18 favorites per 1K visits. Updated today. 3 gamepasses. Your AI: 84/100.",
+   "age": 22,
+   "nite": false
   },
   {
    "rank": 108,
@@ -1736,7 +1984,10 @@
    "ai": 78,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Cast-for-fish with trading; 91% likes. 236 CCU on 127K visits (1,860/1M, hot). 90% likes, 21 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 78/100."
+   "why": "Cast-for-fish with trading; 91% likes. 236 CCU on 127K visits (1,860/1M, hot). 90% likes, 21 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 78/100.",
+   "age": 8,
+   "nite": true,
+   "nite_score": 42.4
   },
   {
    "rank": 109,
@@ -1752,7 +2003,9 @@
    "ai": 83,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Pet-hunting RPG with collectible cards across floating islands. 167 CCU on 61K visits (2,754/1M, hot). 85% likes, 13 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 83/100."
+   "why": "Pet-hunting RPG with collectible cards across floating islands. 167 CCU on 61K visits (2,754/1M, hot). 85% likes, 13 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 83/100.",
+   "age": 16,
+   "nite": false
   },
   {
    "rank": 110,
@@ -1768,7 +2021,9 @@
    "ai": 76,
    "tier": "B",
    "partner": "Misfits / Increates",
-   "why": "Pawn-shop haggling and storage auctions; 1.1K CCU. 1,060 CCU on 531K visits (1,996/1M, hot). 76% likes, 8 favorites per 1K visits. Down 29% vs 3 days ago. Updated today. 18 gamepasses. Your AI: 76/100."
+   "why": "Pawn-shop haggling and storage auctions; 1.1K CCU. 1,060 CCU on 531K visits (1,996/1M, hot). 76% likes, 8 favorites per 1K visits. Down 29% vs 3 days ago. Updated today. 18 gamepasses. Your AI: 76/100.",
+   "age": 32,
+   "nite": false
   },
   {
    "rank": 111,
@@ -1784,7 +2039,9 @@
    "ai": 74,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "264 CCU on 109K visits (2,417/1M, hot). 77% likes, 61 favorites per 1K visits. Updated 1d ago. 41 gamepasses. Your AI: 74/100."
+   "why": "264 CCU on 109K visits (2,417/1M, hot). 77% likes, 61 favorites per 1K visits. Updated 1d ago. 41 gamepasses. Your AI: 74/100.",
+   "age": 112,
+   "nite": false
   },
   {
    "rank": 112,
@@ -1800,7 +2057,9 @@
    "ai": 74,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "Survive 100 days on an alien planet; 900 CCU. 822 CCU on 697K visits (1,179/1M, hot). 79% likes, 44 favorites per 1K visits. Down 22% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 74/100."
+   "why": "Survive 100 days on an alien planet; 900 CCU. 822 CCU on 697K visits (1,179/1M, hot). 79% likes, 44 favorites per 1K visits. Down 22% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 74/100.",
+   "age": 101,
+   "nite": false
   },
   {
    "rank": 113,
@@ -1816,7 +2075,9 @@
    "ai": 77,
    "tier": "B",
    "partner": "Locked In / Misfits",
-   "why": "Cat-themed parkour obby, 197 CCU on 40K visits. 161 CCU on 58K visits (2,769/1M, hot). 78% likes, 80 favorites per 1K visits. Updated 4d ago. 16 gamepasses. Your AI: 77/100."
+   "why": "Cat-themed parkour obby, 197 CCU on 40K visits. 161 CCU on 58K visits (2,769/1M, hot). 78% likes, 80 favorites per 1K visits. Updated 4d ago. 16 gamepasses. Your AI: 77/100.",
+   "age": 29,
+   "nite": false
   },
   {
    "rank": 114,
@@ -1832,7 +2093,9 @@
    "ai": 77,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Build a fort before the lights go out in the Backrooms. 225 CCU on 159K visits (1,412/1M, hot). 84% likes, 60 favorites per 1K visits. Updated 2d ago. 6 gamepasses. Your AI: 77/100."
+   "why": "Build a fort before the lights go out in the Backrooms. 225 CCU on 159K visits (1,412/1M, hot). 84% likes, 60 favorites per 1K visits. Updated 2d ago. 6 gamepasses. Your AI: 77/100.",
+   "age": 23,
+   "nite": false
   },
   {
    "rank": 115,
@@ -1848,7 +2111,9 @@
    "ai": 69,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "Train-and-roll format for animals, updates every Saturday. 461 CCU on 185K visits (2,485/1M, hot). 79% likes, 9 favorites per 1K visits. Updated 6d ago. 4 gamepasses. Your AI: 69/100."
+   "why": "Train-and-roll format for animals, updates every Saturday. 461 CCU on 185K visits (2,485/1M, hot). 79% likes, 9 favorites per 1K visits. Updated 6d ago. 4 gamepasses. Your AI: 69/100.",
+   "age": 22,
+   "nite": false
   },
   {
    "rank": 116,
@@ -1864,7 +2129,9 @@
    "ai": 77,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "178 CCU on 160K visits (1,113/1M, hot). 82% likes, 121 favorites per 1K visits. Updated today. 34 gamepasses. Your AI: 77/100."
+   "why": "178 CCU on 160K visits (1,113/1M, hot). 82% likes, 121 favorites per 1K visits. Updated today. 34 gamepasses. Your AI: 77/100.",
+   "age": 26,
+   "nite": false
   },
   {
    "rank": 117,
@@ -1880,7 +2147,9 @@
    "ai": 65,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "202 CCU on 267K visits (757/1M, healthy). 91% likes, 25 favorites per 1K visits. Updated today. 32 gamepasses. Your AI: 65/100."
+   "why": "202 CCU on 267K visits (757/1M, healthy). 91% likes, 25 favorites per 1K visits. Updated today. 32 gamepasses. Your AI: 65/100.",
+   "age": 147,
+   "nite": false
   },
   {
    "rank": 118,
@@ -1896,7 +2165,9 @@
    "ai": 76,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "280 CCU on 204K visits (1,373/1M, hot). 79% likes. Updated today. 58 gamepasses. Your AI: 76/100."
+   "why": "280 CCU on 204K visits (1,373/1M, hot). 79% likes. Updated today. 58 gamepasses. Your AI: 76/100.",
+   "age": 33,
+   "nite": false
   },
   {
    "rank": 119,
@@ -1912,7 +2183,9 @@
    "ai": 71,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "+1 strength fishing; fishing closed your last deal. 192 CCU on 136K visits (1,416/1M, hot). 93% likes, 6 favorites per 1K visits. Down 24% vs 3 days ago. Updated 2d ago. 2 gamepasses. Your AI: 71/100."
+   "why": "+1 strength fishing; fishing closed your last deal. 192 CCU on 136K visits (1,416/1M, hot). 93% likes, 6 favorites per 1K visits. Down 24% vs 3 days ago. Updated 2d ago. 2 gamepasses. Your AI: 71/100.",
+   "age": 43,
+   "nite": false
   },
   {
    "rank": 120,
@@ -1928,7 +2201,9 @@
    "ai": 76,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Delivery driver job game with a big Nov 15 update. 216 CCU on 192K visits (1,126/1M, hot). 79% likes, 26 favorites per 1K visits. Down 35% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 76/100."
+   "why": "Delivery driver job game with a big Nov 15 update. 216 CCU on 192K visits (1,126/1M, hot). 79% likes, 26 favorites per 1K visits. Down 35% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 76/100.",
+   "age": 29,
+   "nite": false
   },
   {
    "rank": 121,
@@ -1944,7 +2219,9 @@
    "ai": 78,
    "tier": "B",
    "partner": "Indigo / Creator Exchange",
-   "why": "Ragdoll destruction sandbox with a big armory; brand new and climbing fast. 253 CCU on 165K visits (1,536/1M, hot). 78% likes. Down 21% vs 3 days ago. Updated today. 11 gamepasses. Your AI: 78/100."
+   "why": "Ragdoll destruction sandbox with a big armory; brand new and climbing fast. 253 CCU on 165K visits (1,536/1M, hot). 78% likes. Down 21% vs 3 days ago. Updated today. 11 gamepasses. Your AI: 78/100.",
+   "age": 6,
+   "nite": false
   },
   {
    "rank": 122,
@@ -1960,7 +2237,9 @@
    "ai": 73,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "Border-crossing tycoon; 770 CCU. 695 CCU on 900K visits (772/1M, healthy). 76% likes, 6 favorites per 1K visits. Updated 4d ago. 2 gamepasses. Your AI: 73/100."
+   "why": "Border-crossing tycoon; 770 CCU. 695 CCU on 900K visits (772/1M, healthy). 76% likes, 6 favorites per 1K visits. Updated 4d ago. 2 gamepasses. Your AI: 73/100.",
+   "age": 51,
+   "nite": false
   },
   {
    "rank": 123,
@@ -1976,7 +2255,9 @@
    "ai": 67,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "212 CCU on 199K visits (1,063/1M, hot). 78% likes, 30 favorites per 1K visits. Down 35% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 67/100."
+   "why": "212 CCU on 199K visits (1,063/1M, hot). 78% likes, 30 favorites per 1K visits. Down 35% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 67/100.",
+   "age": 106,
+   "nite": false
   },
   {
    "rank": 124,
@@ -1992,7 +2273,9 @@
    "ai": 53,
    "tier": "B",
    "partner": "Indigo / Creator Exchange",
-   "why": "167 CCU on 264K visits (633/1M, healthy). 86% likes, 16 favorites per 1K visits. Updated 4d ago. 13 gamepasses. Your AI: 53/100."
+   "why": "167 CCU on 264K visits (633/1M, healthy). 86% likes, 16 favorites per 1K visits. Updated 4d ago. 13 gamepasses. Your AI: 53/100.",
+   "age": 218,
+   "nite": false
   },
   {
    "rank": 125,
@@ -2008,7 +2291,9 @@
    "ai": 47,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Cozy study cafe with 96% likes. 225 CCU on 525K visits (429/1M, healthy). 96% likes, 14 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 47/100."
+   "why": "Cozy study cafe with 96% likes. 225 CCU on 525K visits (429/1M, healthy). 96% likes, 14 favorites per 1K visits. Updated today. 2 gamepasses. Your AI: 47/100.",
+   "age": 67,
+   "nite": false
   },
   {
    "rank": 126,
@@ -2024,7 +2309,9 @@
    "ai": 62,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Party word game for 2 to 4 players; a Looped fit. 234 CCU on 294K visits (797/1M, healthy). 90% likes, 5 favorites per 1K visits. Updated 3d ago. 2 gamepasses. Your AI: 62/100."
+   "why": "Party word game for 2 to 4 players; a Looped fit. 234 CCU on 294K visits (797/1M, healthy). 90% likes, 5 favorites per 1K visits. Updated 3d ago. 2 gamepasses. Your AI: 62/100.",
+   "age": 29,
+   "nite": false
   },
   {
    "rank": 127,
@@ -2040,7 +2327,9 @@
    "ai": 41,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "240 CCU on 698K visits (344/1M, healthy). 95% likes, 102 favorites per 1K visits. Updated 3d ago. 4 gamepasses. Your AI: 41/100."
+   "why": "240 CCU on 698K visits (344/1M, healthy). 95% likes, 102 favorites per 1K visits. Updated 3d ago. 4 gamepasses. Your AI: 41/100.",
+   "age": 36,
+   "nite": false
   },
   {
    "rank": 128,
@@ -2056,7 +2345,9 @@
    "ai": 40,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "178 CCU on 755K visits (236/1M, okay). 93% likes, 84 favorites per 1K visits. Updated 3d ago. 15 gamepasses. Your AI: 40/100."
+   "why": "178 CCU on 755K visits (236/1M, okay). 93% likes, 84 favorites per 1K visits. Updated 3d ago. 15 gamepasses. Your AI: 40/100.",
+   "age": 44,
+   "nite": false
   },
   {
    "rank": 129,
@@ -2072,7 +2363,9 @@
    "ai": 39,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "233 CCU on 523K visits (445/1M, healthy). 97% likes, 15 favorites per 1K visits. Updated 9d ago. 5 gamepasses. Your AI: 39/100."
+   "why": "233 CCU on 523K visits (445/1M, healthy). 97% likes, 15 favorites per 1K visits. Updated 9d ago. 5 gamepasses. Your AI: 39/100.",
+   "age": 203,
+   "nite": false
   },
   {
    "rank": 130,
@@ -2088,7 +2381,9 @@
    "ai": 46,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Freestyle ski and snowboard park. 201 CCU on 452K visits (445/1M, healthy). 80% likes, 42 favorites per 1K visits. Down 13% vs 3 days ago. Updated today. 12 gamepasses. Your AI: 46/100."
+   "why": "Freestyle ski and snowboard park. 201 CCU on 452K visits (445/1M, healthy). 80% likes, 42 favorites per 1K visits. Down 13% vs 3 days ago. Updated today. 12 gamepasses. Your AI: 46/100.",
+   "age": 266,
+   "nite": false
   },
   {
    "rank": 131,
@@ -2104,7 +2399,9 @@
    "ai": 52,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "189 CCU on 344K visits (549/1M, healthy). 76% likes, 238 favorites per 1K visits. Updated 11d ago. 8 gamepasses. Your AI: 52/100."
+   "why": "189 CCU on 344K visits (549/1M, healthy). 76% likes, 238 favorites per 1K visits. Updated 11d ago. 8 gamepasses. Your AI: 52/100.",
+   "age": 35,
+   "nite": false
   },
   {
    "rank": 132,
@@ -2120,7 +2417,9 @@
    "ai": 60,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Track and field with 36 events. 151 CCU on 209K visits (721/1M, healthy). 76% likes, 5 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 16 gamepasses. Your AI: 60/100."
+   "why": "Track and field with 36 events. 151 CCU on 209K visits (721/1M, healthy). 76% likes, 5 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 16 gamepasses. Your AI: 60/100.",
+   "age": 36,
+   "nite": false
   },
   {
    "rank": 133,
@@ -2136,7 +2435,9 @@
    "ai": 58,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Game-store tycoon with minigames; 156 CCU. 153 CCU on 226K visits (677/1M, healthy). 77% likes. Updated 2d ago. 2 gamepasses. Your AI: 58/100."
+   "why": "Game-store tycoon with minigames; 156 CCU. 153 CCU on 226K visits (677/1M, healthy). 77% likes. Updated 2d ago. 2 gamepasses. Your AI: 58/100.",
+   "age": 30,
+   "nite": false
   },
   {
    "rank": 134,
@@ -2152,7 +2453,9 @@
    "ai": 35,
    "tier": "B",
    "partner": "Indigo / Creator Exchange",
-   "why": "184 CCU on 596K visits (309/1M, healthy). 92% likes. Updated 4d ago. 7 gamepasses. Your AI: 35/100."
+   "why": "184 CCU on 596K visits (309/1M, healthy). 92% likes. Updated 4d ago. 7 gamepasses. Your AI: 35/100.",
+   "age": 35,
+   "nite": false
   },
   {
    "rank": 135,
@@ -2168,7 +2471,9 @@
    "ai": 39,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "171 CCU on 466K visits (367/1M, healthy). 76% likes, 6 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 39/100."
+   "why": "171 CCU on 466K visits (367/1M, healthy). 76% likes, 6 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 39/100.",
+   "age": 52,
+   "nite": false
   },
   {
    "rank": 136,
@@ -2184,7 +2489,9 @@
    "ai": 31,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Survival with wolf taming and classes. 164 CCU on 546K visits (300/1M, healthy). 76% likes, 115 favorites per 1K visits. Down 36% vs 3 days ago. Updated 4d ago. 3 gamepasses. Your AI: 31/100."
+   "why": "Survival with wolf taming and classes. 164 CCU on 546K visits (300/1M, healthy). 76% likes, 115 favorites per 1K visits. Down 36% vs 3 days ago. Updated 4d ago. 3 gamepasses. Your AI: 31/100.",
+   "age": 43,
+   "nite": false
   },
   {
    "rank": 137,
@@ -2200,7 +2507,8 @@
    "ai": 73,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Creek fishing with a giant update and 92% likes. 576 CCU on 434K visits (1,327/1M, hot). 92% likes. Down 43% vs 3 days ago. Updated today. 45 gamepasses. Your AI: 73/100."
+   "why": "Creek fishing with a giant update and 92% likes. 576 CCU on 434K visits (1,327/1M, hot). 92% likes. Down 43% vs 3 days ago. Updated today. 45 gamepasses. Your AI: 73/100.",
+   "nite": false
   },
   {
    "rank": 138,
@@ -2216,7 +2524,8 @@
    "ai": 82,
    "tier": "C",
    "partner": "Indigo / Locked In",
-   "why": "+1 robot boxing evolution, 89 CCU on 18K visits. 55 CCU on 18K visits (3,038/1M, hot). 81% likes, 26 favorites per 1K visits. Updated today. 17 gamepasses. Your AI: 82/100."
+   "why": "+1 robot boxing evolution, 89 CCU on 18K visits. 55 CCU on 18K visits (3,038/1M, hot). 81% likes, 26 favorites per 1K visits. Updated today. 17 gamepasses. Your AI: 82/100.",
+   "nite": false
   },
   {
    "rank": 139,
@@ -2232,7 +2541,8 @@
    "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Laundry shop with an anomaly twist. 118 CCU on 66K visits (1,775/1M, hot). 80% likes, 33 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 80/100."
+   "why": "Laundry shop with an anomaly twist. 118 CCU on 66K visits (1,775/1M, hot). 80% likes, 33 favorites per 1K visits. Updated today. 7 gamepasses. Your AI: 80/100.",
+   "nite": false
   },
   {
    "rank": 140,
@@ -2248,7 +2558,8 @@
    "ai": 82,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Magic-shop tycoon where you craft items; dev patches fast. 67 CCU on 29K visits (2,299/1M, hot). 87% likes, 54 favorites per 1K visits. Down 9% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 82/100."
+   "why": "Magic-shop tycoon where you craft items; dev patches fast. 67 CCU on 29K visits (2,299/1M, hot). 87% likes, 54 favorites per 1K visits. Down 9% vs 3 days ago. Updated today. 4 gamepasses. Your AI: 82/100.",
+   "nite": false
   },
   {
    "rank": 141,
@@ -2264,7 +2575,8 @@
    "ai": 80,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Throw coins for animals; throw format Misfits owns. 46 CCU on 19K visits (2,405/1M, hot). 83% likes. Updated today. 4 gamepasses. Your AI: 80/100."
+   "why": "Throw coins for animals; throw format Misfits owns. 46 CCU on 19K visits (2,405/1M, hot). 83% likes. Updated today. 4 gamepasses. Your AI: 80/100.",
+   "nite": false
   },
   {
    "rank": 142,
@@ -2280,7 +2592,8 @@
    "ai": 76,
    "tier": "B",
    "partner": "Misfits / Indigo",
-   "why": "Physics MMA fighter in beta. 156 CCU on 108K visits (1,440/1M, hot). 86% likes, 6 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 76/100."
+   "why": "Physics MMA fighter in beta. 156 CCU on 108K visits (1,440/1M, hot). 86% likes, 6 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 76/100.",
+   "nite": false
   },
   {
    "rank": 143,
@@ -2296,7 +2609,8 @@
    "ai": 71,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Bike wheelie game with friends; your Bikelife Poland and Wheelie Life picks were good ones. 649 CCU on 417K visits (1,558/1M, hot). 91% likes, 76 favorites per 1K visits. Down 41% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 71/100."
+   "why": "Bike wheelie game with friends; your Bikelife Poland and Wheelie Life picks were good ones. 649 CCU on 417K visits (1,558/1M, hot). 91% likes, 76 favorites per 1K visits. Down 41% vs 3 days ago. Updated today. 3 gamepasses. Your AI: 71/100.",
+   "nite": false
   },
   {
    "rank": 144,
@@ -2312,7 +2626,8 @@
    "ai": 69,
    "tier": "A",
    "partner": "Increates / Locked In",
-   "why": "Car dealer sim: buy, customise, sell, with a warehouse update. 671 CCU on 731K visits (917/1M, healthy). 82% likes, 7 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 69/100."
+   "why": "Car dealer sim: buy, customise, sell, with a warehouse update. 671 CCU on 731K visits (917/1M, healthy). 82% likes, 7 favorites per 1K visits. Down 42% vs 3 days ago. Updated today. 10 gamepasses. Your AI: 69/100.",
+   "nite": false
   },
   {
    "rank": 145,
@@ -2328,7 +2643,8 @@
    "ai": 81,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Pixel farm with seasonal update, 93% likes. 115 CCU on 72K visits (1,590/1M, hot). 93% likes, 36 favorites per 1K visits. Updated 1d ago. 7 gamepasses. Your AI: 81/100."
+   "why": "Pixel farm with seasonal update, 93% likes. 115 CCU on 72K visits (1,590/1M, hot). 93% likes, 36 favorites per 1K visits. Updated 1d ago. 7 gamepasses. Your AI: 81/100.",
+   "nite": false
   },
   {
    "rank": 146,
@@ -2344,7 +2660,8 @@
    "ai": 75,
    "tier": "C",
    "partner": "Misfits / Indigo",
-   "why": "Open emoji packs and fill a 90-emoji board; simple collector. 71 CCU on 44K visits (1,607/1M, hot). 88% likes. Updated 4d ago. 5 gamepasses. Your AI: 75/100."
+   "why": "Open emoji packs and fill a 90-emoji board; simple collector. 71 CCU on 44K visits (1,607/1M, hot). 88% likes. Updated 4d ago. 5 gamepasses. Your AI: 75/100.",
+   "nite": false
   },
   {
    "rank": 147,
@@ -2360,7 +2677,8 @@
    "ai": 73,
    "tier": "B",
    "partner": "Increates / Locked In",
-   "why": "Weapon-shop tycoon with seasonal passes; 347 CCU. 335 CCU on 330K visits (1,015/1M, hot). 78% likes, 63 favorites per 1K visits. Down 44% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 73/100."
+   "why": "Weapon-shop tycoon with seasonal passes; 347 CCU. 335 CCU on 330K visits (1,015/1M, hot). 78% likes, 63 favorites per 1K visits. Down 44% vs 3 days ago. Updated today. 6 gamepasses. Your AI: 73/100.",
+   "nite": false
   },
   {
    "rank": 148,
@@ -2376,7 +2694,8 @@
    "ai": 71,
    "tier": "B",
    "partner": "Xolbor / Misfits",
-   "why": "159 CCU on 294K visits (540/1M, healthy). 87% likes, 10 favorites per 1K visits. Down 36% vs 3 days ago. Updated today. 7 gamepasses. Your AI: 71/100."
+   "why": "159 CCU on 294K visits (540/1M, healthy). 87% likes, 10 favorites per 1K visits. Down 36% vs 3 days ago. Updated today. 7 gamepasses. Your AI: 71/100.",
+   "nite": false
   }
  ]
 }

@@ -2525,9 +2525,10 @@ function pClaude() {
   const C = S.claude;
   if (!C) return `<div class="page-h"><div><h1>Claude AI</h1></div></div>` + skel('rows');
   const ALL = C.picks || [], tf = S.ctier || '';
-  const P = tf ? ALL.filter(p => p.tier === tf) : ALL;
+  const P = tf === 'N' ? ALL.filter(p => p.nite).sort((a, b) => (b.nite_score || 0) - (a.nite_score || 0))
+    : tf ? ALL.filter(p => p.tier === tf) : ALL;
   const cnt = t => ALL.filter(p => p.tier === t).length;
-  const seg = `<div class="seg" style="margin-bottom:12px">${[['', 'All', ALL.length], ['A', 'Top picks', cnt('A')], ['C', 'Early gems', cnt('C')], ['B', 'Backups', cnt('B')]]
+  const seg = `<div class="seg" style="margin-bottom:12px">${[['', 'All', ALL.length], ['A', 'Top picks', cnt('A')], ['C', 'Early gems', cnt('C')], ['N', 'Nite Studio', ALL.filter(p => p.nite).length], ['B', 'Backups', cnt('B')]]
     .map(([k, l, n]) => `<button class="${tf === k ? 'on' : ''}" onclick="S.ctier='${k}';render()">${l} <span class="faint">${n}</span></button>`).join('')}</div>`;
   const when = C.generated ? new Date(C.generated * 1000).toLocaleString() : '';
   const head = `<div class="page-h"><div><h1>Claude AI</h1>
@@ -2535,7 +2536,10 @@ function pClaude() {
     ${C.shared === false ? `<div class="small faint" style="margin:-4px 0 10px">Shared marks are off on this server (no Turso keys), so contacted/skip marks are only remembered in this browser.</div>` : ''}
     <div class="card cl-note">${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div>`;
   if (!ALL.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
-  return head + seg + `<div class="cl-list">` + P.map(p => {
+  const niteNote = tf === 'N' ? `<div class="small faint" style="margin:-4px 0 12px">For Nite Studio: new games (under 60 days) that are small (40+ CCU, up to 300K visits), loved (85%+ likes), sticky (1,500+ CCU per 1M visits) and not falling. Best potential first.</div>` : '';
+  if (tf === 'N' && !P.length) return head + seg + niteNote + `<div class="empty"><b>No Nite picks right now</b>New small games that fit show up here after each refresh.</div>`;
+  return head + seg + niteNote + `<div class="cl-list">` + P.map(p => {
+    const nite = p.nite ? `<span class="pill" title="New small game with good potential (Nite Studio)">Nite pick${p.age != null ? ' · ' + p.age + 'd old' : ''}</span>` : '';
     const tier = p.tier === 'A' ? '<span class="pill g">Top pick</span>' : p.tier === 'C' ? '<span class="pill v">Early gem</span>' : '<span class="pill a">Backup</span>';
     const gr = p.g3 == null ? '' : `<span class="pill ${p.g3 >= 0 ? 'g' : 'r'}">${p.g3 >= 0 ? '+' : ''}${Math.round(p.g3 * 100)}% 3d</span>`;
     return `<div class="cl-row">
@@ -2543,7 +2547,7 @@ function pClaude() {
       <div class="cl-main">
         <div class="tgame">${thumb(p.uid)}<div style="min-width:0">
           <a class="tname" href="javascript:void 0" onclick="openGame(${p.uid})" title="${esc(p.name)}">${esc(p.name)}</a>
-          <div class="tsub">${tier} <span>${esc(p.creator || '')}</span> ${p.partner ? `<span class="faint">· send to ${esc(p.partner)}</span>` : ''}</div></div></div>
+          <div class="tsub">${tier} ${nite} <span>${esc(p.creator || '')}</span> ${p.partner ? `<span class="faint">· send to ${esc(p.partner)}</span>` : ''}</div></div></div>
         <div class="cl-why">${esc(p.why)}</div>
       </div>
       <div class="cl-stats num">
