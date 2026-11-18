@@ -1556,6 +1556,22 @@ async def handle_login(request: web.Request) -> web.Response:
     return _page("login.html", request)
 
 
+def _store_error(e: Exception) -> str:
+    """Say why the account store failed, without leaking secrets, so it can be fixed from the message."""
+    m = str(e)
+    if "HTTP 401" in m or "HTTP 403" in m:
+        why = "Turso rejected the token. Paste TURSO_AUTH_TOKEN again in Vercel (or make a new one), then redeploy."
+    elif "HTTP 404" in m:
+        why = "Turso can't find that database. Check TURSO_DATABASE_URL in Vercel."
+    elif "unreachable" in m:
+        why = "Turso didn't answer (" + m.split(":", 1)[-1].strip()[:80] + "). Check TURSO_DATABASE_URL."
+    elif "codec" in m or "ordinal" in m:
+        why = "The Turso settings in Vercel contain odd characters. Paste them again from .env."
+    else:
+        why = type(e).__name__ + ": " + m[:120]
+    return "Couldn't reach the account store. " + why
+
+
 async def api_auth_me(request: web.Request) -> web.Response:
     user = request.get("user")
     return web.json_response({"authenticated": user is not None, "user": user},
@@ -1625,7 +1641,7 @@ async def api_auth_register(request: web.Request) -> web.Response:
         return _no_store({"error": str(e)}, 400)
     except Exception as e:
         print("register error:", e)
-        return _no_store({"error": "Couldn't reach the account store. Try again in a moment."}, 503)
+        return _no_store({"error": _store_error(e)}, 503)
     tok, ttl = auth.create_session(user, remember=bool(body.get("remember", True)))
     resp = _no_store({"ok": True, "user": user})
     _set_auth_cookie(resp, tok, ttl, request)
@@ -1648,7 +1664,7 @@ async def api_auth_login(request: web.Request) -> web.Response:
         user = await _in_thread(auth.authenticate_user, ident, password)
     except Exception as e:
         print("login error:", e)
-        return _no_store({"error": "Couldn't reach the account store. Try again in a moment."}, 503)
+        return _no_store({"error": _store_error(e)}, 503)
     if not user:
         _LOGIN_FAILS.setdefault(key, []).append(time.time())
         return _no_store({"error": "Wrong username or password."}, 401)
