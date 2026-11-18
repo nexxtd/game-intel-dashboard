@@ -10,6 +10,7 @@ sqlite3.IntegrityError, and commit() is a no-op (each statement commits on the s
 """
 import base64
 import json
+import re
 import os
 import sqlite3
 import urllib.error
@@ -74,7 +75,8 @@ class TursoDB:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 data = json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
-            raise sqlite3.OperationalError(f"Turso HTTP {e.code}: {e.read()[:200]!r}") from None
+            hint = f" (token sent: {len(self.token)} chars, starts {self.token[:6]!r}, {self.token.count('.')} dots)"
+            raise sqlite3.OperationalError(f"Turso HTTP {e.code}: {e.read()[:200]!r}{hint}") from None
         except (urllib.error.URLError, TimeoutError) as e:
             raise sqlite3.OperationalError(f"Turso unreachable: {e}") from None
         out = []
@@ -109,6 +111,10 @@ def _clean(v: str) -> str:
     """Pasted keys often pick up invisible characters (zero-width spaces, smart quotes, line breaks)
     that break the HTTP header. URLs and tokens are plain ASCII, so keep only that."""
     out = "".join(c for c in v if 33 <= ord(c) < 127).strip("'\"")
+    # Pasted the whole .env line, quotes, "Bearer ..." or extra text? Pull out the real value
+    m = re.search(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", out) or re.search(r"(?:libsql|https)://[\w.-]+", out)
+    if m:
+        out = m.group(0)
     if out != v.strip():
         print(f"cloud_db: removed {len(v) - len(out)} stray characters from a Turso setting")
     return out
