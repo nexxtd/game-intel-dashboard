@@ -105,10 +105,19 @@ class TursoDB:
 _CONN: dict = {}
 
 
+def _clean(v: str) -> str:
+    """Pasted keys often pick up invisible characters (zero-width spaces, smart quotes, line breaks)
+    that break the HTTP header. URLs and tokens are plain ASCII, so keep only that."""
+    out = "".join(c for c in v if 33 <= ord(c) < 127).strip("'\"")
+    if out != v.strip():
+        print(f"cloud_db: removed {len(v) - len(out)} stray characters from a Turso setting")
+    return out
+
+
 def connect():
     """TursoDB when configured, else None (caller falls back to the local database)."""
-    url = os.getenv("TURSO_DATABASE_URL") or os.getenv("LIBSQL_URL") or ""
-    token = os.getenv("TURSO_AUTH_TOKEN") or os.getenv("LIBSQL_AUTH_TOKEN") or ""
+    url = _clean(os.getenv("TURSO_DATABASE_URL") or os.getenv("LIBSQL_URL") or "")
+    token = _clean(os.getenv("TURSO_AUTH_TOKEN") or os.getenv("LIBSQL_AUTH_TOKEN") or "")
     if url and token:
         key = (url, token)
         if key not in _CONN:
