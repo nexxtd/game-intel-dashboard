@@ -1559,7 +1559,7 @@ async def handle_login(request: web.Request) -> web.Response:
 def _store_error(e: Exception) -> str:
     """Say why the account store failed, without leaking secrets, so it can be fixed from the message."""
     m = str(e)
-    if "HTTP 401" in m or "HTTP 403" in m:
+    if "HTTP 401" in m or "HTTP 403" in m or "JWT" in m:
         why = "Turso rejected the token. Paste TURSO_AUTH_TOKEN again in Vercel (or make a new one), then redeploy."
     elif "HTTP 404" in m:
         why = "Turso can't find that database. Check TURSO_DATABASE_URL in Vercel."
