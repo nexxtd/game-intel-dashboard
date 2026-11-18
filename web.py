@@ -1569,6 +1569,8 @@ def _store_error(e: Exception) -> str:
         why = "The Turso settings in Vercel contain odd characters. Paste them again from .env."
     else:
         why = type(e).__name__ + ": " + m[:120]
+    if "(token sent:" in m:
+        why += " " + m[m.index("(token sent:"):]
     return "Couldn't reach the account store. " + why
 
 
