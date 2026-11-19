@@ -147,7 +147,7 @@ class Roblox:
     async def _s(self):
         if self.session is None or self.session.closed:
             headers = dict(HEADERS)
-            self.session = aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=15))
+            self.session = aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=15), trust_env=True)
         return self.session
 
     async def _wait_turn(self):

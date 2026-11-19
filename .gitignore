@@ -17,3 +17,7 @@ roblox_pets/
 pet_models/
 roblox_vfx/
 .vercel/
+
+# EGM scout scratch (batches, goldfish packets, verdicts)
+egm/work/
+*.tmp

@@ -1,0 +1,182 @@
+# Elephant brief (generated from scout.db by egm_scout.py)
+
+Leads by status: {'bad': 269, 'contacted': 74, 'deal': 1, 'new': 678}. Your AI model: 233 labels, ROC AUC 0.882. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, brainrot meme copy, server size. Pushes down: game age, total visits, verified studio, anime/branded IP risk, time since update.
+
+Patterns: tycoons of any size are almost always good; cozy making/selling/cleaning sims, build-and-drive physics, survival/horror with a hook, escape rooms and evolution games are good. Bad: anything over 1M visits, anime/IP, prison-run obbies, Steal-a clones with nothing new, roleplay, horse, driving/racing/flight sims, generic PvP, bare ragdoll engines, hatcher kits.
+
+## Games the scout marked GOOD (97)
+- My Cookie Factory 🍪 (1,542 CCU / 260,080 visits)
+- [UPD] Frontier Conflict (46 CCU / 16,148 visits)
+- FPV Warfare [Release] (64 CCU / 35,195 visits)
+- Rush To Poop! 💩 (241 CCU / 533,076 visits)
+- [🐜] Ant Evolution (28,629 CCU / 4,362,208 visits)
+- [UPD] Rollercoaster Tycoon 🎢 (3,578 CCU / 2,305,074 visits)
+- [COOP] Sell Moo Ping 🍢 (3,186 CCU / 423,330 visits)
+- Corporate Empire: Office Tycoon (725 CCU / 523,628 visits)
+- [🛡️ SEASON 1] DRONE STRIKE TYCOON (53 CCU / 75,530 visits)
+- [NEW FACTORIES] Factory Evolution Tycoon 🤖 (7 CCU / 62,754 visits)
+- [UPD 1.9.2] [CO-OP] Casino Tycoon (91 CCU / 193,733 visits)
+- [🪐] Festival Builder Tycoon (1,203 CCU / 571,783 visits)
+- [🦃] Starlane: Space Trading Tycoon (123 CCU / 107,490 visits)
+- [ALPHA] 🍄 Mushroom Tycoon: Forage & Grow (64 CCU / 230,852 visits)
+- [🛢️] Assembly Tycoon (107 CCU / 263,522 visits)
+- [NEW!] Sirens Tycoon Royal (89 CCU / 434,897 visits)
+- Repair Shop Tycoon (17 CCU / 127,522 visits)
+- LINE UP! Metro Tycoon (11,835 CCU / 9,353,890 visits)
+- Billionaire Farm Tycoon🐄 (16 CCU / 110,522 visits)
+- Typing Tycoon [ASMR!] (53 CCU / 377,990 visits)
+- Wizard Shop Tycoon (125 CCU / 42,908 visits)
+- Oil Rig Tycoon (72 CCU / 208,129 visits)
+- 2 Player Pirate Raid Tycoon🏴‍☠️ (18 CCU / 88,274 visits)
+- Build a Bunker Tycoon (52 CCU / 977,923 visits)
+- Mall Tycoon [BETA] [NEW RELEASE] (239 CCU / 265,874 visits)
+- Dress Shop Tycoon (105 CCU / 258,959 visits)
+- [CARGO] Farm Tycoon (18 CCU / 50,507 visits)
+- Glass Factory Tycoon! (56 CCU / 32,267 visits)
+- Wizard Academy Tycoon (111 CCU / 22,129 visits)
+- Sell Chocolate! [Anomaly]🍫 (49 CCU / 34,207 visits)
+- Can You Land A Plane? (1,433 CCU / 195,066 visits)
+- Risky Pirates! (1,582 CCU / 97,983 visits)
+- [FREEPLAY] Make Squishies (137 CCU / 125,522 visits)
+- ✨ Clean the Magic Library! (1,361 CCU / 258,679 visits)
+- Heist (186 CCU / 110,419 visits)
+- FPE: Ultimate Roleplay [REVAMP] (59 CCU / 630,349 visits)
+- Baltic Sea Simulator │FREE RELEASE (120 CCU / 755,755 visits)
+- Wooden Train Sandbox 🔧 (292 CCU / 305,588 visits)
+- ⛏️ BloxCraft 💎 [✨UPDATE 3] (56 CCU / 267,526 visits)
+- Fishing Slayer 🐟 (1,069 CCU / 510,492 visits)
+- [RAGDOLL REWORK] CARNAGE Ragdoll Sandbox💥 (88 CCU / 116,283 visits)
+- Drill Blocks and Steal an Egg (1,168 CCU / 845,174 visits)
+- Dungeon Wanderers (56 CCU / 106,800 visits)
+- Polish Fans | REWORK (185 CCU / 324,358 visits)
+- Merge and Mine! (1,047 CCU / 815,780 visits)
+- +1 Muscle to Fight 💪 (75 CCU / 165,488 visits)
+- Air Time [Stunt Builder] (265 CCU / 226,413 visits)
+- Feed a Lucky Chicken (1,350 CCU / 500,501 visits)
+- [RELEASE] Card Origins 🍀 (549 CCU / 514,680 visits)
+- [Fishing! 🎣] Rod And Reef (566 CCU / 197,486 visits)
+- UNFAMILIAR🚪 (442 CCU / 281,126 visits)
+- The Keep [ALPHA] (468 CCU / 438,121 visits)
+- Caregiver: Dementia (1,805 CCU / 829,259 visits)
+- ✂️ Split (386 CCU / 246,162 visits)
+- Wheelie Life (🚔) (364 CCU / 160,570 visits)
+- Construction Sandbox [ELECTRICAL+] (519 CCU / 328,968 visits)
+- [⚖️] AI Courtroom (265 CCU / 56,621 visits)
+- [🦋NEW MAP] Tiny Snipers (2,721 CCU / 915,822 visits)
+- HEROES of WAR | RTS (300 CCU / 242,662 visits)
+- [🍕UPD] Newton's Sandbox (1,299 CCU / 381,822 visits)
+- HEISTBLOX (1,120 CCU / 876,095 visits)
+- [🦃] Build a Tower Defense 🏰 (2,548 CCU / 986,841 visits)
+- [CHAPTER 1] Erase The Board! (906 CCU / 704,220 visits)
+- Okishima:1336 [RELEASE] (1,636 CCU / 720,301 visits)
+- [1v1s!] Cheat at Dodgeball! (902 CCU / 354,080 visits)
+- Try To Reach The Abyss🌀 (547 CCU / 640,283 visits)
+- Car Destruction Engine [EARLY ACCESS] (4,348 CCU / 726,601 visits)
+- [🚨UPD] Cast a Magnet (4,654 CCU / 665,426 visits)
+- [BETA] My Career - Be a Soccer Player! (2,765 CCU / 936,755 visits)
+- [UPD2✨] Board Game Incremental (735 CCU / 702,219 visits)
+- Puzzle Game [150+] (872 CCU / 190,330 visits)
+- Stop The Tsunami! (6,127 CCU / 955,021 visits)
+- BloxNG [CRASH PHYSICS] 💥 (8,974 CCU / 836,031 visits)
+- Bobby's Daycare [HORROR] (4,553 CCU / 894,998 visits)
+- 🎣Mangingisda (943 CCU / 237,657 visits)
+- [UPD] Build an OP Army! (257 CCU / 218,898 visits)
+- Raise an Ant Colony 🐜 (246 CCU / 57,645 visits)
+- Skyships (1,289 CCU / 896,831 visits)
+- Fix PCs! 🔧 (1,135 CCU / 297,021 visits)
+- Bikelife Poland (1,975 CCU / 266,221 visits)
+- Undercroft: Deckbuilder Roguelike (607 CCU / 226,901 visits)
+- Tiny Rooms: Design And Decorate (240 CCU / 137,183 visits)
+- Clean The Bugs 🐜 (8,116 CCU / 965,446 visits)
+- [🌍] World War Sandbox (3,178 CCU / 450,290 visits)
+- Risky Heist 💰 (4,087 CCU / 631,364 visits)
+- TERRITORIES 🗺️ (1,550 CCU / 428,177 visits)
+- Be a Cleaning Robot (3,299 CCU / 912,403 visits)
+- [UPD] Blood Lab (5,862 CCU / 933,390 visits)
+- Make An Animation! (600 CCU / 446,142 visits)
+- Ragdoll Frenzy (3,139 CCU / 982,642 visits)
+- 💣 Ragdoll Destruction Playground (8,113 CCU / 478,267 visits)
+- Pull a Safe 🏦 (77 CCU / 3,893 visits)
+- Control a Ragdoll Together! [1-4 Players] (1,079 CCU / 404,252 visits)
+- ProRiders [BETA] (1,674 CCU / 990,721 visits)
+- Build World [🛠️] (1,010 CCU / 153,840 visits)
+- Pass Your Driving Test (1,069 CCU / 360,536 visits)
+- [REWORK UPDATE] World of Nations (587 CCU / 773,407 visits)
+
+## Games the scout marked BAD (20)
+- [W3🌸] Steal A Pet And Ride It! (15,052 CCU / 42,946,461 visits)
+- MOUSE 🐭 (12,432 CCU / 32,937,303 visits)
+- Ragdoll Labs 🩸 (1,326 CCU / 2,070,258 visits)
+- [🛒] Run a Sari-Sari Store! (9,698 CCU / 19,848,753 visits)
+- ARRANCADA [2x💵] (2,240 CCU / 5,891,679 visits)
+- [UPD 13] Defeat Anime RNG (6,959 CCU / 13,802,275 visits)
+- Krillion [Official] - Guess the Rarest Answer 🦐 (383 CCU / 1,804,257 visits)
+- Railworks (424 CCU / 819,550 visits)
+- Steal a Cheese 🧀 [THE RIFT] (661 CCU / 2,558,982 visits)
+- [v1.9] Missile Tycoon (1,029 CCU / 36,391,137 visits)
+- [将] Shogun's Reign (2,856 CCU / 11,753,471 visits)
+- Pasahero [ANOMALY HORROR] (2,058 CCU / 12,254,350 visits)
+- 📱 Build a Phone Empire (3,244 CCU / 18,265,264 visits)
+- Sell Fries! [Anomaly] 🍟 (14,229 CCU / 121,033,816 visits)
+- Adventure Time RPG (3,811 CCU / 12,185,517 visits)
+- Realistic Ragdoll Engine 🩸 (7,287 CCU / 47,022,357 visits)
+- Hero Ability Arena (99 CCU / 709,053 visits)
+- [COME BACK AND BACK] ANIMATICA! Avatar Editor (1,088 CCU / 278,585 visits)
+- [UPD] A GRABPACK SYSTEM (92 CCU / 749,035 visits)
+- [EARLY💨] Bikelife Miami 3 (114 CCU / 60,245 visits)
+
+## Verdicts with the scout's own reasons
+- GOOD: Corporate Empire: Office Tycoon (725 CCU / 523,628 visits) - Tycoon - good fit
+- GOOD: [🛡️ SEASON 1] DRONE STRIKE TYCOON (53 CCU / 75,530 visits) - Tycoon - good fit
+- GOOD: [NEW FACTORIES] Factory Evolution Tycoon 🤖 (7 CCU / 62,754 visits) - Tycoon - good fit
+- GOOD: [UPD 1.9.2] [CO-OP] Casino Tycoon (91 CCU / 193,733 visits) - Tycoon - good fit
+- GOOD: [🪐] Festival Builder Tycoon (1,203 CCU / 571,783 visits) - Tycoon - good fit
+- GOOD: [🦃] Starlane: Space Trading Tycoon (123 CCU / 107,490 visits) - Tycoon - good fit
+- GOOD: [ALPHA] 🍄 Mushroom Tycoon: Forage & Grow (64 CCU / 230,852 visits) - Tycoon - good fit
+- GOOD: [🛢️] Assembly Tycoon (107 CCU / 263,522 visits) - Tycoon - good fit
+- GOOD: [NEW!] Sirens Tycoon Royal (89 CCU / 434,897 visits) - Tycoon - good fit
+- GOOD: Repair Shop Tycoon (17 CCU / 127,522 visits) - Tycoon - good fit
+- GOOD: LINE UP! Metro Tycoon (11,835 CCU / 9,353,890 visits) - Tycoon - good fit
+- GOOD: Billionaire Farm Tycoon🐄 (16 CCU / 110,522 visits) - Tycoon - good fit
+- GOOD: Typing Tycoon [ASMR!] (53 CCU / 377,990 visits) - Tycoon - good fit
+- GOOD: Wizard Shop Tycoon (125 CCU / 42,908 visits) - Tycoon - good fit
+- GOOD: Oil Rig Tycoon (72 CCU / 208,129 visits) - Tycoon - good fit
+- GOOD: 2 Player Pirate Raid Tycoon🏴‍☠️ (18 CCU / 88,274 visits) - Tycoon - good fit
+- GOOD: Build a Bunker Tycoon (52 CCU / 977,923 visits) - Tycoon - good fit
+- GOOD: Mall Tycoon [BETA] [NEW RELEASE] (239 CCU / 265,874 visits) - Tycoon - good fit
+- GOOD: Dress Shop Tycoon (105 CCU / 258,959 visits) - Tycoon - good fit
+- GOOD: [CARGO] Farm Tycoon (18 CCU / 50,507 visits) - Tycoon - good fit
+- GOOD: Glass Factory Tycoon! (56 CCU / 32,267 visits) - Tycoon - good fit
+- GOOD: Wizard Academy Tycoon (111 CCU / 22,129 visits) - Tycoon - good fit
+- GOOD: ✨ Clean the Magic Library! (1,351 CCU / 258,488 visits) - original concept, growing
+- BAD: [🌪️DOMINATOR] Tornado Ragdoll Sandbox (3,241 CCU / 490,203 visits) - already contact
+- GOOD: SAURUS [HORROR] (1,052 CCU / 629,290 visits) - Great ratio and retention
+- GOOD: [UPDATE ✨] Sakadung Apple Tower Defense (463 CCU / 993,128 visits) - Great ratio and retention
+- GOOD: Survive 7 Days On A Island 🌴 (774 CCU / 495,394 visits) - Great ratio and retention
+- GOOD: Elemental Wars ⚡ (99 CCU / 59,796 visits) - Great ratio and retention
+- GOOD: (UPD NOW) RNG RollAttacks (4,406 CCU / 881,503 visits) - Great ratio and retention
+- GOOD: Pixel Boxing 🥊 (1,063 CCU / 363,700 visits) - Great ratio and retention
+- GOOD: [⚔️DUNGEONS] Cultivation Unbound (3,170 CCU / 412,091 visits) - Great ratio and retention
+- GOOD: [⌛NEW] Toilet Masters Tower Defense (921 CCU / 944,029 visits) - Great ratio and retention
+- GOOD: ESCAPE CLUB | Escape Rooms (1,223 CCU / 877,359 visits) - Great ratio and retention
+- GOOD: Animal Evolution (541 CCU / 472,017 visits) - Great ratio and retention
+- GOOD: [🚨] Run a Police Station (1,486 CCU / 275,145 visits) - Great ratio and retention
+- GOOD: [UPD ✈️] Build a Car to Go Far (4,853 CCU / 757,196 visits) - Great ratio and retention
+- GOOD: State Connect [🌎] (2,093 CCU / 578,594 visits) - Great ratio and retention
+- GOOD: Blightborne Dungeon RPG - RELEASE (53 CCU / 184,190 visits) - Great ratio and retention
+- GOOD: [💻NEW SEASON] Random Tower Defense (766 CCU / 441,474 visits) - Great ratio and retention
+- GOOD: Survive a Psycho (1,134 CCU / 606,904 visits) - Great ratio and retention
+- GOOD: Escape The Matrix (3,063 CCU / 158,719 visits) - Great ratio and retention
+- GOOD: Draw an aquarium (5,089 CCU / 899,847 visits) - Great ratio and retention
+- GOOD: Build and Sell Houses! (3,949 CCU / 545,222 visits) - Great ratio and retention
+- GOOD: Broodfang (154 CCU / 23,430 visits) - THIS IS THE BEST
+- GOOD: HitBlox (81 CCU / 12,834 visits) - very good keep up
+- GOOD: [⚔️RANKED] Revolver Arena (2,701 CCU / 839,267 visits) - Great ratio and retention
+- GOOD: Tavern Town (2,502 CCU / 306,512 visits) - very
+- GOOD: Backseat Offroad (161 CCU / 35,913 visits) - Great ratio 
+- GOOD: [🍂] Make Soaps! 🧼 (1,518 CCU / 975,665 visits) - Great ratio and retention
+- GOOD: HitBlox (77 CCU / 12,681 visits) - High efficiency indie game with engaged community
+- GOOD: [😈DEVIL UNIONS] Clover Adventure (1,998 CCU / 694,466 visits) - VERY VERY GOOD PICK
+- GOOD: [😈DEVIL UNIONS] Clover Adventure (2,010 CCU / 693,860 visits) - Great ratio and retention
+- GOOD: Voxel Wars (7,722 CCU / 813,211 visits) - Great ratio and retention
+- GOOD: My Cookie Store 🍪[BETA] (5,425 CCU / 703,373 visits) - Great ratio and retention
