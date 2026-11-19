@@ -835,7 +835,31 @@ def _retrain_soon(delay: float = 3):
             await _train_off_loop()
         except Exception as e:
             print("retrain failed:", e)
+        await _xgb_auto()
     _train_task["t"] = asyncio.create_task(_later())
+
+
+XGB_AUTO_EVERY = 5   # on the PC: retrain XGBoost by itself after this many new graded games
+
+
+async def _xgb_auto():
+    """PC only (XGBoost installed): after new grades, retrain XGBoost in the background and publish it."""
+    if os.environ.get("VERCEL"):
+        return
+    try:
+        import xgb_picker
+        if not xgb_picker.available():
+            return
+        human = picker.STATE.get("by_human") or 0
+        last = (xgb_picker.model() or {}).get("human")
+        if last is not None and human - last < XGB_AUTO_EVERY:
+            return
+        async with _TRAIN_LOCK:
+            out = await asyncio.get_running_loop().run_in_executor(None, lambda: xgb_picker.train(by="pc-auto"))
+        print("xgb auto-train:", {k: out.get(k) for k in ("human", "roc_auc", "base_roc_auc", "active", "error")})
+        bust_read_cache()
+    except Exception as e:
+        print("xgb auto-train failed:", e)
 
 
 async def api_picks(request: web.Request) -> web.Response:
@@ -910,6 +934,40 @@ async def api_reasons(request: web.Request) -> web.Response:
 async def api_picks_train(request: web.Request) -> web.Response:
     st = await _train_off_loop()
     return web.json_response(st)
+
+
+async def api_picks_xgb(request: web.Request) -> web.Response:
+    """Admins: train XGBoost now (only where it's installed: the PC), or switch it off."""
+    import xgb_picker
+    b = await request.json() if request.can_read_body else {}
+    if b.get("off"):
+        out = xgb_picker.switch_off()
+    else:
+        if not xgb_picker.available():
+            return web.json_response({"error": "XGBoost isn't installed on this server (the online site can't run it). "
+                                               "Open the site on your PC (python web.py, pip install xgboost) and press it there."},
+                                     status=400)
+        global _TRAIN_LOCK
+        if _TRAIN_LOCK is None:
+            _TRAIN_LOCK = asyncio.Lock()
+        async with _TRAIN_LOCK:
+            try:   # reads the database, so it runs here; ~seconds even with a few thousand games
+                force = bool(b.get("force"))
+                out = await asyncio.get_running_loop().run_in_executor(
+                    None, lambda: xgb_picker.train(force=force, by="button"))
+            except Exception as e:
+                print("xgb training failed:", e)
+                return web.json_response({"error": f"XGBoost training failed: {e}"}, status=500)
+        if not out.get("ok"):
+            return web.json_response(out, status=400)
+    bust_read_cache()
+    try:   # send the model to the online site now instead of at the next 15-minute upload
+        import cloud_base
+        if cloud_base.enabled():
+            asyncio.get_running_loop().run_in_executor(None, lambda: cloud_base.push(force=True))
+    except Exception as e:
+        print("xgb: upload failed:", e)
+    return web.json_response({**out, "status": picker.status()})
 
 
 # ---------------- Game details (everything about one game) ----------------
@@ -1558,7 +1616,7 @@ async def _flush_shared(resp: web.StreamResponse | None) -> None:
 _ADMIN_ONLY = {
     ("POST", "/api/settings"), ("POST", "/api/views"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
     ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
-    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"),
+    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
 }
 
@@ -1917,6 +1975,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/claude", api_claude_picks)
     app.router.add_post("/api/picks/label", api_picks_label)
     app.router.add_post("/api/picks/train", api_picks_train)
+    app.router.add_post("/api/picks/xgb", api_picks_xgb)
     app.router.add_get("/api/views", api_views)
     app.router.add_get("/api/watch", api_watch)
     app.router.add_get("/api/game", api_game)
