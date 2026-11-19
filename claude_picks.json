@@ -1,14 +1,14 @@
 {
- "generated": 1795118519,
+ "generated": 1795119017,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
   "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 4,872 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 2,605 games found, 1,836 already scanned or handled, 626 failed a hard rule, 138 failed the numbers, 2 reviewed.",
+  "Every game is scanned once: 5,791 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 2,853 games found, 1,946 already scanned or handled, 673 failed a hard rule, 210 failed the numbers, 21 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (6 removed last time). The list is capped at 160.",
-  "121 picks now: 57 top picks, 52 backups, 12 early gems. Check the owner is reachable before you DM."
+  "124 picks now: 58 top picks, 54 backups, 12 early gems. Check the owner is reachable before you DM."
  ],
  "picks": [
   {
@@ -830,6 +830,29 @@
   },
   {
    "rank": 44,
+   "uid": 10770036734,
+   "place_id": 134381054636028,
+   "name": "Night Shift at the Zoo",
+   "creator": "Thinking Statue Games",
+   "ccu": 827,
+   "visits": 868284,
+   "per_m": 952,
+   "like": 0.813,
+   "g3": null,
+   "ai": 60,
+   "tier": "A",
+   "partner": "Increates / Looped",
+   "why": "Survival horror: zoo security guard holding off a scientist's experiments. 827 CCU on 868K visits (952/1M). 81% likes. Updated 0d ago. 18 gamepasses. Your AI: 60/100, XGBoost 66/100.",
+   "concept": "Survival horror: zoo security guard holding off a scientist's experiments",
+   "age": 41,
+   "nite": false,
+   "passes": 18,
+   "xgb": 66,
+   "added": 1795119016,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 45,
    "uid": 10772154952,
    "place_id": 125656809888130,
    "name": "[UPD] Same Word or Fall! 🧠",
@@ -848,7 +871,7 @@
    "concept": "Think-alike word party game with 2-4 player tables"
   },
   {
-   "rank": 45,
+   "rank": 46,
    "uid": 10774287046,
    "place_id": 105626048740704,
    "name": "Get Your Scuba License!",
@@ -867,7 +890,7 @@
    "concept": "Scuba license test sim: swim test, dive theory, training"
   },
   {
-   "rank": 46,
+   "rank": 47,
    "uid": 10747304833,
    "place_id": 103350183731471,
    "name": "[✈️] Merge a Navy",
@@ -886,7 +909,7 @@
    "concept": "Merge ships by tier and conquer islands"
   },
   {
-   "rank": 47,
+   "rank": 48,
    "uid": 10737385193,
    "place_id": 72567706677596,
    "name": "[🎲UPD6!] Blob Incremental",
@@ -905,7 +928,7 @@
    "concept": "Blob-collecting incremental with stat upgrades"
   },
   {
-   "rank": 48,
+   "rank": 49,
    "uid": 10772285730,
    "place_id": 108219000196148,
    "name": "Chop Trees For Eggs",
@@ -924,7 +947,7 @@
    "concept": "Chop down trees to find eggs"
   },
   {
-   "rank": 49,
+   "rank": 50,
    "uid": 10769399892,
    "place_id": 80693163245976,
    "name": "[UPD] +1 Blow Bubbles",
@@ -943,7 +966,7 @@
    "concept": "+1 breath bubble-blowing bounce game"
   },
   {
-   "rank": 50,
+   "rank": 51,
    "uid": 10768843336,
    "place_id": 119810295387140,
    "name": "[🔮ENCHANTS] Starfall 🌠",
@@ -962,7 +985,7 @@
    "concept": "Catch falling stars by tracing their constellations with a lantern"
   },
   {
-   "rank": 51,
+   "rank": 52,
    "uid": 10770273136,
    "place_id": 99421858598570,
    "name": "Animal Battles",
@@ -981,7 +1004,7 @@
    "concept": "Train and evolve your animal and battle others"
   },
   {
-   "rank": 52,
+   "rank": 53,
    "uid": 10769819765,
    "place_id": 77747090660077,
    "name": "Build a Brand",
@@ -1000,7 +1023,7 @@
    "concept": "Brand-building tycoon: pick products, design a logo and open a shop"
   },
   {
-   "rank": 53,
+   "rank": 54,
    "uid": 10769226355,
    "place_id": 77890756939401,
    "name": "[🧁] Bake Me Rich",
@@ -1019,7 +1042,7 @@
    "concept": "Steal dough from bakers and bake to riches (Steal a X with bakery twist)"
   },
   {
-   "rank": 54,
+   "rank": 55,
    "uid": 10772421412,
    "place_id": 77227709714924,
    "name": "[🦃] Sakadung Tower Defense",
@@ -1038,7 +1061,7 @@
    "concept": "Tower defense where summoned units stop apple waves, up to 4 friends"
   },
   {
-   "rank": 55,
+   "rank": 56,
    "uid": 10769662431,
    "place_id": 114700437935783,
    "name": "Steal a Dragon and Ride It!",
@@ -1057,7 +1080,7 @@
    "concept": "Steal baby dragons and eggs, then ride them"
   },
   {
-   "rank": 56,
+   "rank": 57,
    "uid": 10772563270,
    "place_id": 120363105562674,
    "name": "Own a Dentistry 🦷",
@@ -1076,7 +1099,7 @@
    "concept": "Dental clinic job sim"
   },
   {
-   "rank": 57,
+   "rank": 58,
    "uid": 10765119059,
    "place_id": 97164655143603,
    "name": "[W2] Atomic Incremental ⚛️",
@@ -1095,7 +1118,7 @@
    "concept": "Incremental with prestige and upgrades"
   },
   {
-   "rank": 58,
+   "rank": 59,
    "uid": 10772459222,
    "place_id": 128223803884544,
    "name": "[🏠] My KPOP Shop!",
@@ -1114,7 +1137,7 @@
    "concept": "KPOP shop sim: open photocard packs and sell albums and lightsticks"
   },
   {
-   "rank": 59,
+   "rank": 60,
    "uid": 10776200249,
    "place_id": 108046432046865,
    "name": "Ragdoll Destruction 💥",
@@ -1133,7 +1156,7 @@
    "concept": "Ragdoll destruction sandbox with a sledgehammer and a big armory"
   },
   {
-   "rank": 60,
+   "rank": 61,
    "uid": 10774210002,
    "place_id": 119941017334024,
    "name": "Slime Studio [SANDBOX]",
@@ -1152,7 +1175,7 @@
    "concept": "Slime sandbox: mix, stretch and squish custom slimes"
   },
   {
-   "rank": 61,
+   "rank": 62,
    "uid": 10769728018,
    "place_id": 132364744970372,
    "name": "💸Build A Rich Empire",
@@ -1171,7 +1194,7 @@
    "concept": "Floor-by-floor business tycoon"
   },
   {
-   "rank": 62,
+   "rank": 63,
    "uid": 10774198278,
    "place_id": 95357582482637,
    "name": "[🚪] Door Incremental",
@@ -1190,7 +1213,7 @@
    "concept": "Door-opening incremental where each floor pays more and hides something dangerous"
   },
   {
-   "rank": 63,
+   "rank": 64,
    "uid": 10770156268,
    "place_id": 106023074988106,
    "name": "Scrapyard Mechanics",
@@ -1209,7 +1232,7 @@
    "concept": "Buy wrecked cars from scrapyards and fix them up for resale"
   },
   {
-   "rank": 64,
+   "rank": 65,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -1228,7 +1251,7 @@
    "concept": "Story-driven psychological horror demo about a strange algorithm on a used computer"
   },
   {
-   "rank": 65,
+   "rank": 66,
    "uid": 10772174748,
    "place_id": 77704724092701,
    "name": "[🍣] Run a Sushi Restaurant",
@@ -1247,7 +1270,7 @@
    "concept": "Restaurant sim: make sushi by hand, open packs for recipes, then buy robots to cook"
   },
   {
-   "rank": 66,
+   "rank": 67,
    "uid": 10773842965,
    "place_id": 136585124998723,
    "name": "+1 Shadow Army",
@@ -1266,7 +1289,30 @@
    "concept": "+1 click-power game raising fallen bosses as a shadow army"
   },
   {
-   "rank": 67,
+   "rank": 68,
+   "uid": 10774554401,
+   "place_id": 139752339597157,
+   "name": "Prison Tycoon",
+   "creator": "Big Oof Club",
+   "ccu": 2232,
+   "visits": 213969,
+   "per_m": 10431,
+   "like": 0.962,
+   "g3": null,
+   "ai": 94,
+   "tier": "B",
+   "partner": "Xolbor / Misfits",
+   "why": "Prison tycoon: book inmates, cook food and stop jailbreaks. 2,232 CCU on 214K visits (10,431/1M). 96% likes. Updated 0d ago. 28 gamepasses. Your AI: 94/100, XGBoost 88/100.",
+   "concept": "Prison tycoon: book inmates, cook food and stop jailbreaks",
+   "age": 16,
+   "nite": false,
+   "passes": 28,
+   "xgb": 88,
+   "added": 1795119016,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 69,
    "uid": 10775092853,
    "place_id": 125688046049749,
    "name": "PRIMAL: Evolved (PLAYTEST 0.01)",
@@ -1285,7 +1331,7 @@
    "concept": "Survival evolution game in an early playtest"
   },
   {
-   "rank": 68,
+   "rank": 70,
    "uid": 10774712006,
    "place_id": 120923245780122,
    "name": "+1 Basketball Shooting",
@@ -1304,7 +1350,7 @@
    "concept": "+1 sports clicker where each shot raises basketball shooting distance"
   },
   {
-   "rank": 69,
+   "rank": 71,
    "uid": 10770483558,
    "place_id": 113270775045959,
    "name": "[UPD] Internet Cafe Tycoon",
@@ -1323,7 +1369,7 @@
    "concept": "Internet cafe tycoon where you place PCs and desks and serve gamers"
   },
   {
-   "rank": 70,
+   "rank": 72,
    "uid": 10773295735,
    "place_id": 116517168170959,
    "name": "Drive Only Up! Car Obby 🚗 [Mobile fixed]",
@@ -1342,7 +1388,7 @@
    "concept": "Car obby with 200 checkpoints, 100+ spin-for-car unlocks and racing bots up the course"
   },
   {
-   "rank": 71,
+   "rank": 73,
    "uid": 10773324203,
    "place_id": 113090452631406,
    "name": "[✨] Wizard Academy Tycoon",
@@ -1361,7 +1407,7 @@
    "concept": "Wizard school tycoon where you raise classrooms, hire professors and admit students"
   },
   {
-   "rank": 72,
+   "rank": 74,
    "uid": 10775317132,
    "place_id": 123774517801177,
    "name": "Throw A Friend For Animals!",
@@ -1380,7 +1426,7 @@
    "concept": "Throw-your-friend-as-food-bait chaser game, a variant of the throw-for-animals trend"
   },
   {
-   "rank": 73,
+   "rank": 75,
    "uid": 10773888539,
    "place_id": 77786121124469,
    "name": "Carp Fishing 2",
@@ -1399,7 +1445,7 @@
    "concept": "Carp fishing sequel with a deep fishing loop"
   },
   {
-   "rank": 74,
+   "rank": 76,
    "uid": 10776371410,
    "place_id": 105487353115968,
    "name": "My Animal Ranch",
@@ -1418,7 +1464,7 @@
    "concept": "Expand your animal ranch"
   },
   {
-   "rank": 75,
+   "rank": 77,
    "uid": 10776176370,
    "place_id": 72746154142907,
    "name": "RO-CAM [6v6 Tactical Shooter] (NEW SOUNDS)",
@@ -1437,7 +1483,7 @@
    "concept": "6v6 helmet-cam tactical shooter with one gun, one life and no crosshair (soft launch)"
   },
   {
-   "rank": 76,
+   "rank": 78,
    "uid": 10774773675,
    "place_id": 118763839690303,
    "name": "[🍂] Launch For Animals",
@@ -1456,7 +1502,7 @@
    "concept": "Launch yourself and land on animals to collect them (throw-distance trend)"
   },
   {
-   "rank": 77,
+   "rank": 79,
    "uid": 10770516955,
    "place_id": 105865119710979,
    "name": "[🥐] My Pastry Shop",
@@ -1475,7 +1521,7 @@
    "concept": "Bakery tycoon: start with a tiny kitchen and grow a bustling bakery"
   },
   {
-   "rank": 78,
+   "rank": 80,
    "uid": 10774464152,
    "place_id": 88452215181406,
    "name": "[🔫🔔2 NEW JOBS] Pet Hunt Party 🐾 RPG",
@@ -1494,7 +1540,7 @@
    "concept": "Hunt pets on floating islands and collect their cards"
   },
   {
-   "rank": 79,
+   "rank": 81,
    "uid": 10773489634,
    "place_id": 131352695670565,
    "name": "Steal a House 🏠",
@@ -1513,7 +1559,7 @@
    "concept": "Steal a X twist: drive and tow houses back to your base"
   },
   {
-   "rank": 80,
+   "rank": 82,
    "uid": 10772223560,
    "place_id": 112669139957148,
    "name": "Thrift Empire Tycoon",
@@ -1532,7 +1578,7 @@
    "concept": "Thrift shop tycoon: dig bins for rare finds and grow a resale empire"
   },
   {
-   "rank": 81,
+   "rank": 83,
    "uid": 10774497765,
    "place_id": 135753683017288,
    "name": "Throw a Friend for Monsters",
@@ -1551,7 +1597,7 @@
    "concept": "Co-op throw-a-friend game that lures out and collects monsters across zones"
   },
   {
-   "rank": 82,
+   "rank": 84,
    "uid": 10582147954,
    "place_id": 120594999737552,
    "name": "Itz's Upgrade Tree Z (0.1α)",
@@ -1573,7 +1619,7 @@
    "egm": "elephant + 2 goldfish (medium)"
   },
   {
-   "rank": 83,
+   "rank": 85,
    "uid": 10774657974,
    "place_id": 99066225512279,
    "name": "Name Them All",
@@ -1592,7 +1638,7 @@
    "concept": "Name as many answers as you can in 60s, 1v1 duels and party play"
   },
   {
-   "rank": 84,
+   "rank": 86,
    "uid": 10770854672,
    "place_id": 112696236849315,
    "name": "[GALAXY🌌] Cosmic Incremental",
@@ -1611,7 +1657,7 @@
    "concept": "Incremental growing from dust cloud to galaxy in 8 stages"
   },
   {
-   "rank": 85,
+   "rank": 87,
    "uid": 10770127751,
    "place_id": 90842640696336,
    "name": "[REWORKS] Infinity Wrath",
@@ -1630,7 +1676,7 @@
    "concept": "Asymmetric game where one random player becomes the villain and the rest are heroes"
   },
   {
-   "rank": 86,
+   "rank": 88,
    "uid": 10775041696,
    "place_id": 138199295184592,
    "name": "[🛸UPD] THE PHONE",
@@ -1649,7 +1695,7 @@
    "concept": "Survive the ringing phone horror with its own event and story"
   },
   {
-   "rank": 87,
+   "rank": 89,
    "uid": 10773803518,
    "place_id": 73814454293317,
    "name": "Engine Simulator",
@@ -1668,7 +1714,7 @@
    "concept": "Engine-building sim where you buy, upgrade and test engines"
   },
   {
-   "rank": 88,
+   "rank": 90,
    "uid": 10773193963,
    "place_id": 126331286301728,
    "name": "Fix and Sell Cars 🔧 [BETA]",
@@ -1687,7 +1733,7 @@
    "concept": "Buy wrecked cars off a belt, repair them and flip them for profit"
   },
   {
-   "rank": 89,
+   "rank": 91,
    "uid": 8719651994,
    "place_id": 85123832119612,
    "name": "Corporate Empire: Office Tycoon",
@@ -1706,7 +1752,7 @@
    "concept": "Office tycoon with towers and staff"
   },
   {
-   "rank": 90,
+   "rank": 92,
    "uid": 10775841267,
    "place_id": 108451619957185,
    "name": "My Keyboard Shop!",
@@ -1725,7 +1771,7 @@
    "concept": "Build custom mechanical keyboards shop"
   },
   {
-   "rank": 91,
+   "rank": 93,
    "uid": 6339290883,
    "place_id": 18708308607,
    "name": "[🚘 UPD] 🦾 Steel Zone",
@@ -1744,7 +1790,7 @@
    "concept": "Build your own robots, fight players and sell designs for scrap"
   },
   {
-   "rank": 92,
+   "rank": 94,
    "uid": 10776612933,
    "place_id": 109057043796323,
    "name": "Animal Ranch Evolution",
@@ -1763,7 +1809,7 @@
    "concept": "Rescue and train animals to explore further on a ranch"
   },
   {
-   "rank": 93,
+   "rank": 95,
    "uid": 10736581348,
    "place_id": 83823106114510,
    "name": "[UPD] Roll a Ball",
@@ -1782,7 +1828,7 @@
    "concept": "Squat for power to roll a heavy ball"
   },
   {
-   "rank": 94,
+   "rank": 96,
    "uid": 10773844364,
    "place_id": 124715424230724,
    "name": "[❄️]Grow and Steal an Egg",
@@ -1801,7 +1847,30 @@
    "concept": "Grow giant eggs with a scythe and steal others (egg-stealer family)"
   },
   {
-   "rank": 95,
+   "rank": 97,
+   "uid": 10769930803,
+   "place_id": 87463108635616,
+   "name": "🚀 Fly to all the Planets!",
+   "creator": "Easy Peasy Development",
+   "ccu": 198,
+   "visits": 142445,
+   "per_m": 1390,
+   "like": 0.816,
+   "g3": null,
+   "ai": 72,
+   "tier": "B",
+   "partner": "Looped / Increates",
+   "why": "Build and fly a rocket to reach every planet. 198 CCU on 142K visits (1,390/1M). 82% likes. Updated 2d ago. 15 gamepasses. Your AI: 72/100, XGBoost 81/100.",
+   "concept": "Build and fly a rocket to reach every planet",
+   "age": 41,
+   "nite": false,
+   "passes": 15,
+   "xgb": 81,
+   "added": 1795119016,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 98,
    "uid": 10476007979,
    "place_id": 135536645537201,
    "name": "[NEW MAP] Clean the Beauty Store!",
@@ -1820,7 +1889,7 @@
    "concept": "Clean-and-restock beauty store puzzle sim"
   },
   {
-   "rank": 96,
+   "rank": 99,
    "uid": 10770482453,
    "place_id": 127682800952549,
    "name": "Mall Tycoon [BETA] [NEW RELEASE]",
@@ -1839,7 +1908,7 @@
    "concept": "Mall tycoon: grow a small shopping center"
   },
   {
-   "rank": 97,
+   "rank": 100,
    "uid": 10771558303,
    "place_id": 89594678876588,
    "name": "[CARS] Own a Pawn Shop",
@@ -1858,7 +1927,7 @@
    "concept": "Pawn shop business sim with haggling and storage auctions"
   },
   {
-   "rank": 98,
+   "rank": 101,
    "uid": 10770521944,
    "place_id": 122643080814793,
    "name": "[UPD🦃] +1 Baseball",
@@ -1877,7 +1946,7 @@
    "concept": "+1 power bounce baseball hitter"
   },
   {
-   "rank": 99,
+   "rank": 102,
    "uid": 10770383096,
    "place_id": 75901649775318,
    "name": "2 Player Car Wash Tycoon",
@@ -1896,7 +1965,7 @@
    "concept": "Two-player car wash tycoon"
   },
   {
-   "rank": 100,
+   "rank": 103,
    "uid": 9469309118,
    "place_id": 113450637321433,
    "name": "Build a Bakery 🥐",
@@ -1915,7 +1984,7 @@
    "concept": "Cozy bakery sim: buy ingredients, mix, bake and sell"
   },
   {
-   "rank": 101,
+   "rank": 104,
    "uid": 10773801168,
    "place_id": 92217196997060,
    "name": "[🦈 NEW] Throw Food For Sea Monsters",
@@ -1934,7 +2003,7 @@
    "concept": "Throw food into the ocean and reel in sea monsters (fishing twist)"
   },
   {
-   "rank": 102,
+   "rank": 105,
    "uid": 10768558297,
    "place_id": 134058254713756,
    "name": "Border Crossing Tycoon",
@@ -1953,7 +2022,7 @@
    "concept": "Border crossing tycoon"
   },
   {
-   "rank": 103,
+   "rank": 106,
    "uid": 10769574099,
    "place_id": 88044105083846,
    "name": "[🌸] Bloom",
@@ -1972,7 +2041,7 @@
    "concept": "Catch forest spirits and grow flower creatures in your grove"
   },
   {
-   "rank": 104,
+   "rank": 107,
    "uid": 10387598076,
    "place_id": 104181936561389,
    "name": "[UPD🐝] Flowers RNG",
@@ -1991,7 +2060,7 @@
    "concept": "Roll for flowers and hatch bees"
   },
   {
-   "rank": 105,
+   "rank": 108,
    "uid": 10773024064,
    "place_id": 79563303634440,
    "name": "[Update] My Squishy Shop!",
@@ -2010,7 +2079,7 @@
    "concept": "Make squishies shop tycoon"
   },
   {
-   "rank": 106,
+   "rank": 109,
    "uid": 10770831219,
    "place_id": 111382009378614,
    "name": "Trade Up a Pet",
@@ -2029,7 +2098,7 @@
    "concept": "Trade pets up to bigger and better ones"
   },
   {
-   "rank": 107,
+   "rank": 110,
    "uid": 10380767411,
    "place_id": 126749730526161,
    "name": "Ball Incremental",
@@ -2048,7 +2117,7 @@
    "concept": "Drop balls down a pin board incremental"
   },
   {
-   "rank": 108,
+   "rank": 111,
    "uid": 9797325641,
    "place_id": 117559939233690,
    "name": "Ski Oasis Terrain Park",
@@ -2067,7 +2136,7 @@
    "concept": "Freestyle skiing and snowboarding park"
   },
   {
-   "rank": 109,
+   "rank": 112,
    "uid": 10770342219,
    "place_id": 75425776951700,
    "name": "Make a Restaurant!",
@@ -2086,7 +2155,7 @@
    "concept": "Pick a restaurant, choose the menu and cook for customers"
   },
   {
-   "rank": 110,
+   "rank": 113,
    "uid": 10772030035,
    "place_id": 79037272865124,
    "name": "[🎩] Mafia Manager",
@@ -2105,7 +2174,7 @@
    "concept": "Mafia crew management tycoon"
   },
   {
-   "rank": 111,
+   "rank": 114,
    "uid": 10773319844,
    "place_id": 73746383554990,
    "name": "♠ Durak – Card Game",
@@ -2124,7 +2193,7 @@
    "concept": "Online Durak card game with real opponents"
   },
   {
-   "rank": 112,
+   "rank": 115,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE🎉] Eternal Mining Incremental",
@@ -2143,7 +2212,7 @@
    "concept": "Mining incremental with ores, runes and upgrades"
   },
   {
-   "rank": 113,
+   "rank": 116,
    "uid": 10774591960,
    "place_id": 98388481532725,
    "name": "Run A Diner",
@@ -2162,7 +2231,7 @@
    "concept": "Diner owner sim: serve customers and build the diner"
   },
   {
-   "rank": 114,
+   "rank": 117,
    "uid": 10773928268,
    "place_id": 137847748349789,
    "name": "+1 Robot Boxing Evolution",
@@ -2181,7 +2250,7 @@
    "concept": "+1 evolution click game with robot boxing twist"
   },
   {
-   "rank": 115,
+   "rank": 118,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "[MECH UPDT] Snipe a Monster",
@@ -2200,7 +2269,7 @@
    "concept": "Snipe monsters down a lane and collect them"
   },
   {
-   "rank": 116,
+   "rank": 119,
    "uid": 10776359337,
    "place_id": 116556016357159,
    "name": "Risky Animal Rescue",
@@ -2219,7 +2288,7 @@
    "concept": "Rush into a burning building and rescue animals before time runs out"
   },
   {
-   "rank": 117,
+   "rank": 120,
    "uid": 10774602439,
    "place_id": 119569395553585,
    "name": "Sell Food Online",
@@ -2238,7 +2307,7 @@
    "concept": "Home-kitchen food-selling sim: cook orders and leave them on the porch for buyers"
   },
   {
-   "rank": 118,
+   "rank": 121,
    "uid": 10776599129,
    "place_id": 131280263063546,
    "name": "Monkey Evolution",
@@ -2257,7 +2326,7 @@
    "concept": "Seed: Monkey evolution: eat your way from tiny monkey to giant gorilla; 5 days old"
   },
   {
-   "rank": 119,
+   "rank": 122,
    "uid": 10775353737,
    "place_id": 115341317695816,
    "name": "Throw Bait For Animals",
@@ -2276,7 +2345,7 @@
    "concept": "Cast a rod and throw bait far to catch animals (fishing twist)"
   },
   {
-   "rank": 120,
+   "rank": 123,
    "uid": 10770055565,
    "place_id": 74421525414610,
    "name": "Throw a Weapon",
@@ -2295,7 +2364,7 @@
    "concept": "Throw weapons at giant bosses, steering mid-air through multiplier rings"
   },
   {
-   "rank": 121,
+   "rank": 124,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[⌚] Sell Watches!",
@@ -2348,17 +2417,22 @@
     "why": "39 CCU"
    }
   ],
-  "last_apply": 1795117924,
+  "last_apply": 1795119017,
   "effort": "max",
-  "added_last_run": [],
-  "rejected_last_run": 2,
+  "added_last_run": [
+   "Night Shift at the Zoo",
+   "Prison Tycoon",
+   "🚀 Fly to all the Planets!"
+  ],
+  "rejected_last_run": 18,
   "last_scan": {
-   "found": 2605,
-   "already": 1836,
-   "fetched": 766,
-   "rule": 626,
-   "num": 138,
-   "review": 2
+   "found": 2853,
+   "already": 1946,
+   "fetched": 904,
+   "rule": 673,
+   "num": 210,
+   "review": 21,
+   "fed": 129
   }
  }
 }
