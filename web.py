@@ -835,7 +835,31 @@ def _retrain_soon(delay: float = 3):
             await _train_off_loop()
         except Exception as e:
             print("retrain failed:", e)
+        await _xgb_auto()
     _train_task["t"] = asyncio.create_task(_later())
+
+
+XGB_AUTO_EVERY = 5   # on the PC: retrain XGBoost by itself after this many new graded games
+
+
+async def _xgb_auto():
+    """PC only (XGBoost installed): after new grades, retrain XGBoost in the background and publish it."""
+    if os.environ.get("VERCEL"):
+        return
+    try:
+        import xgb_picker
+        if not xgb_picker.available():
+            return
+        human = picker.STATE.get("by_human") or 0
+        last = (xgb_picker.model() or {}).get("human")
+        if last is not None and human - last < XGB_AUTO_EVERY:
+            return
+        async with _TRAIN_LOCK:
+            out = await asyncio.get_running_loop().run_in_executor(None, lambda: xgb_picker.train(by="pc-auto"))
+        print("xgb auto-train:", {k: out.get(k) for k in ("human", "roc_auc", "base_roc_auc", "active", "error")})
+        bust_read_cache()
+    except Exception as e:
+        print("xgb auto-train failed:", e)
 
 
 async def api_picks(request: web.Request) -> web.Response:
@@ -928,7 +952,9 @@ async def api_picks_xgb(request: web.Request) -> web.Response:
             _TRAIN_LOCK = asyncio.Lock()
         async with _TRAIN_LOCK:
             try:   # reads the database, so it runs here; ~seconds even with a few thousand games
-                out = xgb_picker.train(force=bool(b.get("force")))
+                force = bool(b.get("force"))
+                out = await asyncio.get_running_loop().run_in_executor(
+                    None, lambda: xgb_picker.train(force=force, by="button"))
             except Exception as e:
                 print("xgb training failed:", e)
                 return web.json_response({"error": f"XGBoost training failed: {e}"}, status=500)

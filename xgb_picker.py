@@ -1,33 +1,50 @@
-"""XGBoost for the AI picker, trained only when an admin asks (the "Train XGBoost" button, or
-`python xgb_picker.py`), on the PC: Vercel doesn't install XGBoost.
+"""XGBoost for the AI picker. Trained where XGBoost is installed: an admin's "Train XGBoost" button on the
+PC (`python xgb_picker.py`), or the Claude loop (`python xgb_loop.py`, which downloads the data from Turso).
+Vercel doesn't install XGBoost and doesn't need to.
 
-The trained trees are saved as plain JSON in the settings table (key picker_xgb), so every copy of the
-site uses the model with the small pure-Python evaluator below, without XGBoost installed. The PC's
-scout.db upload to Turso (cloud_base) carries it to the site.
-
-It only switches on when it beats the current picker (BoostedStumps+LogReg) on the same out-of-fold test
-(games it didn't train on). Then picker.score() blends the two 50/50. With few graded games it usually
-loses (XGBoost wants a few hundred), and the site keeps the current model.
+- The trained trees are saved as plain JSON, in Turso (table xgb_model) when it's configured, else in
+  the local settings table. Every copy of the site runs them with the small pure-Python evaluator below and
+  re-checks for a newer model every 10 minutes.
+- Training settings (which settings to try, which features to leave out, how much it must win by) live in
+  Turso table xgb_config, so the Claude loop can adjust them between runs without code changes.
+- Every run is logged in xgb_runs (scores, settings, what was published) so the loop can see trends.
+- Champion vs challenger: each run tunes a new model AND re-tests the live model's settings on the new
+  data; the better one is refitted on all the data. It's only switched on when it beats the current picker
+  (BoostedStumps+LogReg) on games neither trained on; then picker.score() blends the two 50/50.
 
     python xgb_picker.py          train and compare (switches on only if better)
     python xgb_picker.py force    train and switch on anyway
     python xgb_picker.py off      switch it off
 """
+import itertools
 import json
 import math
+import os
 import random
 import struct
 import time
 
 SETTING = "picker_xgb"
+CONFIG_SETTING = "picker_xgb_config"
 MIN_HUMAN = 20            # same minimum as the picker's own accuracy test
-MIN_GAIN = 0.005          # ROC AUC it must beat the current model by
+RELOAD_S = 600            # how often a running site looks for a newer model
 PARAMS = {"objective": "binary:logistic", "eval_metric": "auc", "max_depth": 3, "eta": 0.05,
           "subsample": 0.8, "colsample_bytree": 0.8, "min_child_weight": 2, "lambda": 2.0, "seed": 42,
           "nthread": 2}
 ROUNDS = 160
+DEFAULT_CONFIG = {
+    # every combination is tried (up to max_combos, sampled when there are more)
+    "grid": {"max_depth": [2, 3, 4], "eta": [0.03, 0.08], "rounds": [120, 300], "min_child_weight": [1, 3],
+             "subsample": [0.8], "colsample_bytree": [0.8], "lambda": [2.0]},
+    "max_combos": 120,
+    "drop_features": [],          # picker features left out of XGBoost
+    "min_gain": 0.005,            # ROC AUC it must beat the current picker by to switch on
+    "tune_seeds": [7],            # splits used to pick settings
+    "test_seeds": [42, 43],       # different splits for the fair final comparison
+    "notes": "",                  # the loop's own notes on why it changed things
+}
 
-_MODEL = {"m": None, "loaded": False}
+_MODEL = {"m": None, "loaded": 0.0}
 
 
 def available() -> bool:
@@ -36,6 +53,108 @@ def available() -> bool:
         return True
     except Exception:
         return False
+
+
+# ---------------- storage: Turso when configured, else the local settings table ----------------
+_ready = {"v": False}
+
+
+def _turso():
+    try:
+        import cloud_db
+        t = cloud_db.connect()
+    except Exception:
+        return None
+    if t and not _ready["v"]:
+        t.executescript("""
+        CREATE TABLE IF NOT EXISTS xgb_model(id INTEGER PRIMARY KEY, json TEXT NOT NULL, ts INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS xgb_config(id INTEGER PRIMARY KEY, json TEXT NOT NULL, ts INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS xgb_runs(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, by TEXT,
+            json TEXT NOT NULL)
+        """)
+        _ready["v"] = True
+    return t
+
+
+def _get(table_or_setting: tuple[str, str]):
+    table, setting = table_or_setting
+    t = _turso()
+    if t:
+        try:
+            r = t.execute(f"SELECT json FROM {table} WHERE id = 1").fetchone()
+            if r:
+                return json.loads(r[0])
+        except Exception as e:
+            print(f"xgb_picker: couldn't read {table} from Turso:", e)
+    import db
+    try:
+        v = json.loads(db.get_setting(setting) or "null")
+    except Exception:
+        v = None
+    if v is None and table == "xgb_model":   # last resort: the copy the Claude loop commits to git
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "xgb_model.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                v = json.load(f) or None
+        except Exception:
+            v = None
+    return v
+
+
+def _put(table_or_setting: tuple[str, str], value) -> None:
+    table, setting = table_or_setting
+    raw = json.dumps(value)
+    import db
+    db.set_setting(setting, raw)
+    t = _turso()
+    if t:
+        t.execute(f"INSERT OR REPLACE INTO {table}(id, json, ts) VALUES(1, ?, ?)", (raw, int(time.time())))
+
+
+_MODEL_AT = ("xgb_model", SETTING)
+_CONFIG_AT = ("xgb_config", CONFIG_SETTING)
+
+
+def config() -> dict:
+    c = _get(_CONFIG_AT) or {}
+    out = json.loads(json.dumps(DEFAULT_CONFIG))
+    out.update({k: v for k, v in c.items() if k in DEFAULT_CONFIG and k != "grid"})
+    out["grid"].update(c.get("grid") or {})
+    return out
+
+
+def set_config(changes: dict) -> dict:
+    c = config()
+    for k, v in changes.items():
+        if k == "grid":
+            c["grid"].update(v)
+        elif k in DEFAULT_CONFIG:
+            c[k] = v
+        else:
+            raise ValueError(f"unknown setting {k!r}; known: {', '.join(DEFAULT_CONFIG)}")
+    _put(_CONFIG_AT, c)
+    return c
+
+
+def runs(limit: int = 10) -> list[dict]:
+    t = _turso()
+    out = []
+    if t:
+        try:
+            for ts, by, raw in t.execute("SELECT ts, by, json FROM xgb_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall():
+                out.append({"ts": ts, "by": by, **json.loads(raw)})
+        except Exception as e:
+            print("xgb_picker: couldn't read runs:", e)
+    return out
+
+
+def _log_run(by: str, summary: dict) -> None:
+    t = _turso()
+    if t:
+        try:
+            t.execute("INSERT INTO xgb_runs(ts, by, json) VALUES(?, ?, ?)", (int(time.time()), by, json.dumps(summary)))
+        except Exception as e:
+            print("xgb_picker: couldn't log the run:", e)
 
 
 # ---------------- using a saved model (no XGBoost needed) ----------------
@@ -84,21 +203,20 @@ def predict(x: dict, m: dict | None = None) -> float | None:
 
 
 def model() -> dict | None:
-    if not _MODEL["loaded"]:
-        import db
-        try:
-            _MODEL["m"] = json.loads(db.get_setting(SETTING) or "null")
-        except Exception:
-            _MODEL["m"] = None
-        _MODEL["loaded"] = True
+    """The live model (re-read every RELOAD_S so a running site picks up what the loop publishes)."""
+    if time.time() - _MODEL["loaded"] > RELOAD_S:
+        m = _get(_MODEL_AT)
+        old = _MODEL["m"]
+        if not (old and m and old.get("trained_ts") == m.get("trained_ts") and old.get("active") == m.get("active")):
+            _MODEL["m"] = m
+        _MODEL["loaded"] = time.time()
     return _MODEL["m"]
 
 
 def info() -> dict:
     m = model() or {}
     return {k: m.get(k) for k in ("active", "roc_auc", "base_roc_auc", "n", "trained_ts", "note", "settings",
-                                  "tried", "train_s")} | {
-        "installed_here": available()}
+                                  "tried", "train_s", "by")} | {"installed_here": available()}
 
 
 # ---------------- training (needs XGBoost) ----------------
@@ -118,9 +236,16 @@ def _fit(rows, keys, params=None, rounds=None):
     return xgb.train(params or PARAMS, d, num_boost_round=rounds or ROUNDS), d, X
 
 
-# Settings tried when training ("train a lot"): tree depth, learning speed, number of trees, smallest leaf
-GRID = [{"max_depth": d, "eta": e, "rounds": r, "min_child_weight": c}
-        for d in (2, 3, 4) for e in (0.03, 0.08) for r in (120, 300) for c in (1, 3)]
+def _grid(cfg: dict) -> list[dict]:
+    keys = list(cfg["grid"])
+    combos = [dict(zip(keys, vals)) for vals in itertools.product(*(cfg["grid"][k] for k in keys))]
+    if len(combos) > cfg["max_combos"]:
+        combos = random.Random(1).sample(combos, cfg["max_combos"])
+    return combos
+
+
+def _params(g: dict) -> tuple[dict, int]:
+    return PARAMS | {k: v for k, v in g.items() if k != "rounds"}, int(g.get("rounds") or ROUNDS)
 
 
 def _folds(human, seed: int, k: int = 5) -> list[list[int]]:
@@ -188,11 +313,11 @@ def _export(booster, d, X, keys) -> dict:
     return m
 
 
-def train(force: bool = False) -> dict:
-    """Train, compare with the current picker on the same held-out games, save. Returns info()."""
-    import db
+def train(force: bool = False, by: str = "button") -> dict:
+    """Tune, test champion vs challenger vs the current picker on fresh splits, publish. Returns a summary."""
     import picker
-    keys = list(picker.FEATURE_KEYS)
+    cfg = config()
+    t0 = time.time()
     rows = picker.dataset()
     human = [r for r in rows if r[3]]
     ai_rows = [r for r in rows if not r[3]]
@@ -200,45 +325,64 @@ def train(force: bool = False) -> dict:
     if len(human) < MIN_HUMAN or pos == 0 or pos == len(human):
         return {"ok": False, "error": f"Needs at least {MIN_HUMAN} graded games with both good and bad "
                                       f"(you have {len(human)}: {pos} good). Grade more games first."}
+    keys = [k for k in picker.FEATURE_KEYS if k not in set(cfg["drop_features"])]
 
-    # 1. Tuning: try every setting in GRID on one split of the graded games, keep the best
-    t0 = time.time()
-    best = None
-    for g in GRID:
-        params = PARAMS | {k: v for k, v in g.items() if k != "rounds"}
-        auc = _cv_auc(human, ai_rows, keys, params, g["rounds"], seeds=(7,))
-        if best is None or auc > best[0]:
-            best = (auc, params, g["rounds"], g)
-    _, params, rounds, chosen = best
+    # 1. Challenger: try the settings grid on the tuning split(s), keep the best
+    grid = _grid(cfg)
+    tuned = []
+    for g in grid:
+        p, r = _params(g)
+        tuned.append((_cv_auc(human, ai_rows, keys, p, r, cfg["tune_seeds"]), g))
+    tuned.sort(key=lambda t: -t[0])
+    candidates = [("challenger", tuned[0][1], keys)]
+    live = model()
+    if live and live.get("settings") and all(k in picker.FEATURE_KEYS for k in live.get("features") or []):
+        candidates.append(("champion", live["settings"], live["features"]))
 
-    # 2. Fair final test on two fresh splits (not the one used for tuning), same games for both models
-    seeds = (42, 43)
-    auc_x = round(_cv_auc(human, ai_rows, keys, params, rounds, seeds), 3)
-    auc_b = round(_base_cv_auc(human, ai_rows, seeds), 3)
+    # 2. Fair final test on different splits: each candidate and the current picker on the same games
+    scored = []
+    for name, g, ks in candidates:
+        p, r = _params(g)
+        scored.append((round(_cv_auc(human, ai_rows, ks, p, r, cfg["test_seeds"]), 3), name, g, ks))
+    scored.sort(key=lambda t: -t[0])
+    auc_x, winner, g, ks = scored[0]
+    auc_b = round(_base_cv_auc(human, ai_rows, cfg["test_seeds"]), 3)
 
-    booster, d, X = _fit(rows, keys, params, rounds)
-    m = _export(booster, d, X, keys)
-    m["settings"] = chosen
-    m["tried"] = len(GRID)
-    m["train_s"] = round(time.time() - t0, 1)
-    better = auc_x >= auc_b + MIN_GAIN
+    # 3. Refit the winner on all the data (new grades included) and publish it
+    p, r = _params(g)
+    booster, d, X = _fit(rows, ks, p, r)
+    m = _export(booster, d, X, ks)
+    gain = booster.get_score(importance_type="gain")
+    total = sum(gain.values()) or 1.0
+    importance = {k: round(v / total, 3) for k, v in sorted(gain.items(), key=lambda kv: -kv[1])}
+    better = auc_x >= auc_b + cfg["min_gain"]
+    edges = {k: ("low" if g.get(k) == min(v) else "high") for k, v in cfg["grid"].items()
+             if len(v) > 1 and g.get(k) in (min(v), max(v))}
     m.update({"active": bool(better or force), "roc_auc": auc_x, "base_roc_auc": auc_b, "n": len(rows),
-              "trained_ts": int(time.time()),
+              "human": len(human), "trained_ts": int(time.time()), "settings": g, "tried": len(grid),
+              "train_s": round(time.time() - t0, 1), "by": by, "winner": winner,
               "note": ("Switched on: beats the current model." if better else
                        "Switched on by hand, although it doesn't beat the current model." if force else
                        "Kept off: it doesn't beat the current model yet. More graded games will help.")})
-    db.set_setting(SETTING, json.dumps({k: v for k, v in m.items() if k != "_c"}))
-    _MODEL.update({"m": m, "loaded": True})
-    return {"ok": True, **info()}
+    _put(_MODEL_AT, {k: v for k, v in m.items() if k != "_c"})
+    _MODEL.update({"m": m, "loaded": time.time()})
+    summary = {"ok": True, "n": len(rows), "human": len(human), "good": pos, "roc_auc": auc_x, "base_roc_auc": auc_b,
+               "active": m["active"], "winner": winner, "settings": g, "settings_at_grid_edge": edges,
+               "candidates": [{"name": n, "roc_auc": a, "settings": gg} for a, n, gg, _ in scored],
+               "top_tuning": [{"roc_auc": round(a, 3), "settings": gg} for a, gg in tuned[:5]],
+               "feature_importance": dict(list(importance.items())[:12]),
+               "unused_features": [k for k in ks if k not in gain], "dropped_features": cfg["drop_features"],
+               "tried": len(grid), "train_s": m["train_s"], "note": m["note"], "config_notes": cfg.get("notes") or ""}
+    _log_run(by, {k: v for k, v in summary.items() if k not in ("top_tuning",)})
+    return {**summary, **info()}
 
 
 def switch_off() -> dict:
-    import db
     m = model()
     if m:
-        m["active"] = False
-        m["note"] = "Switched off by an admin."
-        db.set_setting(SETTING, json.dumps({k: v for k, v in m.items() if k != "_c"}))
+        m = {k: v for k, v in m.items() if k != "_c"} | {"active": False, "note": "Switched off by an admin."}
+        _put(_MODEL_AT, m)
+        _MODEL.update({"m": m, "loaded": time.time()})
     return {"ok": True, **info()}
 
 
@@ -250,4 +394,4 @@ if __name__ == "__main__":
     else:
         if not available():
             sys.exit("Install it first: pip install xgboost")
-        print(json.dumps(train(force=arg == "force"), indent=2))
+        print(json.dumps(train(force=arg == "force", by="pc"), indent=2))
