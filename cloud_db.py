@@ -12,8 +12,13 @@ import base64
 import json
 import re
 import os
+import http.client
 import sqlite3
+import ssl
+import threading
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -59,6 +64,17 @@ class _Cursor:
         return iter(self._rows)
 
 
+class _Body:
+    def __init__(self, raw: bytes):
+        self._raw = raw
+
+    def read(self, *a):
+        return self._raw
+
+    def close(self):
+        pass
+
+
 class TursoDB:
     def __init__(self, url: str, token: str, timeout: float = 10.0):
         url = url.strip()
@@ -67,14 +83,49 @@ class TursoDB:
         self.endpoint = url.rstrip("/") + "/v2/pipeline"
         self.token = token.strip()
         self.timeout = timeout
+        u = urllib.parse.urlparse(self.endpoint)
+        self._host, self._port, self._path = u.hostname, u.port or 443, u.path
+        self._proxied = bool(urllib.request.getproxies().get("https")) and not urllib.request.proxy_bypass(u.hostname)
+        self._ctx = ssl.create_default_context()
+        self._local = threading.local()
+
+    def _post(self, body: bytes) -> dict:
+        """POST on a kept-alive HTTPS connection (one per thread). A fresh connection costs a DNS lookup,
+        a TCP handshake and a TLS handshake: 3-4 extra round trips on every query. Through a proxy
+        (HTTPS_PROXY) fall back to urllib, which knows how to tunnel."""
+        headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
+        if self._proxied:
+            req = urllib.request.Request(self.endpoint, data=body, method="POST", headers=headers)
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return json.loads(r.read().decode())
+        for attempt in range(2):
+            conn = getattr(self._local, "conn", None)
+            fresh = conn is None or time.monotonic() - getattr(self._local, "used", 0) > 50
+            if fresh:
+                if conn is not None:
+                    conn.close()
+                conn = self._local.conn = http.client.HTTPSConnection(self._host, self._port, timeout=self.timeout,
+                                                                      context=self._ctx)
+            try:
+                conn.request("POST", self._path, body=body, headers=headers)
+                r = conn.getresponse()
+                raw = r.read()
+                self._local.used = time.monotonic()
+            except (http.client.HTTPException, OSError) as e:
+                conn.close()
+                self._local.conn = None
+                stale = isinstance(e, (http.client.RemoteDisconnected, BrokenPipeError, ConnectionResetError))
+                if attempt == 0 and not fresh and stale:
+                    continue   # the server had closed this idle connection: retry once on a new one
+                raise urllib.error.URLError(e) from None
+            if r.status >= 400:
+                raise urllib.error.HTTPError(self.endpoint, r.status, r.reason, r.headers, _Body(raw))
+            return json.loads(raw.decode())
 
     def _run(self, stmts):
         body = {"requests": [{"type": "execute", "stmt": s} for s in stmts] + [{"type": "close"}]}
-        req = urllib.request.Request(self.endpoint, data=json.dumps(body).encode(), method="POST",
-                                     headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                data = json.loads(r.read().decode())
+            data = self._post(json.dumps(body).encode())
         except urllib.error.HTTPError as e:
             hint = f" (token sent: {len(self.token)} chars, starts {self.token[:6]!r}, {self.token.count('.')} dots)"
             raise sqlite3.OperationalError(f"Turso HTTP {e.code}: {e.read()[:200]!r}{hint}") from None

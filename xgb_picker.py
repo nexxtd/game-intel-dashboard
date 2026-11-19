@@ -47,12 +47,21 @@ DEFAULT_CONFIG = {
 _MODEL = {"m": None, "loaded": 0.0}
 
 
+_AVAIL = {"v": None, "ts": 0.0}
+
+
 def available() -> bool:
+    """Is XGBoost installed here? Remembered: a failed import searches the disk every time, and the board
+    asks twice per game (~1,700 times per load). "No" is re-checked every minute in case it gets installed."""
+    if _AVAIL["v"] or (_AVAIL["v"] is False and time.time() - _AVAIL["ts"] < 60):
+        return _AVAIL["v"]
     try:
         import xgboost  # noqa: F401
-        return True
+        ok = True
     except Exception:
-        return False
+        ok = False
+    _AVAIL.update(v=ok, ts=time.time())
+    return ok
 
 
 # ---------------- storage: Turso when configured, else the local settings table ----------------

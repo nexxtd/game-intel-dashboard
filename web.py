@@ -1568,6 +1568,19 @@ async def _pull_marks(force: bool = False, need_after: float | None = None):
             print("cloud pull error:", e)
 
 
+_BG_PULL: dict = {"task": None}
+
+
+def _pull_marks_soon() -> None:
+    """Start a routine pull in the background instead of making the request wait on a Turso round trip.
+    Your own changes still pull first (force=True above), so a click never looks lost."""
+    if _CLOUD_ON is False or time.time() - _LAST_PULL[0] < PULL_EVERY_S:
+        return
+    t = _BG_PULL["task"]
+    if t is None or t.done():
+        _BG_PULL["task"] = asyncio.get_running_loop().create_task(_pull_marks())
+
+
 async def _pull_marks_loop():
     while True:
         await _pull_marks()
@@ -1653,7 +1666,10 @@ async def _auth_middleware(request: web.Request, handler):
                                      headers={"Cache-Control": "no-store"})
         if is_api:
             fresh = _needs_fresh(request)
-            await _pull_marks(force=bool(is_write or fresh), need_after=None if is_write else fresh)
+            if is_write or fresh:
+                await _pull_marks(force=True, need_after=None if is_write else fresh)
+            else:
+                _pull_marks_soon()  # routine refresh: answer now, teammates' marks land a moment later
         return await handler(request)
     finally:
         pipeline.CURRENT_USER.reset(token)

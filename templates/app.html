@@ -947,12 +947,15 @@ function pacingTick() {
   const pct = Math.min(100, p.used / p.cap * 100);
   const col = wait <= 0 ? 'var(--green)' : 'var(--amber)';
   const t = wait <= 0 ? 'Ready to DM' : `Wait ${Math.floor(wait/60)}:${String(wait%60).padStart(2,'0')}`;
-  $('#pace').innerHTML = `<div class="pace-top"><span style="color:${col};display:flex;gap:7px;align-items:center"><span class="dot"></span>${t}</span></div>
+  const html = `<div class="pace-top"><span style="color:${col};display:flex;gap:7px;align-items:center"><span class="dot"></span>${t}</span></div>
     <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--red)' : 'var(--accent)'}"></i></div>
     <div class="small faint" style="margin-top:6px">${p.used} of ${p.cap} DMs used · ${p.window_h}h window</div>`;
-  const m = $('#pace-mini'); m.className = 'pill ' + (wait <= 0 ? 'g' : 'a'); m.innerHTML = `<span class="dot"></span>${t} · ${p.used}/${p.cap}`;
+  // runs every second: only touch the page when the text actually changed (no needless re-layout)
+  const pc = $('#pace'); if (pc._h !== html) { pc._h = html; pc.innerHTML = html; }
+  const m = $('#pace-mini'), mh = `<span class="dot"></span>${t} · ${p.used}/${p.cap}`, mc = 'pill ' + (wait <= 0 ? 'g' : 'a');
+  if (m._h !== mh || m.className !== mc) { m._h = mh; m.className = mc; m.innerHTML = mh; }
 }
-setInterval(pacingTick, 1000);
+setInterval(() => { if (!document.hidden) pacingTick(); }, 1000);
 $('#account').onchange = pacingTick;
 function canSend() {
   const p = S.board?.pacing[acct()];
@@ -2248,7 +2251,14 @@ async function delStudio(i) { const name = S.settings.studios[i].name; if (!conf
 
 // ================= boot =================
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== S.page && ['home','focus','picks','watch','find','outreach','deals','settings','discover'].includes(h)) go(h); });
-setInterval(() => loadBoard(), 60000);   // each page loads its own data when opened
+setInterval(() => { if (!document.hidden) loadBoard(); }, 60000);   // each page loads its own data when opened
+// background tab: skip the minute refresh, catch up as soon as it is looked at again
+let _hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { _hiddenAt = Date.now(); return; }
+  if (_hiddenAt && Date.now() - _hiddenAt > 60000) loadBoard();
+  pacingTick();
+});
 
 // ===================== REDESIGN v2: Today, simpler nav, Discover tabs, quick search =====================
 IC.home = '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>';
