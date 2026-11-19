@@ -68,7 +68,8 @@ How to answer:
   the verdict on what you can see.
 - Judge games with the knowledge base and the user's lessons only (golden ratio by size, retention,
   monetization and acquisition benchmarks, partner profiles). There is no fixed CCU or visits range you
-  must hunt in: never quote a "we look for X visits / Y CCU" filter as a rule.
+  must hunt in: never quote a "we look for X visits / Y CCU" filter as a rule (the playbook's "300+ CCU /
+  under 1M visits target" is an old note, not a rule: any size is fine if the game is alive).
 - Use the LIVE GAME DATA block for public numbers. Never invent numbers; if something isn't shown, say so.
 - Apply the user's LESSONS: they are the user's own rules and override the general guide when they
   conflict. If a lesson seems wrong, follow it but say briefly why you'd double-check it.
@@ -226,23 +227,97 @@ def _knowledge() -> str:
             if name.endswith(".md"):
                 with open(os.path.join(kdir, name), encoding="utf-8") as f:
                     parts.append(f"<document name=\"{name}\">\n{f.read().strip()}\n</document>")
+        # The partner playbook lives at the project root; it's scouting knowledge too
+        play = os.path.join(BASE_DIR, "SCOUTING_PLAYBOOK.md")
+        if os.path.exists(play):
+            with open(play, encoding="utf-8") as f:
+                parts.append(f"<document name=\"SCOUTING_PLAYBOOK.md\">\n{f.read().strip()}\n</document>")
         _KNOW["text"] = "\n\n".join(parts)
     return _KNOW["text"]
 
 
-def _team_examples(limit: int = 40) -> str:
-    """The team's own good/bad calls (picker labels and 👍/👎 feedback), newest first."""
-    lines = []
+def _q(sql: str, params=()) -> list:
     try:
-        import json
-        for lab, gj, tags in db.DB.execute("SELECT label, game_json, tags FROM picker_labels ORDER BY ts DESC LIMIT ?", (limit,)):
+        return db.DB.execute(sql, params).fetchall()
+    except Exception:
+        return []
+
+
+def _ratio(ccu, visits) -> str:
+    return f"{(ccu or 0) / (visits / 1e6):.0f}/1M" if visits else "?"
+
+
+def _team_examples(limit: int = 120) -> str:
+    """Everything the team has learned from real scouting, from the database (shared through Turso):
+    what converted, deals, every game graded good/bad with the reasons, and what the picker learned."""
+    import json
+    out = []
+    # The pipeline: how many games are at each step
+    counts = _q("SELECT status, COUNT(*) FROM leads GROUP BY status ORDER BY COUNT(*) DESC")
+    if counts:
+        out.append("Pipeline: " + ", ".join(f"{s or 'new'} {n}" for s, n in counts))
+
+    # Real outcomes: owners who replied, were interested, or closed. The strongest signal there is.
+    conv = _q("SELECT universe_id, name, status, notes FROM leads WHERE status IN ('deal', 'interested', 'replied') "
+              "ORDER BY CASE status WHEN 'deal' THEN 0 WHEN 'interested' THEN 1 ELSE 2 END, updated_ts DESC LIMIT 40")
+    if conv:
+        out.append("\nGames whose owners replied / were interested / closed (what actually works):")
+        for uid, name, st, notes in conv:
+            try:
+                g = json.loads((_q("SELECT data_json FROM games_meta WHERE universe_id = ?", (uid,)) or [("{}",)])[0][0] or "{}")
+            except Exception:
+                g = {}
+            ccu, visits = g.get("playing"), g.get("visits")
+            out.append(f"- {st.upper()}: {name} ({ccu if ccu is not None else '?'} CCU, {visits or '?'} visits, "
+                       f"{_ratio(ccu, visits)}){' - ' + notes[:120] if notes else ''}")
+    deals = _q("SELECT game, amount, note, ts FROM deals ORDER BY ts DESC LIMIT 20")
+    if deals:
+        out.append("\nClosed deals:")
+        for game, amount, note, ts in deals:
+            out.append(f"- {time.strftime('%Y-%m-%d', time.localtime(ts or 0))}: {game}"
+                       + (f", ${amount:,.0f}" if amount else "") + (f" - {note[:120]}" if note else ""))
+
+    # Every game the team graded, with the reasons (human calls only, newest first)
+    graded, seen = [], set()
+    for uid, name, verdict, reason, ccu, visits in _q(
+            "SELECT universe_id, name, verdict, reason, ccu, visits FROM feedback ORDER BY ts DESC LIMIT ?", (limit,)):
+        seen.add(uid)
+        graded.append(f"- {'GOOD' if str(verdict).lower() == 'good' else 'BAD'}: {name} ({ccu} CCU, {visits} visits, "
+                      f"{_ratio(ccu, visits)}){' - ' + reason[:140] if reason else ''}")
+    for uid, lab, gj, tags, src in _q("SELECT universe_id, label, game_json, tags, source FROM picker_labels "
+                                      "WHERE source NOT IN ('ai_guide', 'claude') ORDER BY ts DESC LIMIT ?", (limit,)):
+        if uid in seen:
+            continue
+        try:
             g = json.loads(gj or "{}")
             t = ", ".join(json.loads(tags)) if tags else ""
-            lines.append(f"- {'GOOD' if lab > 0 else 'BAD'}: {g.get('name', '?')} ({g.get('playing', '?')} CCU, "
-                         f"{g.get('visits', '?')} visits){' - ' + t if t else ''}")
+        except Exception:
+            g, t = {}, ""
+        graded.append(f"- {'GOOD' if lab > 0 else 'BAD'}: {g.get('name', '?')} ({g.get('playing', '?')} CCU, "
+                      f"{g.get('visits', '?')} visits, {_ratio(g.get('playing'), g.get('visits'))})"
+                      + (f" - {t}" if t else "") + (" [deal]" if src == "deal" else ""))
+    if graded:
+        good = sum(1 for x in graded if x.startswith("- GOOD"))
+        out.append(f"\nGames the team graded ({good} good, {len(graded) - good} bad, newest first):")
+        out += graded[:limit]
+
+    # What the picker model learned from all of that
+    try:
+        import picker
+        picker.ensure_trained()
+        st = picker.status()
+        if st.get("ready"):
+            out.append(f"\nThe picker model ({st.get('n')} examples, accuracy on unseen games "
+                       f"{st.get('accuracy') if st.get('accuracy') is not None else '?'}) learned the team likes: "
+                       f"{', '.join(st.get('top_pos') or []) or '?'}; avoids: {', '.join(st.get('top_neg') or []) or '?'}"
+                       + (f"; reasons it can spot: {', '.join(st.get('reasons_learned') or [])}" if st.get("reasons_learned") else ""))
     except Exception:
         pass
-    return "\n".join(lines)
+
+    packs = _q("SELECT name FROM analytics_packs ORDER BY updated_ts DESC LIMIT 15")
+    if packs:
+        out.append("\nGames with analytics on file: " + ", ".join(p[0] for p in packs if p[0]))
+    return "\n".join(out)[:14000]
 
 
 # ---------------- live game data ----------------
@@ -983,8 +1058,10 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
          "cache_control": {"type": "ephemeral", "ttl": "1h"}},
         {"type": "text", "text": "<lessons_from_the_user>\n"
                                  + ("\n".join(f"{n}. {t}" for n, (_, t) in enumerate(ls, 1)) or "(none yet)")
-                                 + "\n</lessons_from_the_user>\n\n<team_graded_games>\n"
-                                 + (team or "(none yet)") + "\n</team_graded_games>"},
+                                 + "\n</lessons_from_the_user>\n\n<team_scouting_record>\nThe team's real scouting history. Learn its "
+                                 "patterns: which sizes, ratios, genres and reasons it calls good or bad, and what "
+                                 "got replies and deals. It outranks the general guide when they disagree.\n"
+                                 + (team or "(none yet)") + "\n</team_scouting_record>"},
     ]
     mem = _memory_block()
     if mem:

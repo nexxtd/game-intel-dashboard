@@ -96,7 +96,8 @@ def model() -> dict | None:
 
 def info() -> dict:
     m = model() or {}
-    return {k: m.get(k) for k in ("active", "roc_auc", "base_roc_auc", "n", "trained_ts", "note")} | {
+    return {k: m.get(k) for k in ("active", "roc_auc", "base_roc_auc", "n", "trained_ts", "note", "settings",
+                                  "tried", "train_s")} | {
         "installed_here": available()}
 
 
@@ -110,11 +111,64 @@ def _matrix(rows, keys):
     return X, y, w
 
 
-def _fit(rows, keys):
+def _fit(rows, keys, params=None, rounds=None):
     import xgboost as xgb
     X, y, w = _matrix(rows, keys)
     d = xgb.DMatrix(X, label=y, weight=w, feature_names=keys, missing=float("nan"))
-    return xgb.train(PARAMS, d, num_boost_round=ROUNDS), d, X
+    return xgb.train(params or PARAMS, d, num_boost_round=rounds or ROUNDS), d, X
+
+
+# Settings tried when training ("train a lot"): tree depth, learning speed, number of trees, smallest leaf
+GRID = [{"max_depth": d, "eta": e, "rounds": r, "min_child_weight": c}
+        for d in (2, 3, 4) for e in (0.03, 0.08) for r in (120, 300) for c in (1, 3)]
+
+
+def _folds(human, seed: int, k: int = 5) -> list[list[int]]:
+    """k groups with the same mix of good and bad games, each tested by a model that never saw it."""
+    pos_i = [i for i, r in enumerate(human) if r[0] == 1]
+    neg_i = [i for i, r in enumerate(human) if r[0] == 0]
+    rng = random.Random(seed)
+    rng.shuffle(pos_i)
+    rng.shuffle(neg_i)
+    folds = [[] for _ in range(k)]
+    for n, i in enumerate(pos_i):
+        folds[n % k].append(i)
+    for n, i in enumerate(neg_i):
+        folds[n % k].append(i)
+    return [f for f in folds if f]
+
+
+def _cv_auc(human, ai_rows, keys, params, rounds, seeds) -> float:
+    import picker
+    import xgboost as xgb
+    y_t, p_t = [], []
+    for seed in seeds:
+        for va in _folds(human, seed):
+            vs = set(va)
+            tr = [human[i] for i in range(len(human)) if i not in vs] + ai_rows
+            if len({r[0] for r in tr}) < 2:
+                continue
+            booster, _, _ = _fit(tr, keys, params, rounds)
+            Xv, yv, _ = _matrix([human[i] for i in va], keys)
+            p_t += list(booster.predict(xgb.DMatrix(Xv, feature_names=keys, missing=float("nan"))))
+            y_t += list(yv)
+    return picker._roc_auc([int(v) for v in y_t], [float(v) for v in p_t])
+
+
+def _base_cv_auc(human, ai_rows, seeds) -> float:
+    import picker
+    y_t, p_t = [], []
+    for seed in seeds:
+        for va in _folds(human, seed):
+            vs = set(va)
+            tr = [human[i] for i in range(len(human)) if i not in vs] + ai_rows
+            if len({r[0] for r in tr}) < 2:
+                continue
+            w, mn, sd, b, med, sb, slr, st = picker._fit(tr)
+            for i in va:
+                y_t.append(human[i][0])
+                p_t.append(picker._predict_model(human[i][1], w, mn, sd, b, med, sb, slr, st)[0])
+    return picker._roc_auc(y_t, p_t)
 
 
 def _row(X, j, keys) -> dict:
@@ -147,36 +201,26 @@ def train(force: bool = False) -> dict:
         return {"ok": False, "error": f"Needs at least {MIN_HUMAN} graded games with both good and bad "
                                       f"(you have {len(human)}: {pos} good). Grade more games first."}
 
-    # Same 5 folds as picker.train(): each graded game is tested by a model that never saw it
-    pos_i = [i for i, r in enumerate(human) if r[0] == 1]
-    neg_i = [i for i, r in enumerate(human) if r[0] == 0]
-    rng = random.Random(42)
-    rng.shuffle(pos_i)
-    rng.shuffle(neg_i)
-    folds = [[] for _ in range(5)]
-    for k, i in enumerate(pos_i):
-        folds[k % 5].append(i)
-    for k, i in enumerate(neg_i):
-        folds[k % 5].append(i)
-    y_t, p_x, p_b = [], [], []
-    for va in folds:
-        vs = set(va)
-        tr = [human[i] for i in range(len(human)) if i not in vs] + ai_rows
-        if not va or len({r[0] for r in tr}) < 2:
-            continue
-        booster, d, X = _fit(tr, keys)
-        m = _export(booster, d, X, keys) | {"active": True}
-        w, mn, sd, b, med, sb, slr, st = picker._fit(tr)
-        for i in va:
-            y, x, _, _ = human[i]
-            y_t.append(y)
-            p_x.append(predict(x, m))
-            p_b.append(picker._predict_model(x, w, mn, sd, b, med, sb, slr, st)[0])
-    auc_x = round(picker._roc_auc(y_t, p_x), 3)
-    auc_b = round(picker._roc_auc(y_t, p_b), 3)
+    # 1. Tuning: try every setting in GRID on one split of the graded games, keep the best
+    t0 = time.time()
+    best = None
+    for g in GRID:
+        params = PARAMS | {k: v for k, v in g.items() if k != "rounds"}
+        auc = _cv_auc(human, ai_rows, keys, params, g["rounds"], seeds=(7,))
+        if best is None or auc > best[0]:
+            best = (auc, params, g["rounds"], g)
+    _, params, rounds, chosen = best
 
-    booster, d, X = _fit(rows, keys)
+    # 2. Fair final test on two fresh splits (not the one used for tuning), same games for both models
+    seeds = (42, 43)
+    auc_x = round(_cv_auc(human, ai_rows, keys, params, rounds, seeds), 3)
+    auc_b = round(_base_cv_auc(human, ai_rows, seeds), 3)
+
+    booster, d, X = _fit(rows, keys, params, rounds)
     m = _export(booster, d, X, keys)
+    m["settings"] = chosen
+    m["tried"] = len(GRID)
+    m["train_s"] = round(time.time() - t0, 1)
     better = auc_x >= auc_b + MIN_GAIN
     m.update({"active": bool(better or force), "roc_auc": auc_x, "base_roc_auc": auc_b, "n": len(rows),
               "trained_ts": int(time.time()),
