@@ -112,3 +112,15 @@ def merge_into_pool(games: list[dict], force: bool = False) -> list[dict]:
     have = {g.get("id") for g in games}
     add = [g for g in _state["extra"] if g["id"] not in have]
     return games + add if add else games
+
+
+def delete(uids: list[int]) -> int:
+    """Remove games EGM rejected or dropped, so no AI page shows them again."""
+    t = _t()
+    uids = [int(u) for u in uids if u]
+    if not t or not uids:
+        return 0
+    for i in range(0, len(uids), 200):
+        chunk = uids[i:i + 200]
+        t.execute(f"DELETE FROM egm_feed WHERE universe_id IN ({','.join('?' * len(chunk))})", tuple(chunk))
+    return len(uids)

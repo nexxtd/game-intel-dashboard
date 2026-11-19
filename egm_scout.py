@@ -164,6 +164,15 @@ def feed(rows: list[dict]) -> None:
         print("egm_feed push failed:", e)
 
 
+def unfeed(uids: list[int]) -> None:
+    try:
+        import egm_feed
+        if egm_feed.enabled() and uids:
+            print(f"  egm_feed: deleted {egm_feed.delete(uids)} bad games from the site's AI pages")
+    except Exception as e:  # noqa: BLE001
+        print("egm_feed delete failed:", e)
+
+
 def retrain_xgb(db, every_h: int = 6) -> None:
     """Retrain the XGBoost picker every few hours on the newest labels; it publishes to Turso only if it wins."""
     if db is None:
@@ -520,6 +529,7 @@ async def refresh(cfg: dict) -> dict:
         kept.append(p)
     for p, why in removed:
         mark(led, p["uid"], "drop", p.get("ccu"), why)
+    unfeed([p["uid"] for p, _ in removed])
     data["picks"] = kept
     data.setdefault("egm", {})["last_refresh"] = int(time.time())
     data["egm"]["removed_last_refresh"] = [{"name": p["name"], "uid": p["uid"], "why": w} for p, w in removed]
@@ -613,6 +623,7 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
         await rbx.close()
     stats["review"] = len(cards)
     stats["fed"] = len(feed_rows)
+    unfeed([u for u in ids if u in handled] if 'ids' in dir() else [])
     feed(feed_rows)
     cards.sort(key=lambda c: ("ABC".index(c["tier"]), -((c["ai"] or 0) + (c.get("xgb") or 0)), -c["per_m"]))
     _save_json(BATCH_PATH, {"generated": int(time.time()), "effort": cfg["effort"], "stats": stats, "cards": cards})
@@ -699,6 +710,8 @@ def apply_verdicts(cfg: dict) -> dict:
         })
         mark(led, c["uid"], "pick", c["ccu"], "")
         added.append(c["name"])
+    bad = [c["uid"] for c in batch["cards"] if led["games"].get(str(c["uid"]), [0, ""])[1] == "out"]
+    unfeed(bad)
     new = [p for p in data["picks"] if p["name"] in added]
     by_uid = {c["uid"]: c for c in batch["cards"]}
     feed([{"uid": p["uid"], "kind": "pick", "game": by_uid[p["uid"]].get("_game") or {"id": p["uid"]}, "ai": p.get("ai"),
