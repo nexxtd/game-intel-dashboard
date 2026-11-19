@@ -449,7 +449,7 @@ def _is_casual_good(text: str) -> bool:
             and not re.search(r"\bgood\s+(morning|night|evening|afternoon|luck|job|one bro|day)\b", t, re.I))
 
 
-async def _discord_pack(rbx, uid: int, why: str) -> str:
+async def _discord_pack(rbx, uid: int, why: str, to: str | None = None, title: str = "New good game from WhatsApp") -> str:
     """Everything about the game, plus its analytics screenshots, to the scout's Discord DMs."""
     import analytics
     import discord_dm
@@ -497,10 +497,10 @@ async def _discord_pack(rbx, uid: int, why: str) -> str:
                    {"name": "Analytics screenshots",
                     "value": (f"{len(files)} attached: {', '.join(dict.fromkeys(sections))}" if files else "None yet")[:1000],
                     "inline": False}],
-        "footer": {"text": "Sent from Dashy on WhatsApp"},
+        "footer": {"text": "Sent from Dashy"},
     }
     embed = {k: v for k, v in embed.items() if v is not None}
-    res = await discord_dm.send_me(f"New good game from WhatsApp: **{g.get('name') or uid}** {url}", embed, files)
+    res = await discord_dm.send_me(f"{title}: **{g.get('name') or uid}** {url}", embed, files, to=to)
     return ("📨 Sent the full pack to your Discord DMs" + (f" ({len(files)} screenshots)." if files else ".")
             if res["ok"] else f"(Couldn't DM you on Discord: {res['error']})")
 

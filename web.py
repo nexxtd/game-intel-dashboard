@@ -1351,6 +1351,26 @@ async def api_whatsapp_send(request: web.Request) -> web.Response:
     return web.json_response({"sent": False, "link": f"https://wa.me/{bot}?text={q(text)}"})
 
 
+async def api_discord_send(request: web.Request) -> web.Response:
+    """'Send to Discord' button: the full game pack (stats, links, contacts, partner fit, analytics
+    screenshots) to your own Discord DMs from the bot."""
+    import discord_dm
+    import wa_scout
+    b = await request.json()
+    uid = int(b.get("uid") or 0)
+    user = request.get("user") or {}
+    to = discord_dm.user_id_for(user.get("username"), user.get("role") == "admin")
+    if not uid:
+        return web.json_response({"error": "No game"}, status=400)
+    if not discord_dm.configured():
+        return web.json_response({"error": "Discord isn't set up on the server (DISCORD_TOKEN, DISCORD_TAG_USER)."})
+    if not to:
+        return web.json_response({"error": "Your Discord account isn't linked yet (ask an admin to add you to DISCORD_USERS)."})
+    msg = await wa_scout._discord_pack(rbx, uid, str(b.get("note") or ""), to=to, title="Sent from the site")
+    ok = msg.startswith("📨")
+    return web.json_response({"sent": ok, "error": "" if ok else msg.strip("()")})
+
+
 async def api_n8n_ask(request: web.Request) -> web.Response:
     """A WhatsApp message (text and/or images) from n8n -> the AI scout's reply."""
     if (denied := _n8n_denied(request)) is not None:
@@ -1887,6 +1907,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/n8n/brief", api_n8n_brief)
     app.router.add_post("/api/n8n/ask", api_n8n_ask)
     app.router.add_post("/api/whatsapp/send", api_whatsapp_send)
+    app.router.add_post("/api/discord/send", api_discord_send)
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)

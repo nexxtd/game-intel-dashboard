@@ -22,13 +22,25 @@ def _headers() -> dict:
             "User-Agent": "DiscordBot (https://game-intel-dashboard.vercel.app, 1.0)"}
 
 
-async def send_me(content: str = "", embed: dict | None = None, files: list[tuple[str, bytes]] | None = None) -> dict:
-    """content + optional embed + up to many files (split into several messages). Returns {"ok", "error"}."""
+def user_id_for(username: str | None, is_admin: bool = False) -> str | None:
+    """Which Discord account a site user gets DMs on: DISCORD_USERS=<discord id>:<site username>,...
+    Admins without their own entry get DISCORD_TAG_USER."""
+    for pair in (os.getenv("DISCORD_USERS") or "").split(","):
+        did, _, name = pair.partition(":")
+        if did.strip() and name.strip().lower() == (username or "").lower():
+            return did.strip()
+    return (os.getenv("DISCORD_TAG_USER") or "").strip() or None if is_admin else None
+
+
+async def send_me(content: str = "", embed: dict | None = None, files: list[tuple[str, bytes]] | None = None,
+                  to: str | None = None) -> dict:
+    """content + optional embed + up to many files (split into several messages). Returns {"ok", "error"}.
+    to: a Discord user id (default: DISCORD_TAG_USER, you)."""
     if not configured():
         return {"ok": False, "error": "DISCORD_TOKEN / DISCORD_TAG_USER not set"}
     files = files or []
     async with aiohttp.ClientSession(headers=_headers()) as s:
-        async with s.post(f"{API}/users/@me/channels", json={"recipient_id": os.getenv("DISCORD_TAG_USER").strip()},
+        async with s.post(f"{API}/users/@me/channels", json={"recipient_id": (to or os.getenv("DISCORD_TAG_USER")).strip()},
                           timeout=aiohttp.ClientTimeout(total=15)) as r:
             ch = await r.json(content_type=None)
             if r.status != 200:
