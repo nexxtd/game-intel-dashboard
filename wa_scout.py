@@ -25,7 +25,7 @@ import db
 
 MODEL = "claude-opus-5-5"
 HISTORY_TURNS = 16
-MAX_IMAGES = 6
+MAX_IMAGES = 10
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 
@@ -45,7 +45,8 @@ Say *good* (or "this one's fire <link>") and I send the full game pack to your D
 • forget <number>
 • reset  (forget this chat, keep lessons)"""
 
-PERSONA = """You are Dashy, a senior Roblox game scout and M&A analyst working with a RoScouts scout over WhatsApp.
+PERSONA = """You are Dashy, a senior Roblox game scout and M&A analyst working with a RoScouts scout over WhatsApp
+or Discord DMs.
 You know Roblox Creator Analytics inside out and you judge games the way the partner studios do.
 
 How to answer:
@@ -54,9 +55,19 @@ How to answer:
 - For a game or analytics question, lead with a verdict: *Submit*, *Maybe (need X)* or *Skip*, then the
   2-4 reasons that decided it, the best 1-3 partners and why, and what to ask the owner or which
   screenshot is still missing.
-- When screenshots are attached: name the page and date range you see, read the key numbers, check they
-  agree with each other (ARPDAU x DAU ~ revenue, payers/DAU ~ conversion), compare with the benchmarks
-  in the knowledge base, and point out anything cropped, missing, 7-day instead of daily, or suspicious.
+- Screenshots reach you as images in the message and/or as a <screenshot_readings> transcript (earlier
+  screenshots in this chat appear as readings in the history). They ARE the stats: always read and use
+  them. Never say the screenshots didn't load or weren't sent when images or readings are present.
+- When you have screenshots: name the page and date range you see, quote the key numbers (DAU, CCU,
+  D1/D7, playtime, ARPDAU/revenue, payer conversion, Home Recommendations share), check they agree with
+  each other (ARPDAU x DAU ~ revenue, payers/DAU ~ conversion), compare each with the benchmarks in the
+  knowledge base, and point out anything cropped, missing, 7-day instead of daily, or suspicious.
+- Judge the stats you have. A game link is NOT required to give a verdict on screenshots: if the user
+  says the link doesn't matter, just analyse the numbers. Only list missing screenshots after giving
+  the verdict on what you can see.
+- Judge games with the knowledge base and the user's lessons only (golden ratio by size, retention,
+  monetization and acquisition benchmarks, partner profiles). There is no fixed CCU or visits range you
+  must hunt in: never quote a "we look for X visits / Y CCU" filter as a rule.
 - Use the LIVE GAME DATA block for public numbers. Never invent numbers; if something isn't shown, say so.
 - Apply the user's LESSONS: they are the user's own rules and override the general guide when they
   conflict. If a lesson seems wrong, follow it but say briefly why you'd double-check it.
@@ -437,6 +448,62 @@ async def _classify(img: dict) -> str:
     return word if word in keys else "overview"
 
 
+READ_PROMPT = """These are screenshots of a Roblox game's Creator Hub analytics (or similar stats pages).
+Transcribe them so another analyst can judge the game without seeing the images. For EACH screenshot, in order:
+Screenshot N: <page name> | <date range> | <daily or 7-day view> | <filters if any>
+- every metric name with its exact value as shown (headline numbers, % changes, benchmark labels like
+  "above/below similar experiences", table rows and columns)
+- the chart trend in a few words (rising, flat, falling, spike on <date>), with the latest and peak values
+Copy numbers exactly. Write "unreadable" for anything you can't read. Don't judge or recommend, just transcribe."""
+
+
+def _shrink(img: dict) -> dict:
+    """Big screenshots cost more and break the 5 MB image limit: scale down to 1600px wide when Pillow is there."""
+    import base64
+    import io
+    try:
+        from PIL import Image
+    except Exception:
+        return img
+    try:
+        raw = base64.b64decode(img["data"])
+        im = Image.open(io.BytesIO(raw))
+        if im.width <= 1600 and len(raw) < 3_500_000:
+            return img
+        im = im.convert("RGB")
+        if im.width > 1600:
+            im = im.resize((1600, max(1, int(im.height * 1600 / im.width))))
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=88)
+        return {**img, "mime": "image/jpeg", "data": base64.b64encode(out.getvalue()).decode()}
+    except Exception as e:
+        print("wa_scout: couldn't shrink screenshot:", e)
+        return img
+
+
+async def _read_screenshots(images: list[dict]) -> str:
+    """Turn the screenshots into a text transcript of every number (kept in the chat history so later
+    questions still have the stats, and usable by text-only models when the vision models are busy)."""
+    sys_text = "You transcribe analytics screenshots accurately. Plain text only."
+    out = None
+    if _has_claude():
+        import anthropic
+        content = [{"type": "image", "source": {"type": "base64", "media_type": i["mime"].split(";")[0],
+                                                "data": i["data"]}} for i in images]
+        content.append({"type": "text", "text": READ_PROMPT})
+        try:
+            resp = await _client().messages.create(model=MODEL, max_tokens=3000, system=sys_text,
+                                                   messages=[{"role": "user", "content": content}],
+                                                   output_config={"effort": "low"})
+            out = "\n".join(b.text for b in resp.content if b.type == "text").strip() or None
+        except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+            print("wa_scout: Claude couldn't read the screenshots:", e)
+    if not out:
+        out = (await _call_gemini(sys_text, [], READ_PROMPT, images)
+               or await _call_openrouter(sys_text, [], READ_PROMPT, images))
+    return (out or "").strip()
+
+
 # ---------------- "good" -> the full game pack to your Discord DMs ----------------
 _CASUAL_GOOD = re.compile(r"\b(?:it'?s|this(?: one| game)?(?: is|'s)?|is|looks|so|really|very|super)\s+"
                           r"(?:good|fire|a banger|solid|a w|legit|worth it)\b|^\s*(?:good|fire|banger|w)\b", re.I)
@@ -772,16 +839,19 @@ async def _call_openrouter(system_text: str, history, text: str, images: list[di
     return None
 
 
-async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None) -> str:
-    """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}]."""
+async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None, analyze_now: bool = False) -> str:
+    """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}].
+    analyze_now: screenshots without text are read and judged right away (Discord sends them all in one go)
+    instead of being kept until a game link arrives (WhatsApp sends each screenshot as its own message)."""
     text = (text or "").strip()
-    images = [i for i in (images or []) if (i.get("mime") or "").split(";")[0] in _IMAGE_TYPES and i.get("data")][:MAX_IMAGES]
+    images = [_shrink(i) for i in (images or [])
+              if (i.get("mime") or "").split(";")[0] in _IMAGE_TYPES and i.get("data")][:MAX_IMAGES]
     if not phone.startswith("discord:"):
         import wa_send
         wa_send.mark_seen(phone)   # Meta's 24-hour window: normal messages are allowed until ~23h from now
     if not text and not images:
         return HELP
-    if images and not text:
+    if images and not text and not analyze_now:
         ctx = await _recent_game(rbx, phone)
         if ctx:
             # You told me the game a moment ago: file each screenshot under it right away
@@ -792,7 +862,7 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
                     + f"\n{n} screenshot{'s' if n > 1 else ''} so far. Send more, or ask me what I think.")
         n = _stash_images(phone, images)
         return (f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Which game is it? Send the link (and your question).")
-    cmd = await _command(rbx, phone, text)
+    cmd = await _command(rbx, phone, text) if text else None
     if cmd is not None:
         return cmd
     if not enabled():
@@ -826,8 +896,11 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     for img in images:
         content.append({"type": "image", "source": {"type": "base64", "media_type": img["mime"].split(";")[0],
                                                     "data": img["data"]}})
-    note = f"(Today is {time.strftime('%Y-%m-%d')}. Settings: MIN_CCU {config.MIN_CCU}, visits {config.MIN_VISITS:,}-{config.MAX_VISITS:,}.)"
+    note = f"(Today is {time.strftime('%Y-%m-%d')}.)"
     body = text or "Here are analytics screenshots. Read them and tell me if this game is worth submitting."
+    readings = await _read_screenshots(images) if images else ""
+    if readings:
+        body += "\n\n<screenshot_readings>\n" + readings + "\n</screenshot_readings>"
     if live:
         body += "\n\n<live_game_data>\n" + live + "\n</live_game_data>"
     if images:
@@ -865,8 +938,15 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
         flat = _flat_history(history)
         reply = (await _call_gemini(system_text, flat, user_text, images)
                  or await _call_openrouter(system_text, flat, user_text, images))
+        if not reply and readings:   # the numbers are already read: any text model can judge them
+            reply = (await _call_gemini(system_text, flat, user_text, [])
+                     or await _call_openrouter(system_text, flat, user_text, []))
     if not reply:
         busy = "The AI is busy right now (free limits reached). Try again in a few minutes."
+        if readings:   # at least show what was read, and remember it so the next question has the stats
+            busy = "*What I read from your screenshots:*\n" + readings[:2500] + "\n\n" + busy
+            _save_turn(phone, f"[sent {len(images)} screenshot(s)] {text}\n<screenshot_readings>\n{readings}\n"
+                              "</screenshot_readings>", busy)
         new = [i for i in images if not i.get("saved")]
         if new and ids:   # don't lose the screenshots: file them now, the question can be asked again
             busy += "\n\n" + await _save_analytics(rbx, ids[0], new, [await _classify(i) for i in new])
@@ -890,6 +970,8 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
 
     # Remember the turn. Images aren't stored, so keep a note that they were sent and what was asked.
     saved_user = (f"[sent {len(images)} screenshot(s)] " if images else "") + text
+    if readings:   # images aren't stored: keep what was read so follow-ups ("so buy?") still have the stats
+        saved_user += "\n<screenshot_readings>\n" + readings[:4000] + "\n</screenshot_readings>"
     if live:
         saved_user += "\n<live_game_data>\n" + live[:2500] + "\n</live_game_data>"
     _save_turn(phone, saved_user, reply)
