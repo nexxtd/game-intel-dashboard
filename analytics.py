@@ -134,10 +134,23 @@ async def create_pack(text: str, rbx) -> dict:
         if existing:
             return get_pack(existing[0])
     now = int(time.time())
-    cur = db.DB.execute("INSERT INTO analytics_packs(universe_id,name,place_id,offers,notes,created_ts,updated_ts) "
-                        "VALUES(?,?,?,?,?,?,?)", (uid, name or text or f"Game {uid}", place, "", "", now, now))
+    pid = _new_id()   # ids two copies of the site can't both pick (packs sync through Turso)
+    db.DB.execute("INSERT INTO analytics_packs(id,universe_id,name,place_id,offers,notes,created_ts,updated_ts) "
+                  "VALUES(?,?,?,?,?,?,?,?)", (pid, uid, name or text or f"Game {uid}", place, "", "", now, now))
     db.DB.commit()
-    return get_pack(cur.lastrowid)
+    return get_pack(pid)
+
+
+def pack_for_universe(uid: int, name: str, place_id: int | None = None) -> dict:
+    """The game's pack, created if it doesn't exist yet (used by the WhatsApp scout)."""
+    row = db.DB.execute("SELECT id FROM analytics_packs WHERE universe_id=?", (uid,)).fetchone()
+    if row:
+        return get_pack(row[0])
+    now, pid = int(time.time()), _new_id()
+    db.DB.execute("INSERT INTO analytics_packs(id,universe_id,name,place_id,offers,notes,created_ts,updated_ts) "
+                  "VALUES(?,?,?,?,?,?,?,?)", (pid, uid, name, place_id, "", "", now, now))
+    db.DB.commit()
+    return get_pack(pid)
 
 
 def update_pack(pack_id: int, **fields) -> dict | None:
@@ -151,8 +164,9 @@ def update_pack(pack_id: int, **fields) -> dict | None:
 
 
 def delete_pack(pack_id: int):
-    for (path,) in db.DB.execute("SELECT path FROM analytics_files WHERE pack_id=?", (pack_id,)).fetchall():
+    for fid, path in db.DB.execute("SELECT id, path FROM analytics_files WHERE pack_id=?", (pack_id,)).fetchall():
         _rm(path)
+        _blob_delete(fid)
     db.DB.execute("DELETE FROM analytics_files WHERE pack_id=?", (pack_id,))
     db.DB.execute("DELETE FROM analytics_packs WHERE id=?", (pack_id,))
     db.DB.commit()
@@ -168,32 +182,88 @@ def add_file(pack_id: int, section: str, filename: str, data: bytes) -> dict:
         raise ValueError(f"Unknown section {section}")
     if not get_pack(pack_id):
         raise ValueError("Pack not found")
-    folder = os.path.join(UPLOAD_DIR, str(pack_id))
-    os.makedirs(folder, exist_ok=True)
     now = int(time.time())
-    cur = db.DB.execute("INSERT INTO analytics_files(pack_id,section,filename,path,size,ts) VALUES(?,?,?,?,?,?)",
-                        (pack_id, section, filename, "", len(data), now))
-    fid = cur.lastrowid
-    path = os.path.join(folder, f"{fid}_{_safe_name(filename)}")
+    fid = _new_id()
+    path = _local_path(pack_id, fid, filename)
     with open(path, "wb") as f:
         f.write(data)
-    db.DB.execute("UPDATE analytics_files SET path=? WHERE id=?", (path, fid))
+    _blob_put(fid, data)   # the file itself lives in Turso, so every copy of the site can show it
+    db.DB.execute("INSERT INTO analytics_files(id,pack_id,section,filename,path,size,ts) VALUES(?,?,?,?,?,?,?)",
+                  (fid, pack_id, section, filename, path, len(data), now))
     db.DB.execute("UPDATE analytics_packs SET updated_ts=? WHERE id=?", (now, pack_id))
     db.DB.commit()
     return {"id": fid, "section": section, "filename": filename, "size": len(data), "ts": now}
 
 
 def file_path(file_id: int) -> tuple[str, str] | None:
-    r = db.DB.execute("SELECT path, filename FROM analytics_files WHERE id=?", (file_id,)).fetchone()
-    return (r[0], r[1]) if r and r[0] and os.path.exists(r[0]) else None
+    r = db.DB.execute("SELECT pack_id, filename FROM analytics_files WHERE id=?", (file_id,)).fetchone()
+    if not r:
+        return None
+    path = _local_path(r[0], file_id, r[1])
+    if not os.path.exists(path):   # uploaded on another copy of the site (or this one restarted)
+        data = _blob_get(file_id)
+        if data is None:
+            return None
+        with open(path, "wb") as f:
+            f.write(data)
+    return path, r[1]
 
 
 def delete_file(file_id: int):
-    r = db.DB.execute("SELECT path FROM analytics_files WHERE id=?", (file_id,)).fetchone()
+    r = db.DB.execute("SELECT pack_id, filename FROM analytics_files WHERE id=?", (file_id,)).fetchone()
     if r:
-        _rm(r[0])
+        _rm(_local_path(r[0], file_id, r[1]))
+    _blob_delete(file_id)
     db.DB.execute("DELETE FROM analytics_files WHERE id=?", (file_id,))
     db.DB.commit()
+
+
+# ---------------- file bytes in Turso (when configured) ----------------
+def _new_id() -> int:
+    import shared
+    return shared.new_id()
+
+
+def _local_path(pack_id: int, fid: int, filename: str) -> str:
+    folder = os.path.join(UPLOAD_DIR, str(pack_id))
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, f"{fid}_{_safe_name(filename)}")
+
+
+def _turso():
+    import cloud_db
+    t = cloud_db.connect()
+    if t:
+        t.execute("CREATE TABLE IF NOT EXISTS analytics_blob(file_id INTEGER PRIMARY KEY, data BLOB NOT NULL)")
+    return t
+
+
+def _blob_put(fid: int, data: bytes) -> None:
+    try:
+        t = _turso()
+        if t:
+            t.execute("INSERT OR REPLACE INTO analytics_blob(file_id, data) VALUES(?, ?)", (fid, data))
+    except Exception as e:
+        print("analytics: file not saved to Turso:", e)
+
+
+def _blob_get(fid: int) -> bytes | None:
+    try:
+        t = _turso()
+        row = t.execute("SELECT data FROM analytics_blob WHERE file_id = ?", (fid,)).fetchone() if t else None
+        return row[0] if row else None
+    except Exception as e:
+        print("analytics: file not loaded from Turso:", e)
+        return None
+
+
+def _blob_delete(fid: int) -> None:
+    try:
+        t = _turso()
+        if t:
+            t.execute("DELETE FROM analytics_blob WHERE file_id = ?", (fid,))
+    except Exception:
+        pass
 
 
 def _rm(path):

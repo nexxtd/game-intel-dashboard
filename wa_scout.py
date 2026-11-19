@@ -32,6 +32,11 @@ _IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 HELP = """*Dashy AI scout* 🤖
 Send me a Roblox game link (or a few) and ask anything. Send analytics screenshots and I'll read them.
 
+*Update the site:*
+• contacted <link>  •  replied <link>  •  followed up <link>
+• interested <link>  •  skip <link> <why>  •  deal <link>
+Screenshots + a game link are saved to that game's analytics on the site.
+
 *Teach me:*
 • learn: <rule>  (e.g. learn: Locked In wants obbies under 2k CCU)
 • good <link> <why>  /  bad <link> <why>
@@ -58,7 +63,10 @@ How to answer:
   Indigo, Increates, Xolbor, Locked In, Creator Exchange, Looped); outreach stays honest and professional;
   never suggest automating Discord DMs, logging into Roblox, scraping the RoScouts dashboard, or naming a
   price first to an owner.
-- Be direct and confident when the data supports it, and say plainly when it doesn't."""
+- Be direct and confident when the data supports it, and say plainly when it doesn't.
+- The user writes casually, with slang and typos ("yo", "ngl", "this game analytics:"). Understand the
+  intent and answer like a friendly teammate, still with real analysis. When they mention a game but haven't
+  sent its analytics yet, tell them which screenshots to send (the RoScouts pack)."""
 
 
 # ---------------- storage (Turso when configured, so every copy of the site shares it) ----------------
@@ -88,6 +96,10 @@ def _store():
         CREATE TABLE IF NOT EXISTS wa_pending(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL,
             mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)
         """)
+        try:   # added later: screenshots already filed to the site
+            s.execute("ALTER TABLE wa_pending ADD COLUMN saved INTEGER DEFAULT 0")
+        except Exception:
+            pass
         _ready["v"] = True
     return s
 
@@ -114,23 +126,36 @@ def _history(phone: str) -> list[dict]:
 PENDING_FOR_S = 30 * 60
 
 
-def _stash_images(phone: str, images: list[dict]) -> int:
-    """WhatsApp sends every screenshot as its own message: keep them until the question arrives."""
+def _stash_images(phone: str, images: list[dict], saved: bool = False) -> int:
+    """WhatsApp sends every screenshot as its own message: keep them until the question arrives.
+    saved=True: already filed to the game's analytics (don't file them twice)."""
     s = _store()
     now = int(time.time())
     s.execute("DELETE FROM wa_pending WHERE ts < ?", (now - PENDING_FOR_S,))
     for img in images:
-        s.execute("INSERT INTO wa_pending(phone, mime, data, ts) VALUES(?, ?, ?, ?)",
-                  (phone, img["mime"].split(";")[0], img["data"], now))
+        s.execute("INSERT INTO wa_pending(phone, mime, data, ts, saved) VALUES(?, ?, ?, ?, ?)",
+                  (phone, img["mime"].split(";")[0], img["data"], now, 1 if saved else 0))
     return s.execute("SELECT COUNT(*) FROM wa_pending WHERE phone = ?", (phone,)).fetchone()[0]
 
 
 def _take_pending(phone: str) -> list[dict]:
     s = _store()
-    rows = s.execute("SELECT mime, data FROM wa_pending WHERE phone = ? AND ts >= ? ORDER BY id",
+    rows = s.execute("SELECT mime, data, saved FROM wa_pending WHERE phone = ? AND ts >= ? ORDER BY id",
                      (phone, int(time.time()) - PENDING_FOR_S)).fetchall()
     s.execute("DELETE FROM wa_pending WHERE phone = ?", (phone,))
-    return [{"mime": r[0], "data": r[1]} for r in rows]
+    return [{"mime": r[0], "data": r[1], "saved": bool(r[2])} for r in rows]
+
+
+async def _recent_game(rbx, phone: str, within_s: int = 20 * 60) -> int | None:
+    """The game you were just talking about ("yo i have this game's analytics: <link>"), if any."""
+    rows = _store().execute("SELECT content FROM wa_chat WHERE phone = ? AND role = 'user' AND ts >= ? "
+                            "ORDER BY id DESC LIMIT 3", (phone, int(time.time()) - within_s)).fetchall()
+    for (content,) in rows:
+        said = content.split("<live_game_data>")[0]
+        ids = await _game_ids(rbx, said) or _name_matches(said)
+        if ids:
+            return ids[0]
+    return None
 
 
 def _save_turn(phone: str, user_text: str, reply: str) -> None:
@@ -253,6 +278,156 @@ async def _game_block(rbx, uid: int) -> str:
     return "\n".join(lines)
 
 
+# ---------------- status updates from WhatsApp (same effect as the buttons on the site) ----------------
+_STATUS_WORDS = {
+    "contacted": "contacted", "dmed": "contacted", "dm'd": "contacted", "dmd": "contacted", "messaged": "contacted",
+    "replied": "replied", "answered": "replied", "responded": "replied",
+    "followup": "followup", "followed": "followup", "bumped": "followup",
+    "interested": "interested",
+    "skip": "bad", "skipped": "bad", "dead": "bad", "pass": "bad",
+    "deal": "deal", "closed": "deal",
+}
+_STATUS_RE = re.compile(r"^/?(contacted|dm'?d|dmed|messaged|replied|answered|responded|follow(?:ed)?[\s-]?up|bumped|"
+                        r"interested|skip(?:ped)?|dead|pass|deal|closed)\b[\s:,-]*(.*)$", re.I | re.S)
+_STATUS_DONE = {"contacted": "Marked *contacted* (it's yours now, hidden from teammates)",
+                "replied": "Marked *replied*. Next: ask for the analytics role or screenshots",
+                "followup": "Logged your *follow-up*", "interested": "Marked *interested*",
+                "bad": "Skipped (marked bad)", "deal": "Marked *deal* 🎉 Log the amount on the Deals page"}
+
+
+def _digits(raw: str) -> str:
+    d = re.sub(r"\D", "", raw or "")
+    return "972" + d[1:] if d.startswith("0") and len(d) == 10 else d
+
+
+def user_for(phone: str) -> dict | None:
+    """The site account a WhatsApp number acts as: WHATSAPP_USERS=972523881487:nexxt,9725...:otheruser"""
+    import n8n_feed
+    for pair in (os.getenv("WHATSAPP_USERS") or "").split(","):
+        num, _, name = pair.partition(":")
+        if num.strip() and _digits(num) == _digits(phone):
+            return n8n_feed.find_user(name.strip())
+    return None
+
+
+def _apply_status(uid: int, name: str, kind: str, note: str, user: dict | None) -> str:
+    import pipeline
+    me = user["id"] if user else None
+    admin = user is None or user.get("role") == "admin"
+    row = db.DB.execute("SELECT contacted_by FROM outreach WHERE universe_id = ?", (uid,)).fetchone()
+    if row and row[0] and row[0] != me and not admin:
+        return f"A teammate already contacted {name}, so I left it alone."
+    note = f"WhatsApp: {note}" if note else ""
+    if kind == "followup":
+        pipeline.log_sent(uid, "followup", 0, "main", user_id=me)
+    elif kind == "contacted":
+        db.set_status(uid, "contacted", note, name=name)
+        pipeline.claim(uid, me)
+        db.DB.execute("INSERT INTO outreach(universe_id, contacted_ts, account) VALUES(?, ?, 'main') "
+                      "ON CONFLICT(universe_id) DO UPDATE SET contacted_ts = COALESCE(outreach.contacted_ts, excluded.contacted_ts)",
+                      (uid, int(time.time())))
+        db.DB.commit()
+    elif kind == "replied":
+        if not db.get_lead(uid):
+            db.set_status(uid, "contacted", note, name=name)
+        pipeline.mark_replied(uid)
+    else:
+        db.set_status(uid, kind, note, name=name)
+    return f"{_STATUS_DONE[kind]}: {name}. It's updated on the site."
+
+
+# Casual phrasing ("yo just dm'd the owner of <link>", "he replied <link>"). Checked in this order, and
+# never for questions: "should I skip <link>?" must not skip anything.
+_CASUAL = [
+    ("deal", r"\b(closed (?:the |a )?deal|deal (?:is )?(?:done|closed|signed)|we got (?:a|the) deal)\b"),
+    ("replied", r"\b(replied|answered|responded|got back to me|got a reply|hit me back|dm'?d me back)\b"),
+    ("interested", r"\b(?:is|are|he'?s|she'?s|they'?re|owner'?s?) (?:very |really )?interested\b"),
+    ("followup", r"\b(followed up|sent (?:a |the )?follow[\s-]?up|bumped)\b"),
+    ("contacted", r"\b(contacted|dm'?e?d|messaged|reached out|sent (?:him|her|them|the owner|a dm|the dm|my dm))\b"),
+    ("bad", r"^\s*(?:skip|pass on|drop)\b|\bmark (?:it |this )?(?:as )?(?:bad|skip(?:ped)?)\b"),
+]
+
+
+def _casual_kind(text: str) -> str | None:
+    if "?" in text:
+        return None
+    low = text.lower()
+    for kind, pat in _CASUAL:
+        if re.search(pat, low):
+            return kind
+    return None
+
+
+async def _status_command(rbx, phone: str, text: str) -> str | None:
+    m = _STATUS_RE.match(text.strip())
+    if m:
+        word = re.sub(r"[\s-]", "", m.group(1).lower())
+        kind = _STATUS_WORDS.get(word) or ("followup" if word.startswith("follow") else
+                                           "contacted" if word.startswith("dm") else None)
+        rest = m.group(2) or ""
+    else:
+        kind, rest = _casual_kind(text), text
+        if not kind:
+            return None
+    ids = await _game_ids(rbx, rest) or _name_matches(rest)
+    if not kind or not ids:
+        return None   # not a status update after all ("skip that, tell me about..."): let the AI answer
+    import engine
+    import pipeline
+    user = user_for(phone)
+    note = _LINK.sub("", rest).strip(" -:,.")
+    token = pipeline.CURRENT_USER.set(user)
+    try:
+        out = []
+        for uid in ids[:5]:
+            r = await engine.analyze(uid, deep=False)
+            name = ((r or {}).get("game") or {}).get("name") or (db.get_lead(uid) or [None, f"Game {uid}"])[1]
+            out.append(_apply_status(uid, name, kind, note, user))
+    finally:
+        pipeline.CURRENT_USER.reset(token)
+    if user is None:
+        out.append("(Tip: set WHATSAPP_USERS=<your number>:<your username> so updates count as yours.)")
+    return "\n".join(out)
+
+
+# ---------------- analytics screenshots -> the game's analytics pack on the site ----------------
+async def _save_analytics(rbx, uid: int, images: list[dict], sections: list[str]) -> str:
+    import base64
+    import analytics
+    import engine
+    r = await engine.analyze(uid, deep=False)
+    g = (r or {}).get("game") or {}
+    pack = analytics.pack_for_universe(uid, g.get("name") or f"Game {uid}", g.get("rootPlaceId"))
+    labels = []
+    for n, img in enumerate(images):
+        sec = sections[n] if n < len(sections) and sections[n] in analytics.SECTION_KEYS else "overview"
+        ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(img["mime"].split(";")[0], "jpg")
+        try:
+            analytics.add_file(pack["id"], sec, f"whatsapp_{int(time.time())}_{n + 1}.{ext}", base64.b64decode(img["data"]))
+            labels.append(analytics.SECTION_LABEL[sec])
+        except Exception as e:
+            print("wa_scout: screenshot not saved:", e)
+    if not labels:
+        return ""
+    return (f"📁 Saved {len(labels)} screenshot{'s' if len(labels) != 1 else ''} ({', '.join(labels)}) "
+            f"to *{pack['name']}* on the site (Analytics page).")
+
+
+async def _classify(img: dict) -> str:
+    """Which analytics page a screenshot shows (a quick call on the free model; 'overview' if unsure)."""
+    import analytics
+    keys = analytics.SECTION_KEYS
+    prompt = ("This is a screenshot from Roblox Creator Hub analytics. Which page is it? Answer with exactly one word "
+              "from: " + ", ".join(keys) + ", other.")
+    out = (await _call_gemini("You classify screenshots. Reply with one word only.", [], prompt, [img])
+           or await _call_openrouter("You classify screenshots. Reply with one word only.", [], prompt, [img]) or "")
+    word = re.sub(r"[^a-z_]", "", out.strip().split()[0].lower()) if out.strip() else ""
+    return word if word in keys else "overview"
+
+
+_SECTIONS_RE = re.compile(r"(?im)^\s*\**SECTIONS\**\s*:\s*(.+)$")
+
+
 # ---------------- commands ----------------
 async def _command(rbx, phone: str, text: str) -> str | None:
     t = (text or "").strip()
@@ -267,6 +442,9 @@ async def _command(rbx, phone: str, text: str) -> str | None:
         if not ls:
             return "No lessons yet. Teach me with: learn: <rule>"
         return "*What you've taught me:*\n" + "\n".join(f"{n}. {txt}" for n, (_, txt) in enumerate(ls, 1))[:3500]
+    st = await _status_command(rbx, phone, t)
+    if st is not None:
+        return st
     m = re.match(r"^(?:/)?forget\s+(\d+)$", low)
     if m:
         ls = lessons()
@@ -412,9 +590,16 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     if not text and not images:
         return HELP
     if images and not text:
+        ctx = await _recent_game(rbx, phone)
+        if ctx:
+            # You told me the game a moment ago: file each screenshot under it right away
+            sections = [await _classify(img) for img in images]
+            saved = await _save_analytics(rbx, ctx, images, sections)
+            n = _stash_images(phone, images, saved=bool(saved))
+            return ((saved or "📥 Got it, but I couldn't save it to the site right now.")
+                    + f"\n{n} screenshot{'s' if n > 1 else ''} so far. Send more, or ask me what I think.")
         n = _stash_images(phone, images)
-        return (f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Send more, or ask your question "
-                "(e.g. *is this game worth submitting?* with the game link).")
+        return (f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Which game is it? Send the link (and your question).")
     cmd = await _command(rbx, phone, text)
     if cmd is not None:
         return cmd
@@ -426,6 +611,10 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     for u in _name_matches(text):
         if u not in ids:
             ids.append(u)
+    if not ids and images:   # "what do you think?" after sending screenshots for the game we were discussing
+        ctx = await _recent_game(rbx, phone)
+        if ctx:
+            ids.append(ctx)
     blocks = await asyncio.gather(*(_game_block(rbx, u) for u in ids[:5]), return_exceptions=True)
     live = "\n\n".join(b for b in blocks if isinstance(b, str))
 
@@ -449,6 +638,11 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     body = text or "Here are analytics screenshots. Read them and tell me if this game is worth submitting."
     if live:
         body += "\n\n<live_game_data>\n" + live + "\n</live_game_data>"
+    if images:
+        # One extra line we strip before replying: which analytics page each screenshot is, so it can be filed
+        note += ("\nAfter your answer, add one last line exactly like `SECTIONS: overview, retention` with one key per "
+                 "screenshot in the order sent, chosen from: overview, acquisition, hourly_revenue, retention, "
+                 "creator_rewards, demographics, other.")
     content.append({"type": "text", "text": body + "\n\n" + note})
     history = _history(phone)
     reply = None
@@ -480,7 +674,24 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
         reply = (await _call_gemini(system_text, flat, user_text, images)
                  or await _call_openrouter(system_text, flat, user_text, images))
     if not reply:
-        return "The AI is busy right now (free limits reached). Try again in a few minutes."
+        busy = "The AI is busy right now (free limits reached). Try again in a few minutes."
+        new = [i for i in images if not i.get("saved")]
+        if new and ids:   # don't lose the screenshots: file them now, the question can be asked again
+            busy += "\n\n" + await _save_analytics(rbx, ids[0], new, [await _classify(i) for i in new])
+        return busy
+    sections = []
+    m = _SECTIONS_RE.search(reply)
+    if m:
+        sections = [s.strip().strip("`*. ").lower() for s in m.group(1).split(",")]
+        reply = _SECTIONS_RE.sub("", reply).strip()
+    new = [(i, sections[n] if n < len(sections) else "") for n, i in enumerate(images) if not i.get("saved")]
+    if new and ids:
+        saved = await _save_analytics(rbx, ids[0], [i for i, _ in new], [s for _, s in new])
+        if saved:
+            reply += "\n\n" + saved
+    elif new:
+        _stash_images(phone, [i for i, _ in new])   # keep them until you say which game it is
+        reply += "\n\n(Send the game link and I'll save these screenshots to that game on the site.)"
     # WhatsApp formatting: *bold*, not markdown's **bold** or # headings
     reply = re.sub(r"\*\*(.+?)\*\*", r"*\1*", reply)
     reply = re.sub(r"(?m)^#{1,6}\s*(.+)$", r"*\1*", reply)

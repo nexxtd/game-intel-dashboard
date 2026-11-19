@@ -26,6 +26,15 @@ first three), then redeploy:
 | `GEMINI_API_KEY` | **free**, from https://aistudio.google.com → Get API key. This is what answers you by default. |
 | `ANTHROPIC_API_KEY` | optional, paid (console.anthropic.com). If set, the scout uses Claude Opus 5.5 instead (smarter, a few cents per question) and falls back to Gemini if Claude fails. |
 
+| `WHATSAPP_USERS` | `972523881487:nexxt` (which site account each WhatsApp number acts as; comma-separate more) |
+| `WHATSAPP_BOT` | the bot's WhatsApp number from Meta (step 3). The app's **Send to WhatsApp** button opens a chat with it. |
+| `CALLMEBOT_KEY` | optional (step 4): with it, **Send to WhatsApp** sends the game straight to your phone instead |
+
+Talk to it normally: "yo i have this game's analytics: <link>", then send the screenshots. Each one is
+filed under that game on the site (Analytics page, sorted by section); then ask "what do you think?".
+"just dm'd the owner of <link>", "he replied <link>", "skip <link>", "closed the deal <link>" update the
+game on the site. Questions (anything with a ?) never change a status.
+
 Order the AI is tried in: Claude (if a key is set), then Gemini (free), then OpenRouter's free models
 (`OPENROUTER_API_KEY`, already set; it has a small daily limit).
 

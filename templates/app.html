@@ -1167,7 +1167,10 @@ function pFocus() {
             <button class="btn btn-s" style="justify-content:center" onclick="markContacted(${g.uid}, this)">${ic('check', 14)}Mark contacted</button>
             <button class="btn btn-s" style="justify-content:center" onclick="focusSkip(${g.uid})">${ic('skip', 14)}Skip game${kbd('K')}</button>
           </div>
-          <button class="btn btn-s" style="justify-content:center" onclick="focusLater(${g.uid})">${ic('later', 14)}No contact yet${kbd('L')}</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn btn-s" style="justify-content:center" onclick="focusLater(${g.uid})">${ic('later', 14)}No contact yet${kbd('L')}</button>
+            <button class="btn btn-s" style="justify-content:center" onclick="sendWa(${g.uid}, this)">${ic('send', 14)}Send to WhatsApp</button>
+          </div>
         </div>
         <div class="small faint">"I sent it" logs the DM, moves the game to Waiting, and copies your contact proof for ⏳progress. Press ${kbd('L')} if you can't find a contact yet.</div>
       </div>
@@ -1604,6 +1607,7 @@ function renderGame(r) {
         ${r.lead_status ? `<button class="btn btn-g" style="height:40px" onclick="closeGame();go('focus')">${ic('bolt', 15)}Contact in Scout now</button>`
                         : (ev.decline ? '' : `<button class="btn btn-g" style="height:40px" onclick="gdQueue(${uid}, this)">${ic('plus', 15)}Add to queue</button>`)}
         <button class="btn btn-s" style="height:40px" onclick="copy('${esc(r.url)}', 'Game link copied')">${ic('copy', 15)}Copy link</button>
+        <button class="btn btn-s" style="height:40px" onclick="sendWa(${uid}, this)">${ic('send', 15)}Send to WhatsApp</button>
       </div>
     </div>
 
@@ -1647,6 +1651,17 @@ function renderGame(r) {
   }
 }
 function closeGame() { S.gdOpen = null; $('#gd').classList.remove('open'); $('#gd-back').classList.remove('open'); }
+async function sendWa(uid, btn) {
+  // Sends the game to your WhatsApp (when the server has CallMeBot set up), otherwise opens WhatsApp
+  // with the game summary typed in, addressed to the AI scout bot when its number is configured.
+  const tab = window.open('', '_blank');
+  await busy(btn, async () => {
+    const r = await api('/api/whatsapp/send', {uid});
+    if (r.sent) { if (tab) tab.close(); toast('Sent to your WhatsApp'); }
+    else if (r.link) { if (tab) tab.location = r.link; else location.href = r.link; toast('Opening WhatsApp…'); }
+    else { if (tab) tab.close(); toast(r.error || 'Could not send', true); }
+  });
+}
 async function gdQueue(uid, btn) {
   await busy(btn, async () => { const r = await api('/api/scout', {target: 'u:' + uid});
     toast(r.ev.decline ? 'Not queued: ' + r.ev.decline : 'Added to your queue', !!r.ev.decline); loadBoard(); delete S.gcache[uid]; openGame(uid); });

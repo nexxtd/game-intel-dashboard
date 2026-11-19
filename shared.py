@@ -33,6 +33,8 @@ TABLES = {
     "picker_labels": ("universe_id",),
     "studios": ("name",),
     "settings": ("key",),
+    "analytics_packs": ("id",),   # owner analytics: pack list here, the image bytes in Turso's analytics_blob
+    "analytics_files": ("id",),
 }
 # Only team-wide settings travel. Secrets, the trained model and per-server state stay local.
 _SETTINGS_SHARED = "({r}.key LIKE 'cfg:%' OR {r}.key IN ('alert_views', 'views_json'))"
@@ -72,6 +74,10 @@ def install() -> bool:
     """Add the change-tracking triggers to this process's connection (idempotent)."""
     if _state["installed"] or not enabled():
         return _state["installed"]
+    try:
+        import analytics  # noqa: F401  (creates the analytics tables so they get tracked too)
+    except Exception as e:
+        print("shared: analytics tables not tracked:", e)
     D = db.DB
     with D._lock:
         D.execute("CREATE TEMP TABLE IF NOT EXISTS sync_outbox(tbl TEXT, pk TEXT, PRIMARY KEY(tbl, pk))")

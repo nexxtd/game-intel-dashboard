@@ -6,6 +6,7 @@ import os
 import re
 import time
 from urllib.parse import quote
+import aiohttp
 from aiohttp import web
 
 import auth
@@ -1313,6 +1314,47 @@ def _phone(raw: str | None) -> str:
     return d
 
 
+async def api_whatsapp_send(request: web.Request) -> web.Response:
+    """'Send to WhatsApp' button: a game summary to your own WhatsApp (CallMeBot), or a wa.me link that
+    opens WhatsApp with the message ready (to the AI bot's number when WHATSAPP_BOT is set)."""
+    from urllib.parse import quote as q
+    b = await request.json()
+    uid = int(b.get("uid") or 0)
+    if not uid:
+        return web.json_response({"error": "No game"}, status=400)
+    info = pipeline.game_info(uid)
+    if not info.get("name") or info["name"].startswith("Universe "):
+        r = await analyze(uid, deep=False)
+        if r:
+            info = pipeline.game_info(uid)
+    votes = db.get_votes_meta(uid) or {}
+    up, down = votes.get("upVotes") or 0, votes.get("downVotes") or 0
+    ccu, visits = info.get("ccu") or 0, info.get("visits") or 0
+    lines = [f"🎮 *{info.get('name') or uid}*",
+             f"{ccu:,} CCU · {visits:,} visits · {ccu / (visits / 1e6) if visits else 0:,.0f} per 1M"
+             + (f" · {up / (up + down):.0%} likes" if up + down else ""),
+             f"By {info.get('creator') or '?'} · score {info.get('score') or '?'}",
+             info.get("url") or "",
+             "", str(b.get("question") or "Is this worth submitting?")]
+    text = "\n".join(lines)
+    user = request.get("user") or {}
+    me = _phone(next((p.partition(":")[0] for p in (os.getenv("WHATSAPP_USERS") or "").split(",")
+                      if p.partition(":")[2].strip().lower() == (user.get("username") or "").lower()), ""))
+    key = (os.getenv("CALLMEBOT_KEY") or "").strip()
+    if me and key:
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.get("https://api.callmebot.com/whatsapp.php", params={"phone": me, "text": text, "apikey": key},
+                                 timeout=aiohttp.ClientTimeout(total=20)) as r:
+                    ok = r.status == 200 and "error" not in (await r.text()).lower()[:400]
+            if ok:
+                return web.json_response({"sent": True})
+        except Exception as e:
+            print("whatsapp send failed:", e)
+    bot = _phone(os.getenv("WHATSAPP_BOT") or "")
+    return web.json_response({"sent": False, "link": f"https://wa.me/{bot}?text={q(text)}"})
+
+
 async def api_n8n_ask(request: web.Request) -> web.Response:
     """A WhatsApp message (text and/or images) from n8n -> the AI scout's reply."""
     if (denied := _n8n_denied(request)) is not None:
@@ -1834,6 +1876,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/n8n/alerts", api_n8n_alerts)
     app.router.add_get("/api/n8n/brief", api_n8n_brief)
     app.router.add_post("/api/n8n/ask", api_n8n_ask)
+    app.router.add_post("/api/whatsapp/send", api_whatsapp_send)
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
