@@ -23,7 +23,11 @@ first three), then redeploy:
 | `N8N_KEY` | copy it from `.env` (a long random password n8n uses to call the site) |
 | `WHATSAPP_ALLOWED` | `972523881487` (only this number may talk to the AI; add more with commas) |
 | `WHATSAPP_TO` | `972523881487` |
-| `ANTHROPIC_API_KEY` | from https://console.anthropic.com → API keys. The scout uses Claude Opus 5.5 ($4 per million tokens in, $20 per million out). The knowledge base is cached, so a normal question costs a few cents; a question with screenshots costs a bit more. |
+| `GEMINI_API_KEY` | **free**, from https://aistudio.google.com → Get API key. This is what answers you by default. |
+| `ANTHROPIC_API_KEY` | optional, paid (console.anthropic.com). If set, the scout uses Claude Opus 5.5 instead (smarter, a few cents per question) and falls back to Gemini if Claude fails. |
+
+Order the AI is tried in: Claude (if a key is set), then Gemini (free), then OpenRouter's free models
+(`OPENROUTER_API_KEY`, already set; it has a small daily limit).
 
 `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` must stay set: lessons, chat memory and alert history are kept in Turso.
 

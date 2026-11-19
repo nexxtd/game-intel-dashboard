@@ -312,8 +312,97 @@ def _client():
     return anthropic.AsyncAnthropic(max_retries=3, timeout=50.0)
 
 
-def enabled() -> bool:
+def _has_claude() -> bool:
     return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+
+
+def enabled() -> bool:
+    """Any AI available: Claude (paid, best), Gemini (free tier), or OpenRouter free models."""
+    return _has_claude() or bool(os.getenv("GEMINI_API_KEY")) or bool(config.OPENROUTER_API_KEY)
+
+
+# Free fallbacks. Gemini: free tier from aistudio.google.com (reads images well).
+# OpenRouter: the project's existing key; only free models that can see images are used for screenshots.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
+GEMINI_FALLBACKS = ["gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+OPENROUTER_VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"]
+
+
+def _flat_history(messages: list[dict]) -> list[tuple[str, str]]:
+    """(role, text) pairs from our stored history (text only)."""
+    return [(m["role"], m["content"] if isinstance(m["content"], str) else "") for m in messages]
+
+
+async def _call_gemini(system_text: str, history, text: str, images: list[dict]) -> str | None:
+    import aiohttp
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        return None
+    contents = [{"role": "model" if r == "assistant" else "user", "parts": [{"text": t}]} for r, t in history if t]
+    parts = [{"inline_data": {"mime_type": i["mime"].split(";")[0], "data": i["data"]}} for i in images]
+    parts.append({"text": text})
+    contents.append({"role": "user", "parts": parts})
+    body = {"system_instruction": {"parts": [{"text": system_text}]}, "contents": contents,
+            "generationConfig": {"maxOutputTokens": 4000}}
+    # Free models get overloaded (503) or rate-limited (429): move to the next one, within ~40s in total
+    # so the reply still fits in one Vercel request
+    attempts = list(dict.fromkeys([GEMINI_MODEL] + GEMINI_FALLBACKS))
+    deadline = time.monotonic() + 40
+    async with aiohttp.ClientSession() as s:
+        for n, model in enumerate(attempts):
+            left = deadline - time.monotonic()
+            if left < 5:
+                break
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            try:
+                async with s.post(url, json=body, headers={"x-goog-api-key": key},
+                                  timeout=aiohttp.ClientTimeout(total=min(30, left))) as r:
+                    d = await r.json(content_type=None)
+                    status = r.status
+            except Exception as e:
+                print("gemini failed:", e)
+                continue
+            if status == 200:
+                cand = (d.get("candidates") or [{}])[0]
+                out = "".join(p.get("text", "") for p in (cand.get("content") or {}).get("parts", [])).strip()
+                if out:
+                    return out
+            print("gemini", model, status, str(d)[:200])
+    return None
+
+
+async def _call_openrouter(system_text: str, history, text: str, images: list[dict]) -> str | None:
+    import aiohttp
+    import ai
+    if not config.OPENROUTER_API_KEY:
+        return None
+    msgs = [{"role": "system", "content": system_text}] + [{"role": r, "content": t} for r, t in history if t]
+    if images:
+        content = [{"type": "text", "text": text}] + [
+            {"type": "image_url", "image_url": {"url": f"data:{i['mime'].split(';')[0]};base64,{i['data']}"}} for i in images]
+        models = OPENROUTER_VISION_MODELS
+    else:
+        content = text
+        models = list(dict.fromkeys(OPENROUTER_VISION_MODELS + ai._ordered_models(4)))
+    msgs.append({"role": "user", "content": content})
+    headers = {"Authorization": f"Bearer {config.OPENROUTER_API_KEY}", "X-Title": "Dashy WhatsApp"}
+    async with aiohttp.ClientSession() as s:
+        for model in models:
+            try:
+                async with s.post("https://openrouter.ai/api/v1/chat/completions", headers=headers,
+                                  json={"model": model, "messages": msgs, "max_tokens": 3000},
+                                  timeout=aiohttp.ClientTimeout(total=45)) as r:
+                    if r.status != 200:
+                        print("openrouter", model, r.status, (await r.text())[:200])
+                        continue
+                    d = await r.json(content_type=None)
+                out = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                out = re.sub(r"<think>.*?</think>", "", out, flags=re.S).strip()
+                if out:
+                    return out
+            except Exception as e:
+                print("openrouter", model, "failed:", e)
+    return None
 
 
 async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None) -> str:
@@ -330,7 +419,7 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     if cmd is not None:
         return cmd
     if not enabled():
-        return "The AI scout needs ANTHROPIC_API_KEY set on the server (Vercel settings and .env)."
+        return "The AI scout needs an AI key on the server: GEMINI_API_KEY (free), OPENROUTER_API_KEY or ANTHROPIC_API_KEY."
     images = (_take_pending(phone) + images)[-MAX_IMAGES:]
 
     ids = await _game_ids(rbx, text)
@@ -361,31 +450,40 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     if live:
         body += "\n\n<live_game_data>\n" + live + "\n</live_game_data>"
     content.append({"type": "text", "text": body + "\n\n" + note})
-    messages = _history(phone) + [{"role": "user", "content": content}]
-
-    import anthropic
-    try:
-        resp = await _client().beta.messages.create(
-            model=MODEL,
-            max_tokens=6000,
-            system=system,
-            messages=messages,
-            thinking={"type": "adaptive"},
-            output_config={"effort": "medium"},   # thorough but quick enough for a chat reply
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-    except anthropic.AuthenticationError:
-        return "The ANTHROPIC_API_KEY on the server was rejected. Check it in the Vercel settings."
-    except anthropic.RateLimitError:
-        return "Too many questions at once, try again in a minute."
-    except anthropic.APIStatusError as e:
-        return f"The AI is unavailable right now ({e.status_code}). Try again in a bit."
-    except anthropic.APIConnectionError:
-        return "Couldn't reach the AI right now. Try again in a bit."
-    if resp.stop_reason == "refusal":
-        return "I can't help with that one."
-    reply = "\n".join(b.text for b in resp.content if b.type == "text").strip() or "I don't have an answer for that."
+    history = _history(phone)
+    reply = None
+    if _has_claude():
+        import anthropic
+        try:
+            resp = await _client().beta.messages.create(
+                model=MODEL,
+                max_tokens=6000,
+                system=system,
+                messages=history + [{"role": "user", "content": content}],
+                thinking={"type": "adaptive"},
+                output_config={"effort": "medium"},   # thorough but quick enough for a chat reply
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+            )
+            if resp.stop_reason == "refusal":
+                return "I can't help with that one."
+            reply = "\n".join(b.text for b in resp.content if b.type == "text").strip() or None
+        except anthropic.AuthenticationError:
+            print("wa_scout: ANTHROPIC_API_KEY rejected, using the free models")
+        except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+            print("wa_scout: Claude unavailable, using the free models:", e)
+    if reply is None:
+        # Free models: same instructions, knowledge and lessons in one system text
+        system_text = "\n\n".join(b["text"] for b in system)
+        user_text = body + "\n\n" + note
+        flat = _flat_history(history)
+        reply = (await _call_gemini(system_text, flat, user_text, images)
+                 or await _call_openrouter(system_text, flat, user_text, images))
+    if not reply:
+        return "The AI is busy right now (free limits reached). Try again in a few minutes."
+    # WhatsApp formatting: *bold*, not markdown's **bold** or # headings
+    reply = re.sub(r"\*\*(.+?)\*\*", r"*\1*", reply)
+    reply = re.sub(r"(?m)^#{1,6}\s*(.+)$", r"*\1*", reply)
 
     # Remember the turn. Images aren't stored, so keep a note that they were sent and what was asked.
     saved_user = (f"[sent {len(images)} screenshot(s)] " if images else "") + text
