@@ -18,6 +18,9 @@ intents = discord.Intents.default()
 client = discord.Client(intents=intents)
 tree = app_commands.CommandTree(client)
 
+import discord_ai
+discord_ai.register(client, rbx)   # the AI scout answers your DMs (same brain as the WhatsApp bot)
+
 import dm_bot
 dm_bot.register(tree, client)
 import analytics

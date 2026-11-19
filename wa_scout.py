@@ -304,6 +304,17 @@ def _digits(raw: str) -> str:
 def user_for(phone: str) -> dict | None:
     """The site account a WhatsApp number acts as: WHATSAPP_USERS=972523881487:nexxt,9725...:otheruser"""
     import n8n_feed
+    if phone.startswith("discord:"):
+        # Discord DMs: DISCORD_USERS=<discord id>:<username>; your own id defaults to your WhatsApp account
+        did = phone.split(":", 1)[1]
+        for pair in (os.getenv("DISCORD_USERS") or "").split(","):
+            num, _, name = pair.partition(":")
+            if num.strip() == did:
+                return n8n_feed.find_user(name.strip())
+        if did == (os.getenv("DISCORD_TAG_USER") or "").strip():
+            first = (os.getenv("WHATSAPP_USERS") or "").split(",")[0].partition(":")[2].strip()
+            return n8n_feed.find_user(first) if first else None
+        return None
     for pair in (os.getenv("WHATSAPP_USERS") or "").split(","):
         num, _, name = pair.partition(":")
         if num.strip() and _digits(num) == _digits(phone):
@@ -681,8 +692,9 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}]."""
     text = (text or "").strip()
     images = [i for i in (images or []) if (i.get("mime") or "").split(";")[0] in _IMAGE_TYPES and i.get("data")][:MAX_IMAGES]
-    import wa_send
-    wa_send.mark_seen(phone)   # Meta's 24-hour window: normal messages are allowed until ~23h from now
+    if not phone.startswith("discord:"):
+        import wa_send
+        wa_send.mark_seen(phone)   # Meta's 24-hour window: normal messages are allowed until ~23h from now
     if not text and not images:
         return HELP
     if images and not text:
