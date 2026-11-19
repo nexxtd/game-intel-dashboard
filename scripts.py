@@ -1,6 +1,8 @@
 """Outreach Pitch Scripts for RoScouts.
 Single standard prompt connecting Roblox creators with partners.
 """
+import re
+
 import config
 
 PARTNERS_LIST = [
@@ -52,8 +54,49 @@ Are you the right person to talk to about funding, LiveOps help or a buyout offe
     """Hi {user}, quick question: are you the owner of {game}?
 
 I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support or acquisitions. Happy to share details if you're open to it, and totally fine if not.""",
+
+    # --- Game-specific first line (the AI "hook"), no links. Shows you actually looked at the game. ---
+    """Hey {user}! {game} {hook}, really liked it.
+
+I'm {scout}, I scout games for RoScouts. A few of our partner studios do funding, LiveOps help or buyouts for games like yours. Are you the right person to talk to about that?""",
+
+    """Hi {user}, been checking out {game}, it {hook}.
+
+I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support (you keep ownership) or acquisitions. Would you be open to a quick chat? Totally fine if not.""",
 ]
-OPENER_NAMES = ["Standard + links", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?"]
+OPENER_NAMES = ["Standard + links", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?",
+                "Game line: right person?", "Game line: quick chat?"]
+# Scripts that rotate. The three "+ links" ones are retired: 7 links in a first DM from a stranger reads as
+# spam and got 0 replies in 21 sends. They stay in the list so old DM logs keep their names on the scoreboard.
+ACTIVE_OPENERS = [3, 4, 5, 6]
+_NEEDS_HOOK = {5, 6}
+
+
+def next_opener(last: int | None) -> int:
+    """The active script after `last` (rotation), so consecutive DMs never use the same text."""
+    act = ACTIVE_OPENERS
+    if last is None or last not in act:
+        later = [v for v in act if last is not None and v > last]
+        return later[0] if later else act[0]
+    return act[(act.index(last) + 1) % len(act)]
+
+
+def clean_game_name(name: str | None) -> str:
+    """'[UPD2!] Anime Brawlers Simulator 💥' -> 'Anime Brawlers Simulator' (how a person would write it in a DM)."""
+    n = re.sub(r"\[[^\]]*\]|\([^)]*\)|【[^】]*】", " ", name or "")
+    n = "".join(c for c in n if c.isalnum() or c in " '&:+-!?.,")
+    n = re.sub(r"\s+", " ", n).strip(" -:")
+    return n or (name or "").strip()
+
+
+def _hook(hook: str | None) -> str:
+    """'has a really fun ragdoll launch system' -> usable after the game name; '' when there is none."""
+    h = (hook or "").strip().rstrip(" .!,;")
+    # Placeholders and stat-only lines say nothing specific (and a scout can't see retention), so skip them
+    if not h or h.lower() in ("exceeds target visit criteria", "is not suitable for scouting",
+                              "has solid retention and steady player activity") or "retention" in h.lower():
+        return ""
+    return h[0].lower() + h[1:]
 
 # Sent AFTER they answer a short opener
 PARTNERS_REPLY = ("Sure! These are the studios we work with, you can check their portfolios:\n"
@@ -72,13 +115,23 @@ def _round_ccu(ccu) -> str:
 
 def opener(user: str, game: str, hook: str | None = None, variant: int | None = None, ccu: int | None = None) -> str:
     """Outreach opener. Truthful, clear, and without misrepresentation (Geneivat Da'at)."""
-    tpl = OPENER_TEMPLATES[(variant or 0) % len(OPENER_TEMPLATES)]
-    return tpl.format(user=user or "[User]", game=game or "[Game Name]", ccu=_round_ccu(ccu),
+    v = (variant or 0) % len(OPENER_TEMPLATES)
+    h = _hook(hook)
+    game = clean_game_name(game)
+    if v in _NEEDS_HOOK and not h:
+        v = 3   # no game line available: use the short "right person?" script instead of a vague one
+    tpl = OPENER_TEMPLATES[v]
+    return tpl.format(user=user or "[User]", game=game or "[Game Name]", ccu=_round_ccu(ccu), hook=h,
                       scout=config.SCOUT_NAME or "[Your Name]", partners=PARTNERS).replace(", holding around a steady number of players is no joke", " to me")
 
 
 def all_openers(user: str, game: str, hook: str | None = None, ccu: int | None = None) -> list[str]:
-    return [opener(user, game, hook, variant=i, ccu=ccu) for i in range(len(OPENER_TEMPLATES))]
+    """One text per active script, in ACTIVE_OPENERS order."""
+    return [opener(user, game, hook, variant=i, ccu=ccu) for i in ACTIVE_OPENERS]
+
+
+def active_names() -> list[str]:
+    return [OPENER_NAMES[i] for i in ACTIVE_OPENERS]
 
 
 # ---------------- When the owner replies (from the RoScouts guide) ----------------

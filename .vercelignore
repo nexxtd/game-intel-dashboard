@@ -6,8 +6,11 @@ __pycache__/
 graphify-out/
 *.log
 *.bak
+# The site loads scout.db from Turso (cloud_base.py), never from the deploy
+scout.db
 scout.db-wal
 scout.db-shm
+scout.db.part
 analytics_uploads/
 backups/
 roblox_pets/
@@ -15,4 +18,3 @@ pet_models/
 roblox_vfx/
 .claude/
 SCOUTING_PLAYBOOK.md
-

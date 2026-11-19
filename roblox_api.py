@@ -125,7 +125,19 @@ def make_locators(game_name: str = "", owner_name: str = "", group_id: int | Non
 
 
 _roblox_429_until = 0.0
+_roblox_last_req = 0.0
+_ROBLOX_MIN_GAP_S = 0.05   # at most ~20 requests a second from this copy
 _social_links_401_until = 0.0
+_PACE: dict = {}
+
+
+def _pace_lock() -> asyncio.Lock:
+    """One lock per event loop (the bot, the web server and scripts each run their own)."""
+    loop = asyncio.get_running_loop()
+    lock = _PACE.get(id(loop))
+    if lock is None:
+        lock = _PACE[id(loop)] = asyncio.Lock()
+    return lock
 
 
 class Roblox:
@@ -138,48 +150,63 @@ class Roblox:
             self.session = aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=15))
         return self.session
 
-    async def get(self, url, **params):
+    async def _wait_turn(self):
+        """Respect Roblox's limits: wait out the whole cool-down after a 429 (never retry early), and keep a
+        small gap between requests so bursts don't trigger one."""
+        global _roblox_last_req
+        while True:
+            wait_s = _roblox_429_until - time.time()
+            if wait_s <= 0:
+                break
+            await asyncio.sleep(min(wait_s, 30.0))
+        async with _pace_lock():
+            gap = _ROBLOX_MIN_GAP_S - (time.time() - _roblox_last_req)
+            if gap > 0:
+                await asyncio.sleep(gap)
+            _roblox_last_req = time.time()
+
+    @staticmethod
+    def _cooldown(r, attempt: int, url: str) -> None:
+        """After a 429: wait what Roblox asks for (Retry-After), else back off 8s, 16s, 32s... up to 2 min."""
         global _roblox_429_until
+        try:
+            ask = float(r.headers.get("Retry-After") or 0)
+        except ValueError:
+            ask = 0
+        wait_s = max(ask, min(8.0 * (2 ** attempt), 120.0))
+        _roblox_429_until = max(_roblox_429_until, time.time() + wait_s)
+        print(f"⚠️ Roblox API 429 rate limit on {url}. Waiting {wait_s:.0f}s before trying again...")
+
+    async def get(self, url, **params):
         s = await self._s()
-        for attempt in range(3):
-            now = time.time()
-            if now < _roblox_429_until:
-                wait_s = _roblox_429_until - now
-                if wait_s > 0:
-                    await asyncio.sleep(min(wait_s, 5.0))
+        for attempt in range(5):
+            await self._wait_turn()
             try:
                 async with s.get(url, params=params or None, timeout=aiohttp.ClientTimeout(total=8)) as r:
                     if r.status == 429:
-                        _roblox_429_until = time.time() + 8.0
-                        print(f"⚠️ Roblox API 429 rate limit on {url}. Backing off 8s...")
-                        await asyncio.sleep(2.0)
+                        self._cooldown(r, attempt, url)
                         continue
                     if r.status != 200:
                         return None
                     return await r.json(content_type=None)
             except (aiohttp.ClientError, asyncio.TimeoutError):
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.5 * (attempt + 1))
         return None
 
     async def post(self, url, json=None, **params):
-        global _roblox_429_until
-        now = time.time()
-        if now < _roblox_429_until:
-            await asyncio.sleep(min(_roblox_429_until - now, 5.0))
-
         s = await self._s()
-        for attempt in range(2):
+        for attempt in range(4):
+            await self._wait_turn()
             try:
                 async with s.post(url, json=json, params=params or None, timeout=aiohttp.ClientTimeout(total=8)) as r:
                     if r.status == 429:
-                        _roblox_429_until = time.time() + 30.0
-                        await asyncio.sleep(2.0)
+                        self._cooldown(r, attempt, url)
                         continue
                     if r.status != 200:
                         return None
                     return await r.json(content_type=None)
             except (aiohttp.ClientError, asyncio.TimeoutError):
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.5 * (attempt + 1))
         return None
 
     async def close(self):

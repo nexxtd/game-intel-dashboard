@@ -5,8 +5,12 @@ __pycache__/
 graphify-out/
 *.log
 *.bak
+scout.db
 scout.db-wal
 scout.db-shm
+scout.db.part
+# has your WhatsApp number in it
+n8n/dashy-whatsapp.json
 analytics_uploads/
 backups/
 roblox_pets/

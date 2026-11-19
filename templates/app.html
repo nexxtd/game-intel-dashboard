@@ -1190,9 +1190,10 @@ async function focusDm(uid) {
 async function focusVariant(uid) {
   selectGame(uid);
   const d = S.dm[uid]; if (!d) return;
-  if (!d.all) { const r = await desk({action: 'opener_all', uid}); d.all = r.texts; d.names = r.names; }
-  d.variant = (d.variant + 1) % d.all.length; d.text = d.all[d.variant]; d.name = d.names[d.variant];
-  $('#dm-text').value = d.text; $('#dm-name').textContent = d.name; toast(`Script ${d.variant + 1} of ${d.all.length}: ${d.name}`);
+  if (!d.all) { const r = await desk({action: 'opener_all', uid}); d.all = r.texts; d.names = r.names; d.ids = r.ids || r.texts.map((_, i) => i); }
+  const i = (d.ids.indexOf(d.variant) + 1) % d.all.length;
+  d.variant = d.ids[i]; d.text = d.all[i]; d.name = d.names[i];
+  $('#dm-text').value = d.text; $('#dm-name').textContent = d.name; toast(`Script ${i + 1} of ${d.all.length}: ${d.name}`);
 }
 async function focusCopy(uid, openDiscord) {
   selectGame(uid);

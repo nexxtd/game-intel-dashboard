@@ -40,7 +40,8 @@ def _val(c):
     if t == "float":
         return float(c["value"])
     if t == "blob":
-        return base64.b64decode(c.get("base64") or "")
+        b64 = c.get("base64") or ""
+        return base64.b64decode(b64 + "=" * (-len(b64) % 4))   # Turso sends base64 without padding
     return c.get("value")
 
 

@@ -11,14 +11,18 @@ import config
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "scout.db")
 if os.environ.get("VERCEL"):
+    # scout.db is not in git any more: a new server copy downloads the newest one the PC uploaded to
+    # Turso (cloud_base.py). A scout.db shipped with the deploy is only a fallback.
     tmp_db = "/tmp/scout.db"
     try:
-        if os.path.exists(DB_PATH):
-            if not os.path.exists(tmp_db) or os.path.getmtime(DB_PATH) > os.path.getmtime(tmp_db):
+        if not os.path.exists(tmp_db):
+            import cloud_base
+            if not cloud_base.download(tmp_db) and os.path.exists(DB_PATH):
                 shutil.copy2(DB_PATH, tmp_db)
         DB_PATH = tmp_db
-    except Exception:
-        pass
+    except Exception as e:
+        print("scout.db setup:", e)
+        DB_PATH = tmp_db
 
 
 class SafeConnection(sqlite3.Connection):

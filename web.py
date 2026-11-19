@@ -3,6 +3,7 @@ import asyncio
 import gzip
 import json
 import os
+import re
 import time
 from urllib.parse import quote
 from aiohttp import web
@@ -1183,8 +1184,9 @@ async def api_desk_action(request: web.Request) -> web.Response:
         info = pipeline.game_info(uid)
         o = pipeline._row(uid)
         owner = o["owner"] or info["creator"] or "there"
-        return web.json_response({"texts": scripts.all_openers(owner, info["name"], ccu=info["ccu"]),
-                                  "names": scripts.OPENER_NAMES})
+        hook = (o.get("intel") or {}).get("hook") or None
+        return web.json_response({"texts": scripts.all_openers(owner, info["name"], hook=hook, ccu=info["ccu"]),
+                                  "names": scripts.active_names(), "ids": scripts.ACTIVE_OPENERS})
     if act == "scripts":
         return web.json_response({"go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION,
                                   "stats": scripts.stats_request(), "partners": scripts.PARTNERS_REPLY})
@@ -1297,7 +1299,74 @@ _PUBLIC_PATHS = {
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/logout",
+    "/api/n8n/alerts",   # these check their own key (N8N_KEY) instead of a sign-in
+    "/api/n8n/brief",
+    "/api/n8n/ask",
 }
+
+
+def _phone(raw: str | None) -> str:
+    """'+972 52-388-1487' / '0523881487' -> '972523881487' (WhatsApp's format)."""
+    d = re.sub(r"\D", "", raw or "")
+    if d.startswith("0") and len(d) == 10:   # Israeli local format
+        d = "972" + d[1:]
+    return d
+
+
+async def api_n8n_ask(request: web.Request) -> web.Response:
+    """A WhatsApp message (text and/or images) from n8n -> the AI scout's reply."""
+    if (denied := _n8n_denied(request)) is not None:
+        return denied
+    try:
+        b = await request.json()
+    except Exception:
+        return web.json_response({"error": "Send JSON: {from, text, images: [{mime, data}]}"}, status=400)
+    sender = _phone(str(b.get("from") or ""))
+    allowed = {_phone(p) for p in (os.getenv("WHATSAPP_ALLOWED") or "").split(",") if p.strip()}
+    if not sender or sender not in allowed:
+        # Only the numbers in WHATSAPP_ALLOWED may use the AI (it costs money and sees team data)
+        return web.json_response({"text": "", "ignored": True, "reason": "sender not in WHATSAPP_ALLOWED"})
+    import wa_scout
+    await _pull_marks(force=True)
+    images = b.get("images") or []
+    if b.get("image"):
+        images.append({"mime": b.get("mime") or "image/jpeg", "data": b["image"]})
+    reply = await wa_scout.ask(rbx, sender, str(b.get("text") or ""), images)
+    return web.json_response({"text": reply, "to": sender}, headers={"Cache-Control": "no-store"})
+
+
+# ---------------- n8n (WhatsApp alerts): notify-only feeds, see n8n_feed.py ----------------
+def _n8n_denied(request: web.Request) -> web.Response | None:
+    import hmac
+    key = (os.getenv("N8N_KEY") or "").strip()
+    got = (request.headers.get("X-N8N-Key") or request.query.get("key") or "").strip()
+    if len(key) < 16:
+        return web.json_response({"error": "Set N8N_KEY (16+ characters) on the server first."}, status=503)
+    if not hmac.compare_digest(key.encode(), got.encode()):
+        return web.json_response({"error": "Wrong or missing X-N8N-Key."}, status=401)
+    return None
+
+
+async def api_n8n_alerts(request: web.Request) -> web.Response:
+    if (denied := _n8n_denied(request)) is not None:
+        return denied
+    import n8n_feed
+    await _pull_marks(force=True)
+    data = await n8n_feed.alerts(rbx, mark=request.query.get("preview") not in ("1", "true"))   # preview: test without using up alerts
+    return web.json_response({"count": data["count"], "text": data["text"]}, headers={"Cache-Control": "no-store"})
+
+
+async def api_n8n_brief(request: web.Request) -> web.Response:
+    if (denied := _n8n_denied(request)) is not None:
+        return denied
+    import n8n_feed
+    await _pull_marks(force=True)
+    token = pipeline.CURRENT_USER.set(n8n_feed.find_user(request.query.get("user")))
+    try:
+        data = await asyncio.to_thread(n8n_feed.brief)
+    finally:
+        pipeline.CURRENT_USER.reset(token)
+    return web.json_response(data, headers={"Cache-Control": "no-store"})
 
 
 def _is_https(request: web.Request) -> bool:
@@ -1762,6 +1831,9 @@ def create_app() -> web.Application:
     app.router.add_post("/api/dmbot", api_dmbot_generate)
     app.router.add_get("/api/last_viewed", api_last_viewed)
     app.router.add_post("/api/last_viewed", api_last_viewed)
+    app.router.add_get("/api/n8n/alerts", api_n8n_alerts)
+    app.router.add_get("/api/n8n/brief", api_n8n_brief)
+    app.router.add_post("/api/n8n/ask", api_n8n_ask)
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
@@ -1832,6 +1904,8 @@ async def start_server(port: int | None = None):
         asyncio.create_task(pipeline.prefetch_loop())
         asyncio.create_task(watch.loop(rbx))
         asyncio.create_task(_pull_marks_loop())
+        import cloud_base
+        asyncio.create_task(cloud_base.push_loop())   # keeps the site's copy of scout.db (in Turso) fresh
         return runner
     print(f"ℹ️ Web dashboard ports {p} and {p+1} already occupied.")
     return None

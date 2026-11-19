@@ -1,0 +1,395 @@
+"""Dashy's WhatsApp AI scout (Claude Opus 5.5): ask about games, send analytics screenshots, teach it.
+
+n8n receives the WhatsApp message, downloads any images, and POSTs them to /api/n8n/ask. This module:
+- looks up every Roblox game named in the message on Roblox's public API (CCU, visits, ratio, likes,
+  passes, trend, AI score, partner fit, whether the team already has it),
+- sends that plus the images and the knowledge base (knowledge/*.md: every analytics metric, benchmarks,
+  partner profiles, auto-decline rules) to Claude,
+- remembers the conversation and everything you teach it.
+
+How it gets smarter ("training"): it can't retrain Claude itself, so it learns the way a new scout does.
+Every lesson you send ("learn: ...") is kept forever and given to it on every question, and every game you
+grade ("good <link> why" / "bad <link> why") is saved as a lesson AND as a label for the picker model,
+which is retrained right away. The more you correct it, the closer its calls get to yours.
+
+Read-only and notify-only: it never sends DMs, logs into Roblox, or touches the RoScouts dashboard.
+"""
+import asyncio
+import os
+import re
+import time
+
+import cloud_db
+import config
+import db
+
+MODEL = "claude-opus-5-5"
+HISTORY_TURNS = 16
+MAX_IMAGES = 6
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+
+HELP = """*Dashy AI scout* 🤖
+Send me a Roblox game link (or a few) and ask anything. Send analytics screenshots and I'll read them.
+
+*Teach me:*
+• learn: <rule>  (e.g. learn: Locked In wants obbies under 2k CCU)
+• good <link> <why>  /  bad <link> <why>
+• lessons  (see what I know)
+• forget <number>
+• reset  (forget this chat, keep lessons)"""
+
+PERSONA = """You are Dashy, a senior Roblox game scout and M&A analyst working with a RoScouts scout over WhatsApp.
+You know Roblox Creator Analytics inside out and you judge games the way the partner studios do.
+
+How to answer:
+- WhatsApp format: plain text, *bold* for headings, short lines, bullets with •. No markdown tables or #.
+  Keep it under about 1,300 characters unless the user asks for detail.
+- For a game or analytics question, lead with a verdict: *Submit*, *Maybe (need X)* or *Skip*, then the
+  2-4 reasons that decided it, the best 1-3 partners and why, and what to ask the owner or which
+  screenshot is still missing.
+- When screenshots are attached: name the page and date range you see, read the key numbers, check they
+  agree with each other (ARPDAU x DAU ~ revenue, payers/DAU ~ conversion), compare with the benchmarks
+  in the knowledge base, and point out anything cropped, missing, 7-day instead of daily, or suspicious.
+- Use the LIVE GAME DATA block for public numbers. Never invent numbers; if something isn't shown, say so.
+- Apply the user's LESSONS: they are the user's own rules and override the general guide when they
+  conflict. If a lesson seems wrong, follow it but say briefly why you'd double-check it.
+- Respect RoScouts rules: games found on the RoScouts dashboard go only to its 7 partners (Misfits,
+  Indigo, Increates, Xolbor, Locked In, Creator Exchange, Looped); outreach stays honest and professional;
+  never suggest automating Discord DMs, logging into Roblox, scraping the RoScouts dashboard, or naming a
+  price first to an owner.
+- Be direct and confident when the data supports it, and say plainly when it doesn't."""
+
+
+# ---------------- storage (Turso when configured, so every copy of the site shares it) ----------------
+class _LocalStore:
+    """Same calls as cloud_db.TursoDB, on the local scout.db (used without Turso)."""
+    def execute(self, sql, params=()):
+        cur = db.DB.execute(sql, params)
+        db.DB.commit()
+        return cur
+
+    def executescript(self, script):
+        db.DB.executescript(script)
+
+
+_ready = {"v": False}
+
+
+def _store():
+    s = cloud_db.connect() or _LocalStore()
+    if not _ready["v"]:
+        s.executescript("""
+        CREATE TABLE IF NOT EXISTS wa_chat(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL,
+            role TEXT NOT NULL, content TEXT NOT NULL, ts INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS wa_chat_phone ON wa_chat(phone, id);
+        CREATE TABLE IF NOT EXISTS ai_lessons(id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL,
+            source TEXT, ts INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS wa_pending(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL,
+            mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)
+        """)
+        _ready["v"] = True
+    return s
+
+
+def lessons() -> list[tuple[int, str]]:
+    return [(r[0], r[1]) for r in _store().execute("SELECT id, text FROM ai_lessons ORDER BY id").fetchall()]
+
+
+def add_lesson(text: str, source: str = "whatsapp") -> int:
+    s = _store()
+    s.execute("INSERT INTO ai_lessons(text, source, ts) VALUES(?, ?, ?)", (text.strip()[:1500], source, int(time.time())))
+    return len(lessons())
+
+
+def _history(phone: str) -> list[dict]:
+    rows = _store().execute("SELECT role, content FROM wa_chat WHERE phone = ? ORDER BY id DESC LIMIT ?",
+                            (phone, HISTORY_TURNS * 2)).fetchall()
+    msgs = [{"role": r[0], "content": r[1]} for r in reversed(rows)]
+    while msgs and msgs[0]["role"] != "user":   # the API needs the history to start with the user
+        msgs.pop(0)
+    return msgs
+
+
+PENDING_FOR_S = 30 * 60
+
+
+def _stash_images(phone: str, images: list[dict]) -> int:
+    """WhatsApp sends every screenshot as its own message: keep them until the question arrives."""
+    s = _store()
+    now = int(time.time())
+    s.execute("DELETE FROM wa_pending WHERE ts < ?", (now - PENDING_FOR_S,))
+    for img in images:
+        s.execute("INSERT INTO wa_pending(phone, mime, data, ts) VALUES(?, ?, ?, ?)",
+                  (phone, img["mime"].split(";")[0], img["data"], now))
+    return s.execute("SELECT COUNT(*) FROM wa_pending WHERE phone = ?", (phone,)).fetchone()[0]
+
+
+def _take_pending(phone: str) -> list[dict]:
+    s = _store()
+    rows = s.execute("SELECT mime, data FROM wa_pending WHERE phone = ? AND ts >= ? ORDER BY id",
+                     (phone, int(time.time()) - PENDING_FOR_S)).fetchall()
+    s.execute("DELETE FROM wa_pending WHERE phone = ?", (phone,))
+    return [{"mime": r[0], "data": r[1]} for r in rows]
+
+
+def _save_turn(phone: str, user_text: str, reply: str) -> None:
+    now = int(time.time())
+    s = _store()
+    s.execute("INSERT INTO wa_chat(phone, role, content, ts) VALUES(?, 'user', ?, ?)", (phone, user_text[:6000], now))
+    s.execute("INSERT INTO wa_chat(phone, role, content, ts) VALUES(?, 'assistant', ?, ?)", (phone, reply[:6000], now))
+
+
+# ---------------- knowledge ----------------
+_KNOW = {"text": None}
+
+
+def _knowledge() -> str:
+    if _KNOW["text"] is None:
+        parts = []
+        kdir = os.path.join(BASE_DIR, "knowledge")
+        for name in sorted(os.listdir(kdir)) if os.path.isdir(kdir) else []:
+            if name.endswith(".md"):
+                with open(os.path.join(kdir, name), encoding="utf-8") as f:
+                    parts.append(f"<document name=\"{name}\">\n{f.read().strip()}\n</document>")
+        _KNOW["text"] = "\n\n".join(parts)
+    return _KNOW["text"]
+
+
+def _team_examples(limit: int = 40) -> str:
+    """The team's own good/bad calls (picker labels and 👍/👎 feedback), newest first."""
+    lines = []
+    try:
+        import json
+        for lab, gj, tags in db.DB.execute("SELECT label, game_json, tags FROM picker_labels ORDER BY ts DESC LIMIT ?", (limit,)):
+            g = json.loads(gj or "{}")
+            t = ", ".join(json.loads(tags)) if tags else ""
+            lines.append(f"- {'GOOD' if lab > 0 else 'BAD'}: {g.get('name', '?')} ({g.get('playing', '?')} CCU, "
+                         f"{g.get('visits', '?')} visits){' - ' + t if t else ''}")
+    except Exception:
+        pass
+    return "\n".join(lines)
+
+
+# ---------------- live game data ----------------
+_LINK = re.compile(r"roblox\.com/(?:[a-z]{2}/)?games/(\d+)|universeId=(\d+)|\b(\d{8,19})\b", re.I)
+
+
+async def _game_ids(rbx, text: str) -> list[int]:
+    ids = []
+    for m in _LINK.finditer(text or ""):
+        if m.group(2):
+            ids.append(int(m.group(2)))
+            continue
+        uid = await rbx.universe_from_input(m.group(1) or m.group(3))
+        if uid:
+            ids.append(int(uid))
+    out = []
+    for u in ids:
+        if u not in out:
+            out.append(u)
+    return out[:5]
+
+
+def _name_matches(text: str) -> list[int]:
+    """Games the team already tracks whose name appears in the message (no link needed)."""
+    words = re.sub(r"[^\w\s+]", " ", (text or "").lower())
+    if len(words.strip()) < 4:
+        return []
+    hits = []
+    import scripts
+    words = " " + re.sub(r"\s+", " ", words) + " "
+    for uid, name in db.DB.execute("SELECT universe_id, name FROM leads WHERE length(name) >= 5"):
+        n = re.sub(r"[^\w\s+]", " ", scripts.clean_game_name(name).lower())
+        n = re.sub(r"\s+", " ", n).strip()
+        if n and len(n) >= 5 and f" {n} " in words:
+            hits.append((len(n), uid))
+    return [u for _, u in sorted(hits, reverse=True)[:3]]
+
+
+async def _game_block(rbx, uid: int) -> str:
+    import engine
+    import pipeline
+    r = await engine.analyze(uid, deep=False)
+    if not r:
+        return f"Game {uid}: Roblox didn't return data."
+    g, ev = r["game"], r["ev"]
+    passes, votes = await asyncio.gather(rbx.gamepasses(uid), rbx.votes([uid]), return_exceptions=True)
+    passes = passes if isinstance(passes, list) else None
+    v = votes.get(uid) if isinstance(votes, dict) else None
+    up, down = (v or {}).get("upVotes") or 0, (v or {}).get("downVotes") or 0
+    ccu, visits = g.get("playing") or 0, g.get("visits") or 0
+    lines = [f"[{g.get('name')}] universe {uid}, https://www.roblox.com/games/{g.get('rootPlaceId') or ''}",
+             f"Owner: {(g.get('creator') or {}).get('name')} ({(g.get('creator') or {}).get('type')})",
+             f"Genre: {g.get('genre_l1') or g.get('genre') or '?'} | Created {str(g.get('created'))[:10]} | Updated {str(g.get('updated'))[:10]}",
+             f"CCU now {ccu:,} | Visits {visits:,} | {ccu / (visits / 1e6) if visits else 0:,.0f} CCU per 1M visits",
+             f"Likes {up:,} / dislikes {down:,} ({up / (up + down):.0%} liked)" if up + down else "Likes: unknown",
+             f"Favorites {g.get('favoritedCount') or 0:,} | Max players {g.get('maxPlayers') or '?'}",
+             f"Game passes: {len(passes)} ({', '.join(p.get('name', '') for p in passes[:8])})" if passes is not None else "Game passes: unknown",
+             f"Rule check: score {ev.get('score')}, trend {ev.get('trend')}{', DECLINE: ' + str(ev.get('decline')) if ev.get('decline') else ''}"]
+    hist = db.history(uid, days=14)
+    if len(hist) >= 2:
+        first, last = hist[0], hist[-1]
+        days = max(1, round((last[0] - first[0]) / 86400))
+        lines.append(f"CCU history: {first[1]:,} -> {last[1]:,} over {days} day(s), peak {max(h[1] for h in hist):,}")
+    try:
+        import picker
+        picker.ensure_trained()
+        ps = picker.score(g)
+        lines.append(f"Team AI picker score: {ps.get('ai_score')}/100 ({'; '.join(ps.get('why') or [])[:200]})")
+    except Exception:
+        pass
+    try:
+        import partners
+        top = partners.rank(pipeline.game_info(uid))[:3]
+        lines.append("Partner fit (rule-based): " + "; ".join(f"{p['name']} {p['fit']} ({p['why']})" for p in top))
+    except Exception:
+        pass
+    st = db.DB.execute("SELECT status FROM leads WHERE universe_id = ?", (uid,)).fetchone()
+    lines.append(f"Team status: {st[0] if st else 'not tracked yet'}")
+    desc = (g.get("description") or "").strip().replace("\n", " ")
+    if desc:
+        lines.append(f"Description: {desc[:700]}")
+    return "\n".join(lines)
+
+
+# ---------------- commands ----------------
+async def _command(rbx, phone: str, text: str) -> str | None:
+    t = (text or "").strip()
+    low = t.lower()
+    if low in ("help", "/help", "?", "commands"):
+        return HELP
+    if low in ("reset", "/reset", "new chat"):
+        _store().execute("DELETE FROM wa_chat WHERE phone = ?", (phone,))
+        return "Chat cleared. I still remember all your lessons."
+    if low in ("lessons", "/lessons", "what do you know"):
+        ls = lessons()
+        if not ls:
+            return "No lessons yet. Teach me with: learn: <rule>"
+        return "*What you've taught me:*\n" + "\n".join(f"{n}. {txt}" for n, (_, txt) in enumerate(ls, 1))[:3500]
+    m = re.match(r"^(?:/)?forget\s+(\d+)$", low)
+    if m:
+        ls = lessons()
+        k = int(m.group(1))
+        if not 1 <= k <= len(ls):
+            return f"There's no lesson {k}. Send *lessons* to see the list."
+        _store().execute("DELETE FROM ai_lessons WHERE id = ?", (ls[k - 1][0],))
+        return f"Forgot lesson {k}: {ls[k - 1][1][:200]}"
+    m = re.match(r"^(?:/)?(?:learn|remember|lesson|rule)\s*[:\-]?\s+(.+)$", t, re.I | re.S)
+    if m:
+        n = add_lesson(m.group(1))
+        return f"Got it, saved as lesson {n}. I'll apply it to every game from now on."
+    m = re.match(r"^(?:/)?(good|bad)\b\s*(.*)$", t, re.I | re.S)
+    if m and _LINK.search(m.group(2) or ""):
+        good = m.group(1).lower() == "good"
+        ids = await _game_ids(rbx, m.group(2))
+        if not ids:
+            return "I couldn't find that game on Roblox. Send the full game link."
+        why = _LINK.sub("", m.group(2)).strip(" -:,.") or ("good fit" if good else "not a fit")
+        import engine
+        import picker
+        names = []
+        for uid in ids:
+            r = await engine.analyze(uid, deep=False)
+            g = (r or {}).get("game") or {"id": uid}
+            picker.remember(uid, 1 if good else -1, g, source="whatsapp",
+                            tags=picker.legacy_tags(why, good))
+            names.append(g.get("name") or str(uid))
+            add_lesson(f"{'GOOD' if good else 'BAD'} game: {g.get('name')} ({g.get('playing', '?')} CCU, "
+                       f"{g.get('visits', '?')} visits). Why: {why}", source="graded")
+        try:
+            await asyncio.to_thread(picker.train)
+            trained = " and retrained the picker"
+        except Exception:
+            trained = ""
+        return f"Saved {'👍' if good else '👎'} for {', '.join(names)}{trained}. Reason noted: {why}"
+    return None
+
+
+# ---------------- the model call ----------------
+def _client():
+    import anthropic
+    return anthropic.AsyncAnthropic(max_retries=3, timeout=50.0)
+
+
+def enabled() -> bool:
+    return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+
+
+async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None) -> str:
+    """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}]."""
+    text = (text or "").strip()
+    images = [i for i in (images or []) if (i.get("mime") or "").split(";")[0] in _IMAGE_TYPES and i.get("data")][:MAX_IMAGES]
+    if not text and not images:
+        return HELP
+    if images and not text:
+        n = _stash_images(phone, images)
+        return (f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Send more, or ask your question "
+                "(e.g. *is this game worth submitting?* with the game link).")
+    cmd = await _command(rbx, phone, text)
+    if cmd is not None:
+        return cmd
+    if not enabled():
+        return "The AI scout needs ANTHROPIC_API_KEY set on the server (Vercel settings and .env)."
+    images = (_take_pending(phone) + images)[-MAX_IMAGES:]
+
+    ids = await _game_ids(rbx, text)
+    for u in _name_matches(text):
+        if u not in ids:
+            ids.append(u)
+    blocks = await asyncio.gather(*(_game_block(rbx, u) for u in ids[:5]), return_exceptions=True)
+    live = "\n\n".join(b for b in blocks if isinstance(b, str))
+
+    ls = lessons()
+    team = _team_examples()
+    system = [
+        {"type": "text", "text": PERSONA},
+        # The knowledge base is large and the same every time: cached, so repeat questions are cheap and fast
+        {"type": "text", "text": "<knowledge_base>\n" + _knowledge() + "\n</knowledge_base>",
+         "cache_control": {"type": "ephemeral", "ttl": "1h"}},
+        {"type": "text", "text": "<lessons_from_the_user>\n"
+                                 + ("\n".join(f"{n}. {t}" for n, (_, t) in enumerate(ls, 1)) or "(none yet)")
+                                 + "\n</lessons_from_the_user>\n\n<team_graded_games>\n"
+                                 + (team or "(none yet)") + "\n</team_graded_games>"},
+    ]
+    content = []
+    for img in images:
+        content.append({"type": "image", "source": {"type": "base64", "media_type": img["mime"].split(";")[0],
+                                                    "data": img["data"]}})
+    note = f"(Today is {time.strftime('%Y-%m-%d')}. Settings: MIN_CCU {config.MIN_CCU}, visits {config.MIN_VISITS:,}-{config.MAX_VISITS:,}.)"
+    body = text or "Here are analytics screenshots. Read them and tell me if this game is worth submitting."
+    if live:
+        body += "\n\n<live_game_data>\n" + live + "\n</live_game_data>"
+    content.append({"type": "text", "text": body + "\n\n" + note})
+    messages = _history(phone) + [{"role": "user", "content": content}]
+
+    import anthropic
+    try:
+        resp = await _client().beta.messages.create(
+            model=MODEL,
+            max_tokens=6000,
+            system=system,
+            messages=messages,
+            thinking={"type": "adaptive"},
+            output_config={"effort": "medium"},   # thorough but quick enough for a chat reply
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    except anthropic.AuthenticationError:
+        return "The ANTHROPIC_API_KEY on the server was rejected. Check it in the Vercel settings."
+    except anthropic.RateLimitError:
+        return "Too many questions at once, try again in a minute."
+    except anthropic.APIStatusError as e:
+        return f"The AI is unavailable right now ({e.status_code}). Try again in a bit."
+    except anthropic.APIConnectionError:
+        return "Couldn't reach the AI right now. Try again in a bit."
+    if resp.stop_reason == "refusal":
+        return "I can't help with that one."
+    reply = "\n".join(b.text for b in resp.content if b.type == "text").strip() or "I don't have an answer for that."
+
+    # Remember the turn. Images aren't stored, so keep a note that they were sent and what was asked.
+    saved_user = (f"[sent {len(images)} screenshot(s)] " if images else "") + text
+    if live:
+        saved_user += "\n<live_game_data>\n" + live[:2500] + "\n</live_game_data>"
+    _save_turn(phone, saved_user, reply)
+    return reply[:3900]   # WhatsApp text limit is 4,096
