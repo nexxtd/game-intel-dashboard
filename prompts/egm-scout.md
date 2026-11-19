@@ -22,8 +22,10 @@ Every goldfish subagent is started at that effort.
    Never give a goldfish the brief, the drafts' reasons, or this conversation.
 5. **Apply:** `python egm_scout.py collect && python egm_scout.py apply`. A game is added only when the
    elephant kept it and every goldfish said ok. Rejections are recorded so they never come back.
-6. **Save:** commit only `claude_picks.json` and `egm/scanned.json` with the message
-   `Claude AI: EGM scan`, and push. Report: removed, scanned, added (names), list size.
+6. **Save:** commit `claude_picks.json`, `egm/scanned.json` (and `egm/ELEPHANT_BRIEF.md` if it changed) with
+   the message `Claude AI: EGM scan`, then `git fetch origin main && git merge --no-edit origin/main` and push to
+   BOTH the working branch and `main` (`git push && git push origin HEAD:main`). The scout asked for every scan to
+   go live on main. Report: removed, scanned, added (names), list size.
 
 Hard rules: public Roblox endpoints only through `roblox_api.py` (it waits out 429s); never touch the
 dashboard, Discord or Roblox accounts; never invent numbers.
