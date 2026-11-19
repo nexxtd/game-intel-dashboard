@@ -24,6 +24,16 @@ import config
 import db
 
 MODEL = "claude-opus-5-5"
+# Easy messages (chit-chat, links, quick facts: no stats to read or judge) go to the faster, cheaper model
+EASY_MODEL = os.getenv("EASY_MODEL", "claude-sonnet-5-5")
+_STATS_WORDS = re.compile(r"\b(analytic|stat|retention|d1|d7|d30|ccu|dau|mau|arpdau|arppu|qptr|revenue|robux|"
+                          r"impression|visit|ratio|worth|submit|buy|good|bad|grade|judge|analy[sz]|compare|partner|"
+                          r"deal|offer|price|valu|trend|growth|monetiz|benchmark|screenshot|metric)", re.I)
+
+
+def _is_easy(text: str, images: list, live: str, readings: str) -> bool:
+    """True when answering needs no stats: no screenshots, no game data pulled, short, no analysis words."""
+    return not images and not live and not readings and len(text) < 300 and not _STATS_WORDS.search(text or "")
 HISTORY_TURNS = 30          # the last 30 back-and-forths of each chat go with every question
 MEMORY_GAMES = 25           # plus short notes on the last 25 games analysed (any chat, any day)
 MAX_IMAGES = 10
@@ -1143,13 +1153,14 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
     if _has_claude():
         import anthropic
         try:
+            easy = _is_easy(text, fresh, live, readings)
             resp = await _client().beta.messages.create(
-                model=MODEL,
-                max_tokens=6000,
+                model=EASY_MODEL if easy else MODEL,
+                max_tokens=2000 if easy else 6000,
                 system=system,
                 messages=history + [{"role": "user", "content": content}],
                 thinking={"type": "adaptive"},
-                output_config={"effort": "medium"},   # thorough but quick enough for a chat reply
+                output_config={"effort": "low" if easy else "medium"},   # thorough but quick enough for a chat reply
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )

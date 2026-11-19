@@ -15,3 +15,8 @@ training material, not general knowledge: `knowledge/roblox_analytics.md`, `know
 Use its benchmarks (golden ratio, D1 median 10.3% / top 15%+, Home Recs D1 >= 15%, HR ARPDAU >= 0.50),
 its auto-decline rules and partner fits, and end with **Submit / Maybe (need X) / Skip** plus reasons.
 Never invent numbers; ask for the missing screenshots.
+
+## Model routing
+Easy messages (greetings, finding a game link, quick facts: no stats to read or judge) are answered by
+Sonnet 5.5; anything with analytics, screenshots, game judging or partner/deal advice stays on the main model.
+The same rule is in the app (`wa_scout._is_easy`, model `EASY_MODEL`, default `claude-sonnet-5-5`).
