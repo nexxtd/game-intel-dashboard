@@ -7,3 +7,11 @@ DMs: every message). The session writes the answer and posts it with
 
 The bot token is never in code: the session's network proxy adds it to requests to discord.com.
 Replies never ping anyone (`allowed_mentions` is empty). Only runs while the session is alive.
+
+## How to answer
+For analytics, game checks and "is this worth submitting" questions, answer from the project's own
+training material, not general knowledge: `knowledge/roblox_analytics.md`, `knowledge/scouting_guide.md`,
+`SCOUTING_PLAYBOOK.md`, the lessons in Turso `ai_lessons`, and the team's graded games / XGBoost picker.
+Use its benchmarks (golden ratio, D1 median 10.3% / top 15%+, Home Recs D1 >= 15%, HR ARPDAU >= 0.50),
+its auto-decline rules and partner fits, and end with **Submit / Maybe (need X) / Skip** plus reasons.
+Never invent numbers; ask for the missing screenshots.
