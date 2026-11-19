@@ -431,3 +431,19 @@ def best_view(g, games_by_view):
         if g["id"] in games_by_view.get(v, set()):
             return v
     return None
+
+
+# ---------------- EGM scanner results (egm_feed.py, through Turso) ----------------
+_pool_without_egm = pool
+
+
+async def pool(rbx, max_age=300):
+    """The sniper pool plus the games the EGM scanner checked, so AI Picks and Training rank them too."""
+    games = await _pool_without_egm(rbx, max_age)
+    try:
+        import egm_feed
+        if egm_feed.enabled():
+            return await asyncio.to_thread(egm_feed.merge_into_pool, games)
+    except Exception as e:  # noqa: BLE001
+        print("egm_feed merge failed:", e)
+    return games

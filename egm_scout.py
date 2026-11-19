@@ -138,6 +138,47 @@ def should_skip(led: dict, uid: int, retry_days: int) -> bool:
 
 
 # ---------------- local training data (scout.db, optional) ----------------
+def fresh_db(max_age_s: int = 600) -> None:
+    """Pull the newest scout.db the PC uploaded to Turso (labels, leads, marks, snapshots), at most every
+    10 minutes. Must run before anything imports db."""
+    path = os.path.join(BASE, "scout.db")
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age_s:
+        return
+    try:
+        import cloud_base
+        if cloud_base.enabled() and cloud_base.download(path):
+            for ext in ("-wal", "-shm"):
+                if os.path.exists(path + ext):
+                    os.remove(path + ext)
+    except Exception as e:  # noqa: BLE001
+        print("fresh scout.db from Turso failed, using the local copy:", e)
+
+
+def feed(rows: list[dict]) -> None:
+    """Send scanned games to Turso (egm_feed.py) so AI Picks, Training and the Watchlist see them."""
+    try:
+        import egm_feed
+        if egm_feed.enabled() and rows:
+            print(f"  egm_feed: sent {egm_feed.push(rows)} games to the site's AI pages")
+    except Exception as e:  # noqa: BLE001
+        print("egm_feed push failed:", e)
+
+
+def retrain_xgb(db, every_h: int = 6) -> None:
+    """Retrain the XGBoost picker every few hours on the newest labels; it publishes to Turso only if it wins."""
+    if db is None:
+        return
+    try:
+        import xgb_picker
+        if not xgb_picker.available():
+            return
+        if time.time() - (xgb_picker.info().get("trained_ts") or 0) < every_h * 3600:
+            return
+        r = xgb_picker.train(by="egm-loop")
+        print(f"  XGBoost retrained: AUC {r.get('roc_auc')} vs picker {r.get('base_roc_auc')} - {r.get('note')}")
+    except Exception as e:  # noqa: BLE001
+        print("XGBoost retrain failed:", e)
+
 def _db():
     """The project's db module if scout.db is here (your PC, or a copy restored from git history)."""
     if not os.path.exists(os.path.join(BASE, "scout.db")):
@@ -509,6 +550,8 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
     Roblox._discover_cursor = led["cursor"].get("discover", 0)
     Roblox._small_cursor = led["cursor"].get("small", 0)
     stats = {"found": 0, "already": 0, "fetched": 0, "rule": 0, "num": 0, "review": 0}
+    feed_rows: list[dict] = []
+    cards: list[dict] = []
     try:
         ids = await rbx.discover(force=True)
         ids += await rbx.discover_small(force=True)
@@ -522,15 +565,23 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
         stats["already"] = len(ids) - len(fresh)
         games = await fetch_games(rbx, fresh)
         stats["fetched"] = len(games)
-        survivors = []
+        survivors, young = [], []
         for uid, g in games.items():
             stage, why = first_check(g, config.MAX_VISITS)
             if stage:
                 mark(led, uid, stage, g.get("playing"), why)
                 stats[stage] += 1
+                age = _days(g.get("created"))
+                if stage == "num" and age is not None and age <= 60 and (g.get("playing") or 0) >= 10 \
+                        and (g.get("visits") or 0) <= config.MAX_VISITS:
+                    young.append(g)
             else:
                 survivors.append(g)
         votes = await fetch_votes(rbx, [g["id"] for g in survivors])
+        retrain_xgb(db)
+        feed_rows = [{"uid": g["id"], "kind": "watch", "game": g} for g in young]
+        feed_rows += [{"uid": g["id"], "kind": "pool", "game": g, "votes": votes.get(g["id"]),
+                       "ai": ai_score(db, g, votes.get(g["id"])), "xgb": xgb_score(db, g)} for g in survivors]
         cards = []
         survivors.sort(key=lambda g: -(g.get("playing") or 0))
         for g in survivors:
@@ -547,6 +598,7 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
                 continue
             c = card_from(g, votes.get(uid), passes, g3, ai_score(db, g, votes.get(uid)))
             c["xgb"] = xgb_score(db, g)
+            c["_game"] = g
             if not c["tier"]:
                 mark(led, uid, "num", c["ccu"], "below every tier")
                 stats["num"] += 1
@@ -560,6 +612,8 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
     finally:
         await rbx.close()
     stats["review"] = len(cards)
+    stats["fed"] = len(feed_rows)
+    feed(feed_rows)
     cards.sort(key=lambda c: ("ABC".index(c["tier"]), -((c["ai"] or 0) + (c.get("xgb") or 0)), -c["per_m"]))
     _save_json(BATCH_PATH, {"generated": int(time.time()), "effort": cfg["effort"], "stats": stats, "cards": cards})
     save_ledger(led)
@@ -577,7 +631,7 @@ def make_packets(cfg: dict) -> list[str]:
     for uid_s, d in drafts.items():
         c = by_uid.get(int(uid_s))
         if c and d.get("keep"):
-            items.append({**c, "claim": {"concept": d.get("concept", ""), "partner": d.get("partner", "")}})
+            items.append({**{k: v for k, v in c.items() if k != "_game"}, "claim": {"concept": d.get("concept", ""), "partner": d.get("partner", "")}})
     paths = []
     n = cfg["batch_size"]
     for lens in cfg["lenses"]:
@@ -645,6 +699,10 @@ def apply_verdicts(cfg: dict) -> dict:
         })
         mark(led, c["uid"], "pick", c["ccu"], "")
         added.append(c["name"])
+    new = [p for p in data["picks"] if p["name"] in added]
+    by_uid = {c["uid"]: c for c in batch["cards"]}
+    feed([{"uid": p["uid"], "kind": "pick", "game": by_uid[p["uid"]].get("_game") or {"id": p["uid"]}, "ai": p.get("ai"),
+           "xgb": p.get("xgb")} for p in new if p["uid"] in by_uid and by_uid[p["uid"]].get("_game")])
     data.setdefault("egm", {})
     data["egm"].update({"last_apply": int(time.time()), "effort": v.get("effort", cfg["effort"]),
                         "added_last_run": added, "rejected_last_run": len(rejected)})
@@ -769,10 +827,11 @@ def claude_cycle(cfg: dict) -> dict:
     n = cfg["batch_size"]
     for i in range(0, len(cards), n):
         chunk = cards[i:i + n]
-        out = _claude(client, cfg, ele_sys, json.dumps(chunk, ensure_ascii=False), _schema_drafts())
+        out = _claude(client, cfg, ele_sys, json.dumps([{k: v for k, v in c.items() if k != "_game"} for c in chunk],
+                                                        ensure_ascii=False), _schema_drafts())
         for d in (out or {}).get("games", []):
             drafts[str(d["uid"])] = d
-        kept = [{**c, "claim": {"concept": drafts[str(c["uid"])]["concept"], "partner": drafts[str(c["uid"])]["partner"]}}
+        kept = [{**{k: v for k, v in c.items() if k != "_game"}, "claim": {"concept": drafts[str(c["uid"])]["concept"], "partner": drafts[str(c["uid"])]["partner"]}}
                 for c in chunk if drafts.get(str(c["uid"]), {}).get("keep")]
         if not kept:
             continue
@@ -828,6 +887,8 @@ def main() -> None:
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--limit", type=int)
     a = ap.parse_args()
+    if a.cmd in ("refresh", "scan", "auto"):
+        fresh_db()
     cfg = load_config()
     if a.cmd == "effort":
         if a.arg:
