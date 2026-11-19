@@ -1340,17 +1340,13 @@ async def api_whatsapp_send(request: web.Request) -> web.Response:
     user = request.get("user") or {}
     me = _phone(next((p.partition(":")[0] for p in (os.getenv("WHATSAPP_USERS") or "").split(",")
                       if p.partition(":")[2].strip().lower() == (user.get("username") or "").lower()), ""))
-    key = (os.getenv("CALLMEBOT_KEY") or "").strip()
-    if me and key:
-        try:
-            async with aiohttp.ClientSession() as s:
-                async with s.get("https://api.callmebot.com/whatsapp.php", params={"phone": me, "text": text, "apikey": key},
-                                 timeout=aiohttp.ClientTimeout(total=20)) as r:
-                    ok = r.status == 200 and "error" not in (await r.text()).lower()[:400]
-            if ok:
-                return web.json_response({"sent": True})
-        except Exception as e:
-            print("whatsapp send failed:", e)
+    import wa_send
+    if me and wa_send.configured():
+        # Official Meta API: the bot messages you (normal message, or the approved template after 24h)
+        res = await wa_send.send(me, text)
+        if res["ok"]:
+            return web.json_response({"sent": True, "via": res["via"]})
+        print("whatsapp send failed:", res["error"])
     bot = _phone(os.getenv("WHATSAPP_BOT") or "")
     return web.json_response({"sent": False, "link": f"https://wa.me/{bot}?text={q(text)}"})
 
@@ -1395,7 +1391,19 @@ async def api_n8n_alerts(request: web.Request) -> web.Response:
     import n8n_feed
     await _pull_marks(force=True)
     data = await n8n_feed.alerts(rbx, mark=request.query.get("preview") not in ("1", "true"))   # preview: test without using up alerts
-    return web.json_response({"count": data["count"], "text": data["text"]}, headers={"Cache-Control": "no-store"})
+    out = {"count": data["count"], "text": data["text"]}
+    if data["count"] and request.query.get("send") in ("1", "true"):
+        out["whatsapp"] = await _wa_to_me(data["text"])
+    return web.json_response(out, headers={"Cache-Control": "no-store"})
+
+
+async def _wa_to_me(text: str) -> dict:
+    """Send to WHATSAPP_TO through Meta's official API (alerts and the morning brief)."""
+    import wa_send
+    to = os.getenv("WHATSAPP_TO") or ""
+    if not to:
+        return {"ok": False, "error": "WHATSAPP_TO not set"}
+    return await wa_send.send(to, text)
 
 
 async def api_n8n_brief(request: web.Request) -> web.Response:
@@ -1408,6 +1416,8 @@ async def api_n8n_brief(request: web.Request) -> web.Response:
         data = await asyncio.to_thread(n8n_feed.brief)
     finally:
         pipeline.CURRENT_USER.reset(token)
+    if request.query.get("send") in ("1", "true"):
+        data["whatsapp"] = await _wa_to_me(data["text"])
     return web.json_response(data, headers={"Cache-Control": "no-store"})
 
 
