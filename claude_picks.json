@@ -1,14 +1,14 @@
 {
- "generated": 1795120926,
+ "generated": 1795121069,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
   "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 7,159 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 3,010 games found, 2,482 already scanned or handled, 376 failed a hard rule, 149 failed the numbers, 1 reviewed.",
+  "Every game is scanned once: 7,414 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 2,923 games found, 2,665 already scanned or handled, 194 failed a hard rule, 57 failed the numbers, 5 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (0 removed last time). The list is capped at 160.",
-  "117 picks now: 55 top picks, 55 backups, 7 early gems. Check the owner is reachable before you DM."
+  "118 picks now: 55 top picks, 56 backups, 7 early gems. Check the owner is reachable before you DM."
  ],
  "picks": [
   {
@@ -1734,6 +1734,29 @@
   },
   {
    "rank": 91,
+   "uid": 10662078999,
+   "place_id": 133662969218169,
+   "name": "Survive 100 Days In Space",
+   "creator": "GoobinGames",
+   "ccu": 802,
+   "visits": 769589,
+   "per_m": 1042,
+   "like": 0.799,
+   "g3": 0.95,
+   "ai": 65,
+   "tier": "B",
+   "partner": "Increates / Looped",
+   "why": "Crash-landed survival: last 100 days on an alien planet fighting off creatures. 802 CCU on 770K visits (1,042/1M). 80% likes. Up 95% vs 3 days ago. Updated 1d ago. 4 gamepasses. Your AI: 65/100, XGBoost 69/100.",
+   "concept": "Crash-landed survival: last 100 days on an alien planet fighting off creatures",
+   "age": 102,
+   "nite": false,
+   "passes": 4,
+   "xgb": 69,
+   "added": 1795121067,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 92,
    "uid": 10773489634,
    "place_id": 131352695670565,
    "name": "Steal a House 🏠",
@@ -1752,7 +1775,7 @@
    "concept": "Steal a X twist: drive and tow houses back to your base"
   },
   {
-   "rank": 92,
+   "rank": 93,
    "uid": 10773844364,
    "place_id": 124715424230724,
    "name": "[❄️]Grow and Steal an Egg",
@@ -1771,7 +1794,7 @@
    "concept": "Grow giant eggs with a scythe and steal others (egg-stealer family)"
   },
   {
-   "rank": 93,
+   "rank": 94,
    "uid": 10776612933,
    "place_id": 109057043796323,
    "name": "Animal Ranch Evolution",
@@ -1790,7 +1813,7 @@
    "concept": "Rescue and train animals to explore further on a ranch"
   },
   {
-   "rank": 94,
+   "rank": 95,
    "uid": 10476007979,
    "place_id": 135536645537201,
    "name": "[NEW MAP] Clean the Beauty Store!",
@@ -1809,7 +1832,7 @@
    "concept": "Clean-and-restock beauty store puzzle sim"
   },
   {
-   "rank": 95,
+   "rank": 96,
    "uid": 10770482453,
    "place_id": 127682800952549,
    "name": "Mall Tycoon [BETA] [NEW RELEASE]",
@@ -1828,7 +1851,7 @@
    "concept": "Mall tycoon: grow a small shopping center"
   },
   {
-   "rank": 96,
+   "rank": 97,
    "uid": 10769930803,
    "place_id": 87463108635616,
    "name": "🚀 Fly to all the Planets!",
@@ -1851,7 +1874,7 @@
    "egm": "elephant + 2 goldfish (max)"
   },
   {
-   "rank": 97,
+   "rank": 98,
    "uid": 10770521944,
    "place_id": 122643080814793,
    "name": "[UPD🦃] +1 Baseball",
@@ -1870,7 +1893,7 @@
    "concept": "+1 power bounce baseball hitter"
   },
   {
-   "rank": 98,
+   "rank": 99,
    "uid": 10771558303,
    "place_id": 89594678876588,
    "name": "[CARS] Own a Pawn Shop",
@@ -1889,7 +1912,7 @@
    "concept": "Pawn shop business sim with haggling and storage auctions"
   },
   {
-   "rank": 99,
+   "rank": 100,
    "uid": 10771055462,
    "place_id": 78981023213470,
    "name": "[🥕] Grow and Pack",
@@ -1908,7 +1931,7 @@
    "concept": "Farming sim: grow crops, harvest and pack them"
   },
   {
-   "rank": 100,
+   "rank": 101,
    "uid": 10773801168,
    "place_id": 92217196997060,
    "name": "[🦈 NEW] Throw Food For Sea Monsters",
@@ -1927,7 +1950,7 @@
    "concept": "Throw food into the ocean and reel in sea monsters (fishing twist)"
   },
   {
-   "rank": 101,
+   "rank": 102,
    "uid": 9469309118,
    "place_id": 113450637321433,
    "name": "Build a Bakery 🥐",
@@ -1946,7 +1969,7 @@
    "concept": "Cozy bakery sim: buy ingredients, mix, bake and sell"
   },
   {
-   "rank": 102,
+   "rank": 103,
    "uid": 10768558297,
    "place_id": 134058254713756,
    "name": "Border Crossing Tycoon",
@@ -1965,7 +1988,7 @@
    "concept": "Border crossing tycoon"
   },
   {
-   "rank": 103,
+   "rank": 104,
    "uid": 10769574099,
    "place_id": 88044105083846,
    "name": "[🌸] Bloom",
@@ -1984,7 +2007,7 @@
    "concept": "Catch forest spirits and grow flower creatures in your grove"
   },
   {
-   "rank": 104,
+   "rank": 105,
    "uid": 10387598076,
    "place_id": 104181936561389,
    "name": "[UPD🐝] Flowers RNG",
@@ -2003,7 +2026,7 @@
    "concept": "Roll for flowers and hatch bees"
   },
   {
-   "rank": 105,
+   "rank": 106,
    "uid": 10772285730,
    "place_id": 108219000196148,
    "name": "Chop Trees For Eggs",
@@ -2022,7 +2045,7 @@
    "concept": "Chop down trees to find eggs"
   },
   {
-   "rank": 106,
+   "rank": 107,
    "uid": 10747304833,
    "place_id": 103350183731471,
    "name": "Merge a Navy",
@@ -2041,7 +2064,7 @@
    "concept": "Merge ships by tier and conquer islands"
   },
   {
-   "rank": 107,
+   "rank": 108,
    "uid": 9797325641,
    "place_id": 117559939233690,
    "name": "Ski Oasis Terrain Park",
@@ -2060,7 +2083,7 @@
    "concept": "Freestyle skiing and snowboarding park"
   },
   {
-   "rank": 108,
+   "rank": 109,
    "uid": 10770831219,
    "place_id": 111382009378614,
    "name": "Trade Up a Pet",
@@ -2079,7 +2102,7 @@
    "concept": "Trade pets up to bigger and better ones"
   },
   {
-   "rank": 109,
+   "rank": 110,
    "uid": 10380767411,
    "place_id": 126749730526161,
    "name": "Ball Incremental",
@@ -2098,7 +2121,7 @@
    "concept": "Drop balls down a pin board incremental"
   },
   {
-   "rank": 110,
+   "rank": 111,
    "uid": 10773024064,
    "place_id": 79563303634440,
    "name": "[Update] My Squishy Shop!",
@@ -2117,7 +2140,7 @@
    "concept": "Make squishies shop tycoon"
   },
   {
-   "rank": 111,
+   "rank": 112,
    "uid": 10773319844,
    "place_id": 73746383554990,
    "name": "♠ Durak – Card Game",
@@ -2136,7 +2159,7 @@
    "concept": "Online Durak card game with real opponents"
   },
   {
-   "rank": 112,
+   "rank": 113,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "[MECH UPDT] Snipe a Monster",
@@ -2155,7 +2178,7 @@
    "concept": "Snipe monsters down a lane and collect them"
   },
   {
-   "rank": 113,
+   "rank": 114,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE🎉] Eternal Mining Incremental",
@@ -2174,7 +2197,7 @@
    "concept": "Mining incremental with ores, runes and upgrades"
   },
   {
-   "rank": 114,
+   "rank": 115,
    "uid": 10774591960,
    "place_id": 98388481532725,
    "name": "Run A Diner",
@@ -2193,7 +2216,7 @@
    "concept": "Diner owner sim: serve customers and build the diner"
   },
   {
-   "rank": 115,
+   "rank": 116,
    "uid": 10775353737,
    "place_id": 115341317695816,
    "name": "Throw Bait For Animals",
@@ -2212,7 +2235,7 @@
    "concept": "Cast a rod and throw bait far to catch animals (fishing twist)"
   },
   {
-   "rank": 116,
+   "rank": 117,
    "uid": 10776359337,
    "place_id": 116556016357159,
    "name": "Risky Animal Rescue",
@@ -2231,7 +2254,7 @@
    "concept": "Rush into a burning building and rescue animals before time runs out"
   },
   {
-   "rank": 117,
+   "rank": 118,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[⌚] Sell Watches!",
@@ -2253,18 +2276,20 @@
  "egm": {
   "last_refresh": 1795120926,
   "removed_last_refresh": [],
-  "last_apply": 1795120409,
+  "last_apply": 1795121069,
   "effort": "max",
-  "added_last_run": [],
-  "rejected_last_run": 1,
+  "added_last_run": [
+   "Survive 100 Days In Space"
+  ],
+  "rejected_last_run": 4,
   "last_scan": {
-   "found": 3010,
-   "already": 2482,
-   "fetched": 526,
-   "rule": 376,
-   "num": 149,
-   "review": 1,
-   "fed": 22
+   "found": 2923,
+   "already": 2665,
+   "fetched": 256,
+   "rule": 194,
+   "num": 57,
+   "review": 5,
+   "fed": 13
   }
  }
 }
