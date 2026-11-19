@@ -449,6 +449,110 @@ def _is_casual_good(text: str) -> bool:
             and not re.search(r"\bgood\s+(morning|night|evening|afternoon|luck|job|one bro|day)\b", t, re.I))
 
 
+def _k(n) -> str:
+    n = n or 0
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.0f}K" if n >= 1e4 else f"{n / 1e3:.1f}K" if n >= 1e3 else str(n)
+
+
+def _pack_card(uid, g, ev, c, o, up, down, passes, icon, why, sections) -> tuple[dict, list]:
+    """A clean Discord card: stat boxes, partners, contacts as short links, plus buttons."""
+    import partners
+    import pipeline
+    import scripts
+    from datetime import datetime, timezone
+    ccu, visits = g.get("playing") or 0, g.get("visits") or 0
+    per_m = ccu / (visits / 1e6) if visits else 0
+    like = up / (up + down) if up + down else None
+
+    def days(iso):
+        try:
+            return (datetime.now(timezone.utc) - datetime.fromisoformat(str(iso).replace("Z", "+00:00"))).days
+        except Exception:
+            return None
+    age, upd = days(g.get("created")), days(g.get("updated"))
+    try:
+        import picker
+        picker.ensure_trained()
+        ai = picker.score(g).get("ai_score")
+    except Exception:
+        ai = None
+    try:
+        top = partners.rank(pipeline.game_info(uid))[:3]
+    except Exception:
+        top = []
+    hist = db.history(uid, days=3)
+    trend = ""
+    if len(hist) >= 2 and hist[0][1]:
+        ch = (hist[-1][1] - hist[0][1]) / hist[0][1]
+        trend = f" {'📈' if ch > 0.05 else '📉' if ch < -0.05 else '➖'} {ch:+.0%} (3d)"
+    color = 0x22C55E if (ai or 0) >= 75 else 0x5B6CF9 if (ai or 0) >= 55 else 0xF59E0B
+
+    links = []
+    for d in (c.get("discord") or [])[:2]:
+        links.append(f"[Discord server]({d})" if str(d).startswith("http") else f"Discord: `{d}`")
+    for t in (c.get("discord_tags") or [])[:2]:
+        links.append(f"Discord tag `{t}`")
+    for s in (c.get("socials") or [])[:3]:
+        host = re.sub(r"^https?://(www\.)?", "", s).split("/")[0]
+        links.append(f"[{host}]({s})")
+    if o.get("contact"):
+        links.append(f"Your note: {o['contact'][:80]}")
+
+    st = (db.get_lead(uid) or [None, None, None, "not tracked"])[3]
+    fields = [
+        {"name": "👥 Players now", "value": f"**{ccu:,}**{trend}", "inline": True},
+        {"name": "🎮 Visits", "value": f"**{_k(visits)}**", "inline": True},
+        {"name": "⚡ Per 1M visits", "value": f"**{per_m:,.0f}**", "inline": True},
+        {"name": "👍 Likes", "value": f"**{like:.0%}**" if like is not None else "—", "inline": True},
+        {"name": "📅 Age", "value": f"**{age}d** · updated {upd}d ago" if age is not None else "—", "inline": True},
+        {"name": "🤖 AI score", "value": f"**{ai}/100**" if ai is not None else "—", "inline": True},
+        {"name": "💰 Game passes", "value": f"**{len(passes)}**" if passes is not None else "—", "inline": True},
+        {"name": "📌 Status", "value": f"**{st}**", "inline": True},
+        {"name": "🧱 Genre", "value": g.get("genre_l1") or g.get("genre") or "—", "inline": True},
+    ]
+    if top:
+        fields.append({"name": "🤝 Best partners", "inline": False,
+                       "value": "\n".join(f"**{p['name']}** · {p['fit']} — {p['why']}" for p in top)[:1000]})
+    fields.append({"name": "📇 Contacts", "inline": False,
+                   "value": " · ".join(links)[:1000] or "None found yet: try the owner's profile and group below"})
+    if sections:
+        fields.append({"name": "📊 Analytics attached", "inline": False, "value": ", ".join(dict.fromkeys(sections))})
+    if ev.get("decline"):
+        fields.append({"name": "⚠️ Rule check", "inline": False, "value": str(ev["decline"])[:300]})
+
+    creator = g.get("creator") or {}
+    desc = (g.get("description") or "").strip().replace("\n", " ")
+    embed = {
+        "title": scripts.clean_game_name(g.get("name") or str(uid))[:250],
+        "url": f"https://www.roblox.com/games/{g.get('rootPlaceId')}" if g.get("rootPlaceId") else None,
+        "color": color,
+        "author": {"name": f"by {creator.get('name', '?')}{' (group)' if creator.get('type') == 'Group' else ''}"},
+        "description": ((f"> 💬 {why}\n\n" if why else "") + (f"*{desc[:220]}{'…' if len(desc) > 220 else ''}*" if desc else ""))[:1500] or None,
+        "thumbnail": {"url": icon} if icon else None,
+        "fields": fields,
+        "footer": {"text": f"Dashy · universe {uid}"},
+    }
+    embed = {k: v for k, v in embed.items() if v is not None}
+
+    def link(label, url, emoji):
+        return {"type": 2, "style": 5, "label": label, "url": url, "emoji": {"name": emoji}}
+    row1 = [link("Open on Roblox", embed.get("url") or f"https://www.roblox.com/games?universeId={uid}", "🎮")]
+    if c.get("owner_profile"):
+        row1.append(link("Owner", c["owner_profile"], "👤"))
+    if c.get("group_url"):
+        row1.append(link("Group", c["group_url"], "🏢"))
+    inv = next((d for d in (c.get("discord") or []) if str(d).startswith("http")), None)
+    if inv:
+        row1.append(link("Their Discord", inv, "💬"))
+    row1.append(link("Dashboard", "https://game-intel-dashboard.vercel.app/", "📋"))
+
+    def btn(label, action, style, emoji):
+        return {"type": 2, "style": style, "label": label, "custom_id": f"lead:{action}:{uid}", "emoji": {"name": emoji}}
+    row2 = [btn("Copy DM", "dm", 1, "✉️"), btn("Contacted", "contacted", 3, "✅"),
+            btn("Interested", "interested", 2, "🔥"), btn("Skip", "skip", 4, "⏭️")]
+    return embed, [{"type": 1, "components": row1[:5]}, {"type": 1, "components": row2}]
+
+
 async def _discord_pack(rbx, uid: int, why: str, to: str | None = None, title: str = "New good game from WhatsApp") -> str:
     """Everything about the game, plus its analytics screenshots, to the scout's Discord DMs."""
     import analytics
@@ -459,25 +563,15 @@ async def _discord_pack(rbx, uid: int, why: str, to: str | None = None, title: s
         return "(Discord isn't set up on the server: DISCORD_TOKEN and DISCORD_TAG_USER.)"
     r = await engine.analyze(uid, deep=False) or {}
     g = r.get("game") or {}
-    info_text = await _game_block(rbx, uid)
     try:
         c = await rbx.find_contacts(g) if g else {}
     except Exception:
         c = {}
-    links = []
-    for d in (c.get("discord") or [])[:3]:
-        links.append(f"Discord: {d}")
-    for t in (c.get("discord_tags") or [])[:3]:
-        links.append(f"Discord tag: {t}")
-    for s in (c.get("socials") or [])[:4]:
-        links.append(f"Social: {s}")
-    if c.get("owner_profile"):
-        links.append(f"Owner profile: {c['owner_profile']}")
-    if c.get("group_url"):
-        links.append(f"Group: {c['group_url']}")
+    passes, votes, icon = await asyncio.gather(rbx.gamepasses(uid), rbx.votes([uid]), rbx.icon(uid),
+                                               return_exceptions=True)
+    v = votes.get(uid) if isinstance(votes, dict) else None
+    up, down = (v or {}).get("upVotes") or 0, (v or {}).get("downVotes") or 0
     o = pipeline._row(uid)
-    if o.get("contact"):
-        links.append(f"Your contact note: {o['contact']}")
     files, sections = [], []
     pack = db.DB.execute("SELECT id FROM analytics_packs WHERE universe_id = ?", (uid,)).fetchone()
     if pack:
@@ -487,20 +581,10 @@ async def _discord_pack(rbx, uid: int, why: str, to: str | None = None, title: s
                 with open(p[0], "rb") as fh:
                     files.append((f"{f['section']}_{f['filename']}", fh.read()))
                 sections.append(analytics.SECTION_LABEL.get(f["section"], f["section"]))
-    url = f"https://www.roblox.com/games/{g.get('rootPlaceId') or ''}"
-    embed = {
-        "title": f"✅ {g.get('name') or uid}"[:250],
-        "url": url if g.get("rootPlaceId") else None,
-        "color": 0x5B6CF9,
-        "description": (f"**Why it's good:** {why}\n\n" if why else "") + info_text[:3500],
-        "fields": [{"name": "Contacts found", "value": "\n".join(links)[:1000] or "None found yet", "inline": False},
-                   {"name": "Analytics screenshots",
-                    "value": (f"{len(files)} attached: {', '.join(dict.fromkeys(sections))}" if files else "None yet")[:1000],
-                    "inline": False}],
-        "footer": {"text": "Sent from Dashy"},
-    }
-    embed = {k: v for k, v in embed.items() if v is not None}
-    res = await discord_dm.send_me(f"{title}: **{g.get('name') or uid}** {url}", embed, files, to=to)
+    embed, components = _pack_card(uid, g, r.get("ev") or {}, c, o, up, down,
+                                   passes if isinstance(passes, list) else None,
+                                   icon if isinstance(icon, str) else None, why, sections)
+    res = await discord_dm.send_me(f"**{title}**", embed, files, to=to, components=components)
     return ("📨 Sent the full pack to your Discord DMs" + (f" ({len(files)} screenshots)." if files else ".")
             if res["ok"] else f"(Couldn't DM you on Discord: {res['error']})")
 

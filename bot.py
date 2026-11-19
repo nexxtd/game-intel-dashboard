@@ -475,6 +475,13 @@ async def on_interaction(i: discord.Interaction):
             db.upsert_lead(uid, gname, 75)
         picker.train()
         await i.followup.send(f"🧠 **AI Scout Trained:** Recorded **{gname}** as a **GOOD PICK** and retrained AI Picker ({picker.STATE['n']} labels). Kept in Outreach Queue!", ephemeral=True)
+    elif action == "contacted":
+        import wa_scout, shared
+        g = (db.get_game_meta(uid) or {})
+        msg = wa_scout._apply_status(uid, g.get("name") or f"Game {uid}", "contacted", "from Discord",
+                                     wa_scout.user_for(f"discord:{i.user.id}"))
+        await asyncio.to_thread(shared.flush)
+        await i.response.send_message(msg.replace("*", "**"), ephemeral=True)
     elif action == "interested":
         db.set_status(uid, "interested")
         stats_txt = scripts.stats_request()

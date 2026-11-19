@@ -33,7 +33,7 @@ def user_id_for(username: str | None, is_admin: bool = False) -> str | None:
 
 
 async def send_me(content: str = "", embed: dict | None = None, files: list[tuple[str, bytes]] | None = None,
-                  to: str | None = None) -> dict:
+                  to: str | None = None, components: list | None = None) -> dict:
     """content + optional embed + up to many files (split into several messages). Returns {"ok", "error"}.
     to: a Discord user id (default: DISCORD_TAG_USER, you)."""
     if not configured():
@@ -66,6 +66,8 @@ async def send_me(content: str = "", embed: dict | None = None, files: list[tupl
                     payload["content"] = content[:2000]
                 if embed:
                     payload["embeds"] = [embed]
+                if components:
+                    payload["components"] = components
             form = aiohttp.FormData()
             form.add_field("payload_json", json.dumps(payload), content_type="application/json")
             for n, (name, data) in enumerate(batch):
