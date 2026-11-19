@@ -865,8 +865,17 @@ def status() -> dict:
         "by_claude": STATE.get("by_claude", 0),
         "by_ai": STATE.get("by_ai", 0),
         "by_human": STATE.get("by_human", 0),
-        "model_type": "BoostedStumps+LogReg",
+        "model_type": "XGBoost+BoostedStumps+LogReg" if _xgb_info().get("active") else "BoostedStumps+LogReg",
+        "xgb": _xgb_info(),
     }
+
+
+def _xgb_info() -> dict:
+    try:
+        import xgb_picker
+        return xgb_picker.info()
+    except Exception:
+        return {}
 
 
 def _trust() -> float:
@@ -900,6 +909,14 @@ def score(g: dict) -> dict:
         )
     else:
         p, contrib = prior, []
+    try:   # XGBoost, when an admin trained it on the PC and it beat this model: half the say
+        import xgb_picker
+        px = xgb_picker.predict(x) if STATE["weights"] else None
+    except Exception as e:
+        print("xgb_picker predict failed:", e)
+        px = None
+    if px is not None:
+        p = 0.5 * p + 0.5 * px
     t = _trust()
     final = t * p + (1.0 - t) * prior
     contrib.sort(key=lambda kv: -kv[1])
@@ -1012,7 +1029,8 @@ _SCORE_CACHE: dict = {}
 
 def score(g: dict) -> dict:
     key = (g.get("id"), g.get("playing"), g.get("visits"), g.get("updated"), g.get("favoritedCount"),
-           g.get("name"), STATE.get("trained_ts"), len(STATE.get("weights") or {}))
+           g.get("name"), STATE.get("trained_ts"), len(STATE.get("weights") or {}), _xgb_info().get("trained_ts"),
+           _xgb_info().get("active"))
     hit = _SCORE_CACHE.get(key)
     if hit is None:
         if len(_SCORE_CACHE) > 20000:

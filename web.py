@@ -912,6 +912,38 @@ async def api_picks_train(request: web.Request) -> web.Response:
     return web.json_response(st)
 
 
+async def api_picks_xgb(request: web.Request) -> web.Response:
+    """Admins: train XGBoost now (only where it's installed: the PC), or switch it off."""
+    import xgb_picker
+    b = await request.json() if request.can_read_body else {}
+    if b.get("off"):
+        out = xgb_picker.switch_off()
+    else:
+        if not xgb_picker.available():
+            return web.json_response({"error": "XGBoost isn't installed on this server (the online site can't run it). "
+                                               "Open the site on your PC (python web.py, pip install xgboost) and press it there."},
+                                     status=400)
+        global _TRAIN_LOCK
+        if _TRAIN_LOCK is None:
+            _TRAIN_LOCK = asyncio.Lock()
+        async with _TRAIN_LOCK:
+            try:   # reads the database, so it runs here; ~seconds even with a few thousand games
+                out = xgb_picker.train(force=bool(b.get("force")))
+            except Exception as e:
+                print("xgb training failed:", e)
+                return web.json_response({"error": f"XGBoost training failed: {e}"}, status=500)
+        if not out.get("ok"):
+            return web.json_response(out, status=400)
+    bust_read_cache()
+    try:   # send the model to the online site now instead of at the next 15-minute upload
+        import cloud_base
+        if cloud_base.enabled():
+            asyncio.get_running_loop().run_in_executor(None, lambda: cloud_base.push(force=True))
+    except Exception as e:
+        print("xgb: upload failed:", e)
+    return web.json_response({**out, "status": picker.status()})
+
+
 # ---------------- Game details (everything about one game) ----------------
 def _game_fast(uid: int) -> dict:
     """Everything we already have saved locally: answers in milliseconds, no Roblox calls."""
@@ -1558,7 +1590,7 @@ async def _flush_shared(resp: web.StreamResponse | None) -> None:
 _ADMIN_ONLY = {
     ("POST", "/api/settings"), ("POST", "/api/views"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
     ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
-    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"),
+    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
 }
 
@@ -1917,6 +1949,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/claude", api_claude_picks)
     app.router.add_post("/api/picks/label", api_picks_label)
     app.router.add_post("/api/picks/train", api_picks_train)
+    app.router.add_post("/api/picks/xgb", api_picks_xgb)
     app.router.add_get("/api/views", api_views)
     app.router.add_get("/api/watch", api_watch)
     app.router.add_get("/api/game", api_game)

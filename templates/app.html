@@ -1237,12 +1237,16 @@ const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
 function pPicks() {
   const P = S.picks;
   if (!P) return skel('stats');
-  const st = P.status, T = S.tnext;
+  const st = P.status, T = S.tnext, X = st.xgb || {}, isAdm = S.user && S.user.role === 'admin';
   const chips = (arr, cls) => (arr || []).map(x => `<span class="pill ${cls}">${esc(Array.isArray(x) ? x[0] : x)}</span>`).join(' ');
   const model = `<div class="card" style="padding:18px;display:grid;gap:14px">
     <div class="row-gap" style="justify-content:space-between">
       <div><b>Your AI scout</b><div class="small muted">Learns most from real results: a deal counts 6x, studio interest 4x, a reply 2.5x, your own pick 1x.</div></div>
-      <button class="btn btn-s btn-sm" onclick="retrain(this)">${ic('refresh', 13)}Retrain now</button></div>
+      <div class="row-gap"><button class="btn btn-s btn-sm" onclick="retrain(this)">${ic('refresh', 13)}Retrain now</button>
+        ${isAdm ? `<button class="btn btn-s btn-sm" onclick="trainXgb(this)" title="Admins: trains XGBoost on this computer (needs pip install xgboost). It switches on only if it beats the current model.">${ic('spark', 13)}Train XGBoost</button>` : ''}</div></div>
+    ${isAdm && X.trained_ts ? `<div class="small muted">XGBoost: <b style="color:${X.active ? 'var(--green)' : 'var(--text)'}">${X.active ? 'on' : 'off'}</b>
+      · test score ${X.roc_auc ?? '–'} vs current model ${X.base_roc_auc ?? '–'} (higher is better) · ${X.n} games · trained ${new Date(X.trained_ts * 1000).toLocaleString()}
+      ${X.note ? '· ' + esc(X.note) : ''} ${X.active ? `<a href="#" onclick="xgbOff(event)">switch off</a>` : ''}</div>` : ''}
     <div class="stats" style="grid-template-columns:repeat(4,1fr);margin:0">
       <div class="card stat"><div class="label">Examples</div><div class="v num">${st.n}</div><div class="small faint">${st.pos} good · ${st.neg} bad${st.by_claude ? ` · ${st.by_claude} from Claude` : ''}</div></div>
       <div class="card stat"><div class="label">Accuracy</div><div class="v num">${st.accuracy == null ? '–' : pct(st.accuracy)}</div><div class="small faint">on games it didn't train on</div></div>
@@ -1315,6 +1319,16 @@ function skipLabel() {
   const L = S.picks.picks.filter(x => !x.labelled && !S.skipT.includes(x.id));
   S.tnext = L.length ? {...L[Math.floor(L.length / 2)]} : null; render();
 }
+async function trainXgb(btn) {
+  await busy(btn, async () => {
+    toast('Training XGBoost… (can take a minute)');
+    const r = await api('/api/picks/xgb', {});
+    if (r.active) toast(`XGBoost is on: test score ${r.roc_auc} vs ${r.base_roc_auc}`);
+    else if (r.trained_ts) toast(`XGBoost trained but kept off: ${r.roc_auc} vs current ${r.base_roc_auc}. Grade more games.`);
+    await loadPicks();
+  });
+}
+async function xgbOff(e) { e.preventDefault(); await api('/api/picks/xgb', {off: true}); toast('XGBoost switched off'); await loadPicks(); }
 async function retrain(btn) { await busy(btn, async () => { await api('/api/picks/train', {}); await loadPicks(); toast('Retrained'); }); }
 async function queuePick(uid, btn) {
   selectGame(uid);
