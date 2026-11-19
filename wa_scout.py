@@ -36,6 +36,7 @@ Send me a Roblox game link (or a few) and ask anything. Send analytics screensho
 • contacted <link>  •  replied <link>  •  followed up <link>
 • interested <link>  •  skip <link> <why>  •  deal <link>
 Screenshots + a game link are saved to that game's analytics on the site.
+Say *good* (or "this one's fire <link>") and I send the full game pack to your Discord DMs.
 
 *Teach me:*
 • learn: <rule>  (e.g. learn: Locked In wants obbies under 2k CCU)
@@ -425,6 +426,93 @@ async def _classify(img: dict) -> str:
     return word if word in keys else "overview"
 
 
+# ---------------- "good" -> the full game pack to your Discord DMs ----------------
+_CASUAL_GOOD = re.compile(r"\b(?:it'?s|this(?: one| game)?(?: is|'s)?|is|looks|so|really|very|super)\s+"
+                          r"(?:good|fire|a banger|solid|a w|legit|worth it)\b|^\s*(?:good|fire|banger|w)\b", re.I)
+
+
+def _is_casual_good(text: str) -> bool:
+    t = _LINK.sub("", text or "")
+    return ("?" not in text and len(t) < 120 and bool(_CASUAL_GOOD.search(t))
+            and not re.search(r"\b(not|isn'?t|no|never|bad)\b", t, re.I)
+            and not re.search(r"\bgood\s+(morning|night|evening|afternoon|luck|job|one bro|day)\b", t, re.I))
+
+
+async def _discord_pack(rbx, uid: int, why: str) -> str:
+    """Everything about the game, plus its analytics screenshots, to the scout's Discord DMs."""
+    import analytics
+    import discord_dm
+    import engine
+    import pipeline
+    if not discord_dm.configured():
+        return "(Discord isn't set up on the server: DISCORD_TOKEN and DISCORD_TAG_USER.)"
+    r = await engine.analyze(uid, deep=False) or {}
+    g = r.get("game") or {}
+    info_text = await _game_block(rbx, uid)
+    try:
+        c = await rbx.find_contacts(g) if g else {}
+    except Exception:
+        c = {}
+    links = []
+    for d in (c.get("discord") or [])[:3]:
+        links.append(f"Discord: {d}")
+    for t in (c.get("discord_tags") or [])[:3]:
+        links.append(f"Discord tag: {t}")
+    for s in (c.get("socials") or [])[:4]:
+        links.append(f"Social: {s}")
+    if c.get("owner_profile"):
+        links.append(f"Owner profile: {c['owner_profile']}")
+    if c.get("group_url"):
+        links.append(f"Group: {c['group_url']}")
+    o = pipeline._row(uid)
+    if o.get("contact"):
+        links.append(f"Your contact note: {o['contact']}")
+    files, sections = [], []
+    pack = db.DB.execute("SELECT id FROM analytics_packs WHERE universe_id = ?", (uid,)).fetchone()
+    if pack:
+        for f in analytics.get_pack(pack[0])["files"]:
+            p = analytics.file_path(f["id"])
+            if p:
+                with open(p[0], "rb") as fh:
+                    files.append((f"{f['section']}_{f['filename']}", fh.read()))
+                sections.append(analytics.SECTION_LABEL.get(f["section"], f["section"]))
+    url = f"https://www.roblox.com/games/{g.get('rootPlaceId') or ''}"
+    embed = {
+        "title": f"✅ {g.get('name') or uid}"[:250],
+        "url": url if g.get("rootPlaceId") else None,
+        "color": 0x5B6CF9,
+        "description": (f"**Why it's good:** {why}\n\n" if why else "") + info_text[:3500],
+        "fields": [{"name": "Contacts found", "value": "\n".join(links)[:1000] or "None found yet", "inline": False},
+                   {"name": "Analytics screenshots",
+                    "value": (f"{len(files)} attached: {', '.join(dict.fromkeys(sections))}" if files else "None yet")[:1000],
+                    "inline": False}],
+        "footer": {"text": "Sent from Dashy on WhatsApp"},
+    }
+    embed = {k: v for k, v in embed.items() if v is not None}
+    res = await discord_dm.send_me(f"New good game from WhatsApp: **{g.get('name') or uid}** {url}", embed, files)
+    return ("📨 Sent the full pack to your Discord DMs" + (f" ({len(files)} screenshots)." if files else ".")
+            if res["ok"] else f"(Couldn't DM you on Discord: {res['error']})")
+
+
+async def _grade_good(rbx, ids: list[int], why: str) -> str:
+    import engine
+    import picker
+    names, sent = [], []
+    for uid in ids[:3]:
+        r = await engine.analyze(uid, deep=False)
+        g = (r or {}).get("game") or {"id": uid}
+        picker.remember(uid, 1, g, source="whatsapp", tags=picker.legacy_tags(why, True))
+        add_lesson(f"GOOD game: {g.get('name')} ({g.get('playing', '?')} CCU, {g.get('visits', '?')} visits). Why: {why}",
+                   source="graded")
+        names.append(g.get("name") or str(uid))
+        sent.append(await _discord_pack(rbx, uid, why))
+    try:
+        await asyncio.to_thread(picker.train)
+    except Exception:
+        pass
+    return f"👍 Saved {', '.join(names)} as good and retrained the picker. Reason: {why}\n" + "\n".join(sent)
+
+
 _SECTIONS_RE = re.compile(r"(?im)^\s*\**SECTIONS\**\s*:\s*(.+)$")
 
 
@@ -458,12 +546,18 @@ async def _command(rbx, phone: str, text: str) -> str | None:
         n = add_lesson(m.group(1))
         return f"Got it, saved as lesson {n}. I'll apply it to every game from now on."
     m = re.match(r"^(?:/)?(good|bad)\b\s*(.*)$", t, re.I | re.S)
+    if not (m and _LINK.search(m.group(2) or "")) and _is_casual_good(t):
+        ids = await _game_ids(rbx, t) or _name_matches(t) or ([g] if (g := await _recent_game(rbx, phone)) else [])
+        if ids:
+            return await _grade_good(rbx, ids, _LINK.sub("", t).strip(" -:,.!") or "good fit")
     if m and _LINK.search(m.group(2) or ""):
         good = m.group(1).lower() == "good"
         ids = await _game_ids(rbx, m.group(2))
         if not ids:
             return "I couldn't find that game on Roblox. Send the full game link."
         why = _LINK.sub("", m.group(2)).strip(" -:,.") or ("good fit" if good else "not a fit")
+        if good:
+            return await _grade_good(rbx, ids, why)
         import engine
         import picker
         names = []
@@ -587,6 +681,8 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None)
     """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}]."""
     text = (text or "").strip()
     images = [i for i in (images or []) if (i.get("mime") or "").split(";")[0] in _IMAGE_TYPES and i.get("data")][:MAX_IMAGES]
+    import wa_send
+    wa_send.mark_seen(phone)   # Meta's 24-hour window: normal messages are allowed until ~23h from now
     if not text and not images:
         return HELP
     if images and not text:
