@@ -44,6 +44,7 @@ def _chunks(text: str, size: int = 1900) -> list[str]:
 QUIET_S = 6          # wait this long after your last message, so a burst (screenshots, then "worth it?") is one question
 _EXT_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
 _buf: dict[int, dict] = {}
+_locks: dict[int, asyncio.Lock] = {}   # one answer at a time per person, so each sees the previous one in memory
 
 
 async def _images_of(m: discord.Message) -> list[dict]:
@@ -71,7 +72,7 @@ def register(client: discord.Client, rbx) -> None:
         images = b["images"]
         import wa_scout
         try:
-            async with channel.typing():
+            async with _locks.setdefault(uid, asyncio.Lock()), channel.typing():
                 reply = await wa_scout.ask(rbx, f"discord:{uid}", text, images, analyze_now=True)
         except Exception as e:
             print("discord_ai error:", e)

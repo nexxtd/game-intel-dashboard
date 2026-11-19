@@ -24,7 +24,8 @@ import config
 import db
 
 MODEL = "claude-opus-5-5"
-HISTORY_TURNS = 16
+HISTORY_TURNS = 30          # the last 30 back-and-forths of each chat go with every question
+MEMORY_GAMES = 25           # plus short notes on the last 25 games analysed (any chat, any day)
 MAX_IMAGES = 10
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
@@ -75,6 +76,9 @@ How to answer:
   Indigo, Increates, Xolbor, Locked In, Creator Exchange, Looped); outreach stays honest and professional;
   never suggest automating Discord DMs, logging into Roblox, scraping the RoScouts dashboard, or naming a
   price first to an owner.
+- You remember: the earlier messages of this chat come with every question, plus <your_past_analyses>.
+  When the user says "buy?", "and this one?", "what about the retention" etc., answer from that context
+  (the game and stats discussed just before) instead of asking them to resend it.
 - Be direct and confident when the data supports it, and say plainly when it doesn't.
 - The user writes casually, with slang and typos ("yo", "ngl", "this game analytics:"). Understand the
   intent and answer like a friendly teammate, still with real analysis. When they mention a game but haven't
@@ -108,8 +112,16 @@ def _store():
         CREATE TABLE IF NOT EXISTS wa_pending(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL,
             mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)
         """)
+        s.executescript("""
+        CREATE TABLE IF NOT EXISTS ai_memory(id INTEGER PRIMARY KEY AUTOINCREMENT, chat TEXT NOT NULL,
+            games TEXT, asked TEXT, readings TEXT, verdict TEXT, ts INTEGER NOT NULL)
+        """)
         try:   # added later: screenshots already filed to the site
             s.execute("ALTER TABLE wa_pending ADD COLUMN saved INTEGER DEFAULT 0")
+        except Exception:
+            pass
+        try:   # added later: screenshots already read (their numbers are in the chat history)
+            s.execute("ALTER TABLE wa_pending ADD COLUMN seen INTEGER DEFAULT 0")
         except Exception:
             pass
         _ready["v"] = True
@@ -138,24 +150,24 @@ def _history(phone: str) -> list[dict]:
 PENDING_FOR_S = 30 * 60
 
 
-def _stash_images(phone: str, images: list[dict], saved: bool = False) -> int:
+def _stash_images(phone: str, images: list[dict], saved: bool = False, seen: bool = False) -> int:
     """WhatsApp sends every screenshot as its own message: keep them until the question arrives.
     saved=True: already filed to the game's analytics (don't file them twice)."""
     s = _store()
     now = int(time.time())
     s.execute("DELETE FROM wa_pending WHERE ts < ?", (now - PENDING_FOR_S,))
     for img in images:
-        s.execute("INSERT INTO wa_pending(phone, mime, data, ts, saved) VALUES(?, ?, ?, ?, ?)",
-                  (phone, img["mime"].split(";")[0], img["data"], now, 1 if saved else 0))
+        s.execute("INSERT INTO wa_pending(phone, mime, data, ts, saved, seen) VALUES(?, ?, ?, ?, ?, ?)",
+                  (phone, img["mime"].split(";")[0], img["data"], now, 1 if saved else 0, 1 if seen else 0))
     return s.execute("SELECT COUNT(*) FROM wa_pending WHERE phone = ?", (phone,)).fetchone()[0]
 
 
 def _take_pending(phone: str) -> list[dict]:
     s = _store()
-    rows = s.execute("SELECT mime, data, saved FROM wa_pending WHERE phone = ? AND ts >= ? ORDER BY id",
+    rows = s.execute("SELECT mime, data, saved, seen FROM wa_pending WHERE phone = ? AND ts >= ? ORDER BY id",
                      (phone, int(time.time()) - PENDING_FOR_S)).fetchall()
     s.execute("DELETE FROM wa_pending WHERE phone = ?", (phone,))
-    return [{"mime": r[0], "data": r[1], "saved": bool(r[2])} for r in rows]
+    return [{"mime": r[0], "data": r[1], "saved": bool(r[2]), "seen": bool(r[3])} for r in rows]
 
 
 async def _recent_game(rbx, phone: str, within_s: int = 20 * 60) -> int | None:
@@ -168,6 +180,31 @@ async def _recent_game(rbx, phone: str, within_s: int = 20 * 60) -> int | None:
         if ids:
             return ids[0]
     return None
+
+
+def _remember_analysis(chat: str, games: str, asked: str, readings: str, reply: str) -> None:
+    """Long-term memory: one short note per game/screenshot analysis, kept after the chat scrolls away."""
+    try:
+        verdict = "\n".join(reply.strip().splitlines()[:6])[:500]
+        _store().execute("INSERT INTO ai_memory(chat, games, asked, readings, verdict, ts) VALUES(?, ?, ?, ?, ?, ?)",
+                         (chat, games[:300], asked[:300], readings[:1500], verdict, int(time.time())))
+    except Exception as e:
+        print("wa_scout: memory not saved:", e)
+
+
+def _memory_block() -> str:
+    try:
+        rows = _store().execute("SELECT games, asked, readings, verdict, ts FROM ai_memory ORDER BY id DESC LIMIT ?",
+                                (MEMORY_GAMES,)).fetchall()
+    except Exception:
+        return ""
+    out = []
+    for games, asked, readings, verdict, ts in reversed(rows):
+        out.append(f"- {time.strftime('%Y-%m-%d %H:%M', time.localtime(ts))} | game: {games or 'not named'}"
+                   + (f" | asked: {asked}" if asked else "")
+                   + (f"\n  stats read: {readings}" if readings else "")
+                   + f"\n  your verdict: {verdict}")
+    return "\n".join(out)
 
 
 def _save_turn(phone: str, user_text: str, reply: str) -> None:
@@ -909,12 +946,18 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
             sections = [await _classify(img) for img in images]
             saved = await _save_analytics(rbx, ctx, images, sections)
             n = _stash_images(phone, images, saved=bool(saved))
-            return ((saved or "📥 Got it, but I couldn't save it to the site right now.")
-                    + f"\n{n} screenshot{'s' if n > 1 else ''} so far. Send more, or ask me what I think.")
+            out = ((saved or "📥 Got it, but I couldn't save it to the site right now.")
+                   + f"\n{n} screenshot{'s' if n > 1 else ''} so far. Send more, or ask me what I think.")
+            _save_turn(phone, f"[sent {len(images)} screenshot(s)]", out)
+            return out
         n = _stash_images(phone, images)
-        return (f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Which game is it? Send the link (and your question).")
+        out = f"📥 Got {n} screenshot{'s' if n > 1 else ''}. Which game is it? Send the link (and your question)."
+        _save_turn(phone, f"[sent {len(images)} screenshot(s)]", out)
+        return out
     cmd = await _command(rbx, phone, text) if text else None
     if cmd is not None:
+        if text.lower().strip() not in ("reset", "/reset", "new chat", "help", "/help", "?", "commands"):
+            _save_turn(phone, text, cmd)   # "contacted <link>", "learn: ..." etc. stay in the conversation
         return cmd
     if not enabled():
         return "The AI scout needs an AI key on the server: GEMINI_API_KEY (free), GLM_API_KEY (free), OPENROUTER_API_KEY or ANTHROPIC_API_KEY."
@@ -943,18 +986,25 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
                                  + "\n</lessons_from_the_user>\n\n<team_graded_games>\n"
                                  + (team or "(none yet)") + "\n</team_graded_games>"},
     ]
+    mem = _memory_block()
+    if mem:
+        system.append({"type": "text", "text": "<your_past_analyses>\nNotes you kept on games you analysed before "
+                       "(oldest first). Use them when the user refers back to a game or its stats.\n" + mem
+                       + "\n</your_past_analyses>"})
+    # Screenshots kept only to be filed once you name the game were read already: their numbers are in the history
+    fresh = [i for i in images if not i.get("seen")]
     content = []
-    for img in images:
+    for img in fresh:
         content.append({"type": "image", "source": {"type": "base64", "media_type": img["mime"].split(";")[0],
                                                     "data": img["data"]}})
     note = f"(Today is {time.strftime('%Y-%m-%d')}.)"
     body = text or "Here are analytics screenshots. Read them and tell me if this game is worth submitting."
-    readings = await _read_screenshots(images) if images else ""
+    readings = await _read_screenshots(fresh) if fresh else ""
     if readings:
         body += "\n\n<screenshot_readings>\n" + readings + "\n</screenshot_readings>"
     if live:
         body += "\n\n<live_game_data>\n" + live + "\n</live_game_data>"
-    if images:
+    if fresh:
         # One extra line we strip before replying: which analytics page each screenshot is, so it can be filed
         note += ("\nAfter your answer, add one last line exactly like `SECTIONS: overview, retention` with one key per "
                  "screenshot in the order sent, chosen from: overview, acquisition, hourly_revenue, retention, "
@@ -987,41 +1037,52 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
         system_text = "\n\n".join(b["text"] for b in system)
         user_text = body + "\n\n" + note
         flat = _flat_history(history)
-        reply = await _call_free(system_text, flat, user_text, images)
+        reply = await _call_free(system_text, flat, user_text, fresh)
         if not reply and readings:   # the numbers are already read: any text model can judge them
             reply = await _call_free(system_text, flat, user_text, [])
     if not reply:
         busy = "The AI is busy right now (free limits reached). Try again in a few minutes."
-        if readings:   # at least show what was read, and remember it so the next question has the stats
+        if readings:   # at least show what was read
             busy = "*What I read from your screenshots:*\n" + readings[:2500] + "\n\n" + busy
-            _save_turn(phone, f"[sent {len(images)} screenshot(s)] {text}\n<screenshot_readings>\n{readings}\n"
-                              "</screenshot_readings>", busy)
+        # remember the message anyway (and any stats read), so "so buy?" next still has the context
+        _save_turn(phone, (f"[sent {len(fresh)} screenshot(s)] " if fresh else "") + text
+                   + (f"\n<screenshot_readings>\n{readings[:4000]}\n</screenshot_readings>" if readings else ""), busy)
         new = [i for i in images if not i.get("saved")]
         if new and ids:   # don't lose the screenshots: file them now, the question can be asked again
             busy += "\n\n" + await _save_analytics(rbx, ids[0], new, [await _classify(i) for i in new])
+        elif images:   # keep them for the next try; not read yet = read them again then
+            _stash_images(phone, [i for i in images if not i.get("seen")], seen=bool(readings))
+            _stash_images(phone, [i for i in images if i.get("seen")], seen=True)
         return busy
     sections = []
     m = _SECTIONS_RE.search(reply)
     if m:
         sections = [s.strip().strip("`*. ").lower() for s in m.group(1).split(",")]
         reply = _SECTIONS_RE.sub("", reply).strip()
-    new = [(i, sections[n] if n < len(sections) else "") for n, i in enumerate(images) if not i.get("saved")]
+    sec_of = {id(i): (sections[n] if n < len(sections) else "") for n, i in enumerate(fresh)}
+    new = [(i, sec_of.get(id(i), "")) for i in images if not i.get("saved")]
     if new and ids:
+        new = [(i, sec or await _classify(i)) for i, sec in new]
         saved = await _save_analytics(rbx, ids[0], [i for i, _ in new], [s for _, s in new])
         if saved:
             reply += "\n\n" + saved
     elif new:
-        _stash_images(phone, [i for i, _ in new])   # keep them until you say which game it is
-        reply += "\n\n(Send the game link and I'll save these screenshots to that game on the site.)"
+        _stash_images(phone, [i for i, _ in new], seen=True)   # keep them until you say which game it is
+        if fresh:
+            reply += "\n\n(Send the game link and I'll save these screenshots to that game on the site.)"
     # WhatsApp formatting: *bold*, not markdown's **bold** or # headings
     reply = re.sub(r"\*\*(.+?)\*\*", r"*\1*", reply)
     reply = re.sub(r"(?m)^#{1,6}\s*(.+)$", r"*\1*", reply)
 
     # Remember the turn. Images aren't stored, so keep a note that they were sent and what was asked.
-    saved_user = (f"[sent {len(images)} screenshot(s)] " if images else "") + text
+    saved_user = (f"[sent {len(fresh)} screenshot(s)] " if fresh else "") + text
     if readings:   # images aren't stored: keep what was read so follow-ups ("so buy?") still have the stats
         saved_user += "\n<screenshot_readings>\n" + readings[:4000] + "\n</screenshot_readings>"
     if live:
         saved_user += "\n<live_game_data>\n" + live[:2500] + "\n</live_game_data>"
     _save_turn(phone, saved_user, reply)
+    if readings or ids:
+        names = re.findall(r"^\[(.+?)\] universe (\d+)", live, flags=re.M)
+        _remember_analysis(phone, ", ".join(f"{n} ({u})" for n, u in names) or ", ".join(map(str, ids)),
+                           text, readings, reply)
     return reply[:3900]   # WhatsApp text limit is 4,096
