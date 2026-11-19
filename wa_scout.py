@@ -442,8 +442,7 @@ async def _classify(img: dict) -> str:
     keys = analytics.SECTION_KEYS
     prompt = ("This is a screenshot from Roblox Creator Hub analytics. Which page is it? Answer with exactly one word "
               "from: " + ", ".join(keys) + ", other.")
-    out = (await _call_gemini("You classify screenshots. Reply with one word only.", [], prompt, [img])
-           or await _call_openrouter("You classify screenshots. Reply with one word only.", [], prompt, [img]) or "")
+    out = await _call_free("You classify screenshots. Reply with one word only.", [], prompt, [img]) or ""
     word = re.sub(r"[^a-z_]", "", out.strip().split()[0].lower()) if out.strip() else ""
     return word if word in keys else "overview"
 
@@ -499,8 +498,7 @@ async def _read_screenshots(images: list[dict]) -> str:
         except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
             print("wa_scout: Claude couldn't read the screenshots:", e)
     if not out:
-        out = (await _call_gemini(sys_text, [], READ_PROMPT, images)
-               or await _call_openrouter(sys_text, [], READ_PROMPT, images))
+        out = await _call_free(sys_text, [], READ_PROMPT, images)
     return (out or "").strip()
 
 
@@ -752,7 +750,8 @@ def _has_claude() -> bool:
 
 def enabled() -> bool:
     """Any AI available: Claude (paid, best), Gemini (free tier), or OpenRouter free models."""
-    return _has_claude() or bool(os.getenv("GEMINI_API_KEY")) or bool(config.OPENROUTER_API_KEY)
+    return (_has_claude() or bool(os.getenv("GEMINI_API_KEY")) or bool(os.getenv("GLM_API_KEY"))
+            or bool(config.OPENROUTER_API_KEY))
 
 
 # Free fallbacks. Gemini: free tier from aistudio.google.com (reads images well).
@@ -803,6 +802,58 @@ async def _call_gemini(system_text: str, history, text: str, images: list[dict])
                     return out
             print("gemini", model, status, str(d)[:200])
     return None
+
+
+# Z.AI GLM: free key from z.ai (Flash models are free). OpenAI-style API; GLM_BASE_URL for the China endpoint
+# (https://open.bigmodel.cn/api/paas/v4).
+GLM_VISION_MODEL = os.getenv("GLM_VISION_MODEL", "glm-4.6v-flash")
+GLM_TEXT_MODEL = os.getenv("GLM_TEXT_MODEL", "glm-4.5-flash")
+
+
+async def _call_glm(system_text: str, history, text: str, images: list[dict]) -> str | None:
+    import aiohttp
+    key = os.getenv("GLM_API_KEY")
+    if not key:
+        return None
+    base = (os.getenv("GLM_BASE_URL") or "https://api.z.ai/api/paas/v4").rstrip("/")
+    msgs = [{"role": "system", "content": system_text}] + [{"role": r, "content": t} for r, t in history if t]
+    if images:
+        content = [{"type": "image_url", "image_url": {"url": f"data:{i['mime'].split(';')[0]};base64,{i['data']}"}}
+                   for i in images] + [{"type": "text", "text": text}]
+        models = [GLM_VISION_MODEL]
+    else:
+        content = text
+        models = list(dict.fromkeys([GLM_TEXT_MODEL, GLM_VISION_MODEL]))
+    msgs.append({"role": "user", "content": content})
+    async with aiohttp.ClientSession() as s:
+        for model in models:
+            try:
+                async with s.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"},
+                                  json={"model": model, "messages": msgs, "max_tokens": 4000,
+                                        "thinking": {"type": "disabled"}},
+                                  timeout=aiohttp.ClientTimeout(total=45)) as r:
+                    d = await r.json(content_type=None)
+                    if r.status != 200:
+                        print("glm", model, r.status, str(d)[:200])
+                        continue
+                msg = (d.get("choices") or [{}])[0].get("message") or {}
+                out = msg.get("content") or ""
+                if isinstance(out, list):
+                    out = "".join(p.get("text", "") for p in out if isinstance(p, dict))
+                out = re.sub(r"<think>.*?</think>", "", out, flags=re.S)
+                out = re.sub(r"<\|begin_of_box\|>|<\|end_of_box\|>", "", out).strip()
+                if out:
+                    return out
+            except Exception as e:
+                print("glm", model, "failed:", e)
+    return None
+
+
+async def _call_free(system_text: str, history, text: str, images: list[dict]) -> str | None:
+    """The free models in order: Gemini, then GLM, then OpenRouter's free models."""
+    return (await _call_gemini(system_text, history, text, images)
+            or await _call_glm(system_text, history, text, images)
+            or await _call_openrouter(system_text, history, text, images))
 
 
 async def _call_openrouter(system_text: str, history, text: str, images: list[dict]) -> str | None:
@@ -866,7 +917,7 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
     if cmd is not None:
         return cmd
     if not enabled():
-        return "The AI scout needs an AI key on the server: GEMINI_API_KEY (free), OPENROUTER_API_KEY or ANTHROPIC_API_KEY."
+        return "The AI scout needs an AI key on the server: GEMINI_API_KEY (free), GLM_API_KEY (free), OPENROUTER_API_KEY or ANTHROPIC_API_KEY."
     images = (_take_pending(phone) + images)[-MAX_IMAGES:]
 
     ids = await _game_ids(rbx, text)
@@ -936,11 +987,9 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
         system_text = "\n\n".join(b["text"] for b in system)
         user_text = body + "\n\n" + note
         flat = _flat_history(history)
-        reply = (await _call_gemini(system_text, flat, user_text, images)
-                 or await _call_openrouter(system_text, flat, user_text, images))
+        reply = await _call_free(system_text, flat, user_text, images)
         if not reply and readings:   # the numbers are already read: any text model can judge them
-            reply = (await _call_gemini(system_text, flat, user_text, [])
-                     or await _call_openrouter(system_text, flat, user_text, []))
+            reply = await _call_free(system_text, flat, user_text, [])
     if not reply:
         busy = "The AI is busy right now (free limits reached). Try again in a few minutes."
         if readings:   # at least show what was read, and remember it so the next question has the stats
