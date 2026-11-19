@@ -863,7 +863,7 @@ def _has_claude() -> bool:
 def enabled() -> bool:
     """Any AI available: Claude (paid, best), Gemini (free tier), or OpenRouter free models."""
     return (_has_claude() or bool(os.getenv("GEMINI_API_KEY")) or bool(os.getenv("GLM_API_KEY"))
-            or bool(config.OPENROUTER_API_KEY))
+            or bool(config.OPENROUTER_API_KEY) or any(os.getenv(p[1]) for p in FREE_PROVIDERS))
 
 
 # Free fallbacks. Gemini: free tier from aistudio.google.com (reads images well).
@@ -892,7 +892,8 @@ async def _call_gemini(system_text: str, history, text: str, images: list[dict])
     # Free models get overloaded (503) or rate-limited (429): move to the next one, within ~40s in total
     # so the reply still fits in one Vercel request
     attempts = list(dict.fromkeys([GEMINI_MODEL] + GEMINI_FALLBACKS))
-    deadline = time.monotonic() + 40
+    # Leave time for the other free providers when they're set up
+    deadline = time.monotonic() + (20 if any(os.getenv(p[1]) for p in FREE_PROVIDERS) else 40)
     async with aiohttp.ClientSession() as s:
         for n, model in enumerate(attempts):
             left = deadline - time.monotonic()
@@ -962,44 +963,88 @@ async def _call_glm(system_text: str, history, text: str, images: list[dict]) ->
 
 
 async def _call_free(system_text: str, history, text: str, images: list[dict]) -> str | None:
-    """The free models in order: Gemini, then GLM, then OpenRouter's free models."""
+    """The free models in order: Gemini, GLM, Groq / GitHub / Mistral / Cerebras (whichever keys are set),
+    then OpenRouter. All within ~52s so an answer still fits in one website request."""
+    until = time.monotonic() + 52
     return (await _call_gemini(system_text, history, text, images)
             or await _call_glm(system_text, history, text, images)
+            or await _call_free_providers(system_text, history, text, images, deadline=until)
             or await _call_openrouter(system_text, history, text, images))
 
 
-async def _call_openrouter(system_text: str, history, text: str, images: list[dict]) -> str | None:
+# More free backups, all speaking the same (OpenAI-style) API. Each needs its own free key; any that are
+# set are tried in this order when Gemini is busy. Model names can be changed with <NAME>_MODEL / _VISION_MODEL.
+# (name, key env, url, text models, vision models)
+FREE_PROVIDERS = [
+    ("groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions",
+     ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"], ["meta-llama/llama-4-scout-17b-16e-instruct"]),
+    ("github", "GITHUB_MODELS_TOKEN", "https://models.github.ai/inference/chat/completions",
+     ["openai/gpt-4.1-mini"], ["openai/gpt-4.1-mini"]),
+    ("mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/v1/chat/completions",
+     ["mistral-medium-latest", "mistral-small-latest"], ["mistral-medium-latest"]),
+    ("cerebras", "CEREBRAS_API_KEY", "https://api.cerebras.ai/v1/chat/completions",
+     ["gpt-oss-120b", "llama-3.3-70b"], []),
+]
+
+
+async def _call_compat(name: str, url: str, key: str, models: list[str], system_text: str, history,
+                       text: str, images: list[dict], extra_headers: dict | None = None,
+                       deadline: float | None = None) -> str | None:
     import aiohttp
-    import ai
-    if not config.OPENROUTER_API_KEY:
-        return None
     msgs = [{"role": "system", "content": system_text}] + [{"role": r, "content": t} for r, t in history if t]
     if images:
         content = [{"type": "text", "text": text}] + [
             {"type": "image_url", "image_url": {"url": f"data:{i['mime'].split(';')[0]};base64,{i['data']}"}} for i in images]
-        models = OPENROUTER_VISION_MODELS
     else:
         content = text
-        models = list(dict.fromkeys(OPENROUTER_VISION_MODELS + ai._ordered_models(4)))
     msgs.append({"role": "user", "content": content})
-    headers = {"Authorization": f"Bearer {config.OPENROUTER_API_KEY}", "X-Title": "Dashy WhatsApp"}
+    headers = {"Authorization": f"Bearer {key}", **(extra_headers or {})}
     async with aiohttp.ClientSession() as s:
         for model in models:
+            left = (deadline - time.monotonic()) if deadline else 45
+            if left < 4:
+                return None
             try:
-                async with s.post("https://openrouter.ai/api/v1/chat/completions", headers=headers,
-                                  json={"model": model, "messages": msgs, "max_tokens": 3000},
-                                  timeout=aiohttp.ClientTimeout(total=45)) as r:
+                async with s.post(url, headers=headers, json={"model": model, "messages": msgs, "max_tokens": 3000},
+                                  timeout=aiohttp.ClientTimeout(total=min(40, left))) as r:
                     if r.status != 200:
-                        print("openrouter", model, r.status, (await r.text())[:200])
+                        print(name, model, r.status, (await r.text())[:200])
                         continue
                     d = await r.json(content_type=None)
                 out = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
                 out = re.sub(r"<think>.*?</think>", "", out, flags=re.S).strip()
                 if out:
+                    print(f"wa_scout: answered by {name} / {model}")
                     return out
             except Exception as e:
-                print("openrouter", model, "failed:", e)
+                print(name, model, "failed:", type(e).__name__, e)
     return None
+
+
+async def _call_free_providers(system_text: str, history, text: str, images: list[dict],
+                               deadline: float | None = None) -> str | None:
+    for name, env, url, text_models, vision_models in FREE_PROVIDERS:
+        key = (os.getenv(env) or "").strip()
+        if not key:
+            continue
+        up = name.upper()
+        models = ([os.getenv(f"{up}_VISION_MODEL")] if os.getenv(f"{up}_VISION_MODEL") else vision_models) if images \
+            else ([os.getenv(f"{up}_MODEL")] if os.getenv(f"{up}_MODEL") else text_models)
+        if not models:
+            continue   # this provider can't read images
+        out = await _call_compat(name, url, key, models, system_text, history, text, images, deadline=deadline)
+        if out:
+            return out
+    return None
+
+
+async def _call_openrouter(system_text: str, history, text: str, images: list[dict]) -> str | None:
+    import ai
+    if not config.OPENROUTER_API_KEY:
+        return None
+    models = OPENROUTER_VISION_MODELS if images else list(dict.fromkeys(OPENROUTER_VISION_MODELS + ai._ordered_models(4)))
+    return await _call_compat("openrouter", "https://openrouter.ai/api/v1/chat/completions", config.OPENROUTER_API_KEY,
+                              models, system_text, history, text, images, {"X-Title": "Dashy"})
 
 
 async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None, analyze_now: bool = False) -> str:
