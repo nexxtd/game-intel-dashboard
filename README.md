@@ -70,6 +70,7 @@
 - `DEALS_CHANNEL_ID` – מזהה ערוץ לשידור עסקאות שנסגרו
 - `SCOUT_NAME` – השם שלך שמופיע בהודעת ה-DM
 - `OPENROUTER_API_KEY` – מפתח OpenRouter למודלים חינמיים (כולל גיבוי רב-מודלים אוטומטי)
+- מפתחות גיבוי לצ'אט ה-AI (WhatsApp/Discord): `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GLM_API_KEY`. כשאחד מגיע למגבלה, עוברים מיד לבא בתור. אפשר כמה מפתחות לכל ספק: `GEMINI_API_KEY=k1,k2` או `GEMINI_API_KEY_2=k2`. סדר: `AI_ORDER=gemini,groq,cerebras,mistral,glm,openrouter`
 - `WEB_PORT` – פורט אתר הווב (ברירת מחדל: 8080)
 - `SCAN_INTERVAL_MIN` – מרווח סריקה אוטומטי בדקות (ברירת מחדל: 30)
 
