@@ -1,10 +1,10 @@
 {
- "generated": 1795116274,
+ "generated": 1795116443,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
-  "Claude effort: medium. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 2,984 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 2,709 games found, 326 already scanned or handled, 1,747 failed a hard rule, 591 failed the numbers, 42 reviewed.",
+  "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
+  "Every game is scanned once: 4,107 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 2,773 games found, 1,646 already scanned or handled, 878 failed a hard rule, 239 failed the numbers, 7 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (2 removed last time). The list is capped at 160.",
@@ -2502,21 +2502,17 @@
     "why": "no longer meets any tier"
    }
   ],
-  "last_apply": 1795116173,
-  "effort": "medium",
-  "added_last_run": [
-   "Itz's Upgrade Tree Z (0.1α)",
-   "Bake a Billion Bread",
-   "Embers [HORROR]"
-  ],
-  "rejected_last_run": 39,
+  "last_apply": 1795116443,
+  "effort": "max",
+  "added_last_run": [],
+  "rejected_last_run": 7,
   "last_scan": {
-   "found": 2709,
-   "already": 326,
-   "fetched": 2380,
-   "rule": 1747,
-   "num": 591,
-   "review": 42
+   "found": 2773,
+   "already": 1646,
+   "fetched": 1124,
+   "rule": 878,
+   "num": 239,
+   "review": 7
   }
  }
 }
