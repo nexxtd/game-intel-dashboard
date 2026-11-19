@@ -1,14 +1,14 @@
 {
- "generated": 1795115923,
+ "generated": 1795116173,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
-  "Claude effort: high. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 152 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Live numbers come from Roblox's public API in the same run.",
+  "Claude effort: medium. Switch with `python egm_scout.py effort low` (or high).",
+  "Every game is scanned once: 2,984 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 2,709 games found, 326 already scanned or handled, 1,747 failed a hard rule, 591 failed the numbers, 42 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (23 removed last time). The list is capped at 160.",
-  "129 picks now: 58 top picks, 58 backups, 13 early gems. Check the owner is reachable before you DM."
+  "132 picks now: 58 top picks, 61 backups, 13 early gems. Check the owner is reachable before you DM."
  ],
  "picks": [
   {
@@ -1666,6 +1666,28 @@
   },
   {
    "rank": 88,
+   "uid": 10582147954,
+   "place_id": 120594999737552,
+   "name": "Itz's Upgrade Tree Z (0.1α)",
+   "creator": "[LS] Lime Studios",
+   "ccu": 289,
+   "visits": 59595,
+   "per_m": 4849,
+   "like": 0.811,
+   "g3": null,
+   "ai": 76,
+   "tier": "B",
+   "partner": "Increates / Locked In",
+   "why": "Indie upgrade-tree incremental, third game in the series. 289 CCU on 60K visits (4,849/1M). 81% likes. Updated 1d ago. 1 gamepasses. Your AI: 76/100.",
+   "concept": "Indie upgrade-tree incremental, third game in the series",
+   "age": 114,
+   "nite": false,
+   "passes": 1,
+   "added": 1795116173,
+   "egm": "elephant + 2 goldfish (medium)"
+  },
+  {
+   "rank": 89,
    "uid": 10770854672,
    "place_id": 112696236849315,
    "name": "[GALAXY🌌] Cosmic Incremental",
@@ -1684,7 +1706,7 @@
    "concept": "Incremental growing from dust cloud to galaxy in 8 stages"
   },
   {
-   "rank": 89,
+   "rank": 90,
    "uid": 10770127751,
    "place_id": 90842640696336,
    "name": "[REWORKS] Infinity Wrath",
@@ -1703,7 +1725,7 @@
    "concept": "Asymmetric game where one random player becomes the villain and the rest are heroes"
   },
   {
-   "rank": 90,
+   "rank": 91,
    "uid": 10773193963,
    "place_id": 126331286301728,
    "name": "Fix and Sell Cars 🔧 [BETA]",
@@ -1722,7 +1744,7 @@
    "concept": "Buy wrecked cars off a belt, repair them and flip them for profit"
   },
   {
-   "rank": 91,
+   "rank": 92,
    "uid": 10776359337,
    "place_id": 116556016357159,
    "name": "Risky Animal Rescue",
@@ -1741,7 +1763,7 @@
    "concept": "Rush into a burning building and rescue animals before time runs out"
   },
   {
-   "rank": 92,
+   "rank": 93,
    "uid": 10773803518,
    "place_id": 73814454293317,
    "name": "Engine Simulator",
@@ -1760,7 +1782,7 @@
    "concept": "Engine-building sim where you buy, upgrade and test engines"
   },
   {
-   "rank": 93,
+   "rank": 94,
    "uid": 10775041696,
    "place_id": 138199295184592,
    "name": "[🛸UPD] THE PHONE",
@@ -1779,7 +1801,7 @@
    "concept": "Survive the ringing phone horror with its own event and story"
   },
   {
-   "rank": 94,
+   "rank": 95,
    "uid": 10774602439,
    "place_id": 119569395553585,
    "name": "Sell Food Online",
@@ -1798,7 +1820,7 @@
    "concept": "Home-kitchen food-selling sim: cook orders and leave them on the porch for buyers"
   },
   {
-   "rank": 95,
+   "rank": 96,
    "uid": 6339290883,
    "place_id": 18708308607,
    "name": "[🚘 UPD] 🦾 Steel Zone",
@@ -1817,7 +1839,7 @@
    "concept": "Build your own robots, fight players and sell designs for scrap"
   },
   {
-   "rank": 96,
+   "rank": 97,
    "uid": 10776612933,
    "place_id": 109057043796323,
    "name": "Animal Ranch Evolution",
@@ -1836,7 +1858,7 @@
    "concept": "Rescue and train animals to explore further on a ranch"
   },
   {
-   "rank": 97,
+   "rank": 98,
    "uid": 8719651994,
    "place_id": 85123832119612,
    "name": "Corporate Empire: Office Tycoon",
@@ -1855,7 +1877,7 @@
    "concept": "Office tycoon with towers and staff"
   },
   {
-   "rank": 98,
+   "rank": 99,
    "uid": 10775841267,
    "place_id": 108451619957185,
    "name": "My Keyboard Shop!",
@@ -1874,7 +1896,7 @@
    "concept": "Build custom mechanical keyboards shop"
   },
   {
-   "rank": 99,
+   "rank": 100,
    "uid": 10736581348,
    "place_id": 83823106114510,
    "name": "[UPD] Roll a Ball",
@@ -1893,7 +1915,7 @@
    "concept": "Squat for power to roll a heavy ball"
   },
   {
-   "rank": 100,
+   "rank": 101,
    "uid": 10773844364,
    "place_id": 124715424230724,
    "name": "[❄️]Grow and Steal an Egg",
@@ -1912,7 +1934,7 @@
    "concept": "Grow giant eggs with a scythe and steal others (egg-stealer family)"
   },
   {
-   "rank": 101,
+   "rank": 102,
    "uid": 9469309118,
    "place_id": 113450637321433,
    "name": "Build a Bakery 🥐",
@@ -1931,7 +1953,7 @@
    "concept": "Cozy bakery sim: buy ingredients, mix, bake and sell"
   },
   {
-   "rank": 102,
+   "rank": 103,
    "uid": 10770482453,
    "place_id": 127682800952549,
    "name": "Mall Tycoon [BETA] [NEW RELEASE]",
@@ -1950,7 +1972,7 @@
    "concept": "Mall tycoon: grow a small shopping center"
   },
   {
-   "rank": 103,
+   "rank": 104,
    "uid": 10476007979,
    "place_id": 135536645537201,
    "name": "[NEW MAP] Clean the Beauty Store!",
@@ -1969,7 +1991,7 @@
    "concept": "Clean-and-restock beauty store puzzle sim"
   },
   {
-   "rank": 104,
+   "rank": 105,
    "uid": 10771558303,
    "place_id": 89594678876588,
    "name": "[CARS] Own a Pawn Shop",
@@ -1988,7 +2010,7 @@
    "concept": "Pawn shop business sim with haggling and storage auctions"
   },
   {
-   "rank": 105,
+   "rank": 106,
    "uid": 10770521944,
    "place_id": 122643080814793,
    "name": "[UPD🦃] +1 Baseball",
@@ -2007,7 +2029,7 @@
    "concept": "+1 power bounce baseball hitter"
   },
   {
-   "rank": 106,
+   "rank": 107,
    "uid": 10770383096,
    "place_id": 75901649775318,
    "name": "2 Player Car Wash Tycoon",
@@ -2026,7 +2048,29 @@
    "concept": "Two-player car wash tycoon"
   },
   {
-   "rank": 107,
+   "rank": 108,
+   "uid": 10768058947,
+   "place_id": 106915214315446,
+   "name": "Bake a Billion Bread",
+   "creator": "ticket_2",
+   "ccu": 242,
+   "visits": 388095,
+   "per_m": 623,
+   "like": 0.828,
+   "g3": -0.37,
+   "ai": 74,
+   "tier": "B",
+   "partner": "Xolbor / Increates",
+   "why": "Bakery tycoon with bread machines and chickens to raise. 242 CCU on 388K visits (623/1M). 83% likes. Down 37% vs 3 days ago. Updated 0d ago. 7 gamepasses. Your AI: 74/100.",
+   "concept": "Bakery tycoon with bread machines and chickens to raise",
+   "age": 54,
+   "nite": false,
+   "passes": 7,
+   "added": 1795116173,
+   "egm": "elephant + 2 goldfish (medium)"
+  },
+  {
+   "rank": 109,
    "uid": 10769574099,
    "place_id": 88044105083846,
    "name": "[🌸] Bloom",
@@ -2045,7 +2089,7 @@
    "concept": "Catch forest spirits and grow flower creatures in your grove"
   },
   {
-   "rank": 108,
+   "rank": 110,
    "uid": 10768558297,
    "place_id": 134058254713756,
    "name": "Border Crossing Tycoon",
@@ -2064,7 +2108,7 @@
    "concept": "Border crossing tycoon"
   },
   {
-   "rank": 109,
+   "rank": 111,
    "uid": 10387598076,
    "place_id": 104181936561389,
    "name": "[UPD🐝] Flowers RNG",
@@ -2083,7 +2127,7 @@
    "concept": "Roll for flowers and hatch bees"
   },
   {
-   "rank": 110,
+   "rank": 112,
    "uid": 10772154952,
    "place_id": 125656809888130,
    "name": "[UPD] Same Word or Fall! 🧠",
@@ -2102,7 +2146,7 @@
    "concept": "Think-alike word party game with 2-4 player tables"
   },
   {
-   "rank": 111,
+   "rank": 113,
    "uid": 10772285730,
    "place_id": 108219000196148,
    "name": "Chop Trees For Eggs",
@@ -2121,7 +2165,7 @@
    "concept": "Chop down trees to find eggs"
   },
   {
-   "rank": 112,
+   "rank": 114,
    "uid": 10380767411,
    "place_id": 126749730526161,
    "name": "Ball Incremental",
@@ -2140,7 +2184,7 @@
    "concept": "Drop balls down a pin board incremental"
   },
   {
-   "rank": 113,
+   "rank": 115,
    "uid": 10770831219,
    "place_id": 111382009378614,
    "name": "Trade Up a Pet",
@@ -2159,7 +2203,7 @@
    "concept": "Trade pets up to bigger and better ones"
   },
   {
-   "rank": 114,
+   "rank": 116,
    "uid": 9797325641,
    "place_id": 117559939233690,
    "name": "Ski Oasis Terrain Park",
@@ -2178,7 +2222,7 @@
    "concept": "Freestyle skiing and snowboarding park"
   },
   {
-   "rank": 115,
+   "rank": 117,
    "uid": 10773024064,
    "place_id": 79563303634440,
    "name": "[Update] My Squishy Shop!",
@@ -2197,7 +2241,7 @@
    "concept": "Make squishies shop tycoon"
   },
   {
-   "rank": 116,
+   "rank": 118,
    "uid": 10770342219,
    "place_id": 75425776951700,
    "name": "Make a Restaurant!",
@@ -2216,7 +2260,29 @@
    "concept": "Pick a restaurant, choose the menu and cook for customers"
   },
   {
-   "rank": 117,
+   "rank": 119,
+   "uid": 10768344061,
+   "place_id": 72220964713522,
+   "name": "Embers [HORROR]",
+   "creator": "HazCreatez",
+   "ccu": 153,
+   "visits": 530813,
+   "per_m": 288,
+   "like": 0.843,
+   "g3": -0.22,
+   "ai": 26,
+   "tier": "B",
+   "partner": "Increates / Looped",
+   "why": "1985 horror where a learning entity hunts you and hiding isn't safe. 153 CCU on 531K visits (288/1M). 84% likes. Down 22% vs 3 days ago. Updated 15d ago. 4 gamepasses. Your AI: 26/100.",
+   "concept": "1985 horror where a learning entity hunts you and hiding isn't safe",
+   "age": 53,
+   "nite": false,
+   "passes": 4,
+   "added": 1795116173,
+   "egm": "elephant + 2 goldfish (medium)"
+  },
+  {
+   "rank": 120,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -2235,7 +2301,7 @@
    "concept": "Story-driven psychological horror demo about a strange algorithm on a used computer"
   },
   {
-   "rank": 118,
+   "rank": 121,
    "uid": 10772030035,
    "place_id": 79037272865124,
    "name": "[🎩] Mafia Manager",
@@ -2254,7 +2320,7 @@
    "concept": "Mafia crew management tycoon"
   },
   {
-   "rank": 119,
+   "rank": 122,
    "uid": 10771924267,
    "place_id": 110014315929762,
    "name": "[🐟] Deep Sea Fishing",
@@ -2273,7 +2339,7 @@
    "concept": "Deep sea fishing across 17 seas"
   },
   {
-   "rank": 120,
+   "rank": 123,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE🎉] Eternal Mining Incremental",
@@ -2292,7 +2358,7 @@
    "concept": "Mining incremental with ores, runes and upgrades"
   },
   {
-   "rank": 121,
+   "rank": 124,
    "uid": 10773928268,
    "place_id": 137847748349789,
    "name": "+1 Robot Boxing Evolution",
@@ -2311,7 +2377,7 @@
    "concept": "+1 evolution click game with robot boxing twist"
   },
   {
-   "rank": 122,
+   "rank": 125,
    "uid": 10772052754,
    "place_id": 126585392797873,
    "name": "Mine a Dungeon [👹BOSSES]",
@@ -2330,7 +2396,7 @@
    "concept": "Mining-dungeon sim digging ores and bosses deep in an abandoned mineshaft"
   },
   {
-   "rank": 123,
+   "rank": 126,
    "uid": 10774591960,
    "place_id": 98388481532725,
    "name": "Run A Diner",
@@ -2349,7 +2415,7 @@
    "concept": "Diner owner sim: serve customers and build the diner"
   },
   {
-   "rank": 124,
+   "rank": 127,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "[MECH UPDT] Snipe a Monster",
@@ -2368,7 +2434,7 @@
    "concept": "Snipe monsters down a lane and collect them"
   },
   {
-   "rank": 125,
+   "rank": 128,
    "uid": 10776599129,
    "place_id": 131280263063546,
    "name": "Monkey Evolution",
@@ -2387,7 +2453,7 @@
    "concept": "Seed: Monkey evolution: eat your way from tiny monkey to giant gorilla; 5 days old"
   },
   {
-   "rank": 126,
+   "rank": 129,
    "uid": 10775353737,
    "place_id": 115341317695816,
    "name": "Throw Bait For Animals",
@@ -2406,7 +2472,7 @@
    "concept": "Cast a rod and throw bait far to catch animals (fishing twist)"
   },
   {
-   "rank": 127,
+   "rank": 130,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[⌚] Sell Watches!",
@@ -2425,7 +2491,7 @@
    "concept": "Sell watches from mystery boxes in your own store"
   },
   {
-   "rank": 128,
+   "rank": 131,
    "uid": 10770055565,
    "place_id": 74421525414610,
    "name": "Throw a Weapon",
@@ -2444,7 +2510,7 @@
    "concept": "Throw weapons at giant bosses, steering mid-air through multiplier rings"
   },
   {
-   "rank": 129,
+   "rank": 132,
    "uid": 10775412556,
    "place_id": 76319701909002,
    "name": "Collect The Emojis",
@@ -2581,6 +2647,22 @@
     "uid": 10773730225,
     "why": "Idolatry/Holiday symbol: '🎃'"
    }
-  ]
+  ],
+  "last_apply": 1795116173,
+  "effort": "medium",
+  "added_last_run": [
+   "Itz's Upgrade Tree Z (0.1α)",
+   "Bake a Billion Bread",
+   "Embers [HORROR]"
+  ],
+  "rejected_last_run": 39,
+  "last_scan": {
+   "found": 2709,
+   "already": 326,
+   "fetched": 2380,
+   "rule": 1747,
+   "num": 591,
+   "review": 42
+  }
  }
 }
