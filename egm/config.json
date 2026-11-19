@@ -1,5 +1,5 @@
 {
- "effort": "medium",
+ "effort": "max",
  "model": "claude-opus-5-5",
  "max_picks": 160,
  "every_min": 60,
