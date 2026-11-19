@@ -10,6 +10,7 @@ import config
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "scout.db")
+DB_PATH = os.environ.get("SCOUT_DB_PATH") or DB_PATH   # e.g. a copy downloaded from Turso (xgb_loop.py)
 if os.environ.get("VERCEL"):
     # scout.db is not in git any more: a new server copy downloads the newest one the PC uploaded to
     # Turso (cloud_base.py). A scout.db shipped with the deploy is only a fallback.

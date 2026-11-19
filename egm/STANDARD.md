@@ -9,7 +9,7 @@ the game cards, nothing else: no chat history, no training rows, no elephant rea
 `ccu` live players, `visits` total visits, `per_m` CCU per 1M visits (the golden ratio), `like` like ratio
 (0-1) on `votes` votes, `favorites`, `age` days since created, `updated_days` days since the last update,
 `passes` gamepass count, `g3` CCU change vs about 3 days ago (0.5 = +50%, null = unknown), `ai` the scout's
-own trained model score (0-100, about 80% accurate on past labels), `tier` A/B/C from the numbers,
+own trained model score (0-100, about 80% accurate on past labels, now blended with XGBoost), `xgb` the XGBoost model's own score (0-100, 0.905 ROC AUC on held-out labels; under 40 means it looks like games the scout rejected), `tier` A/B/C from the numbers,
 `description`, and `claim` = the elephant's one-line concept and partner suggestion.
 
 ## The goal

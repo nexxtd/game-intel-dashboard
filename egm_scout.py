@@ -328,7 +328,7 @@ def numbers_line(c: dict) -> str:
     if c.get("passes") is not None:
         bits.append(f"{c['passes']} gamepasses")
     if c.get("ai") is not None:
-        bits.append(f"Your AI: {c['ai']}/100")
+        bits.append(f"Your AI: {c['ai']}/100" + (f", XGBoost {c['xgb']}/100" if c.get("xgb") is not None else ""))
     return ". ".join(bits) + "."
 
 
@@ -403,6 +403,20 @@ def ai_score(db, g: dict, v: dict | None) -> int | None:
         return picker.score(g)["ai_score"]
     except Exception as e:  # noqa: BLE001
         print("picker:", e)
+        return None
+
+
+def xgb_score(db, g: dict) -> int | None:
+    """XGBoost's own 0-100 score (xgb_picker.py, trained on the same labels). None when it isn't trained."""
+    if db is None:
+        return None
+    try:
+        import picker
+        import xgb_picker
+        p = xgb_picker.predict(picker.features(g))
+        return None if p is None else round(p * 100)
+    except Exception as e:  # noqa: BLE001
+        print("xgb:", e)
         return None
 
 
@@ -532,6 +546,7 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
                 stats[stage] += 1
                 continue
             c = card_from(g, votes.get(uid), passes, g3, ai_score(db, g, votes.get(uid)))
+            c["xgb"] = xgb_score(db, g)
             if not c["tier"]:
                 mark(led, uid, "num", c["ccu"], "below every tier")
                 stats["num"] += 1
@@ -545,7 +560,7 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
     finally:
         await rbx.close()
     stats["review"] = len(cards)
-    cards.sort(key=lambda c: ("ABC".index(c["tier"]), -(c["ai"] or 0), -c["per_m"]))
+    cards.sort(key=lambda c: ("ABC".index(c["tier"]), -((c["ai"] or 0) + (c.get("xgb") or 0)), -c["per_m"]))
     _save_json(BATCH_PATH, {"generated": int(time.time()), "effort": cfg["effort"], "stats": stats, "cards": cards})
     save_ledger(led)
     return stats
@@ -626,7 +641,7 @@ def apply_verdicts(cfg: dict) -> dict:
             "ccu": c["ccu"], "visits": c["visits"], "per_m": c["per_m"], "like": c["like"], "g3": c["g3"],
             "ai": c["ai"], "tier": c["tier"], "partner": d.get("partner") or default_partner(c),
             "why": f"{concept}. {numbers_line(c)}", "concept": concept, "age": c["age"], "nite": c["tier"] == "C",
-            "passes": c["passes"], "added": int(time.time()), "egm": f"elephant + {len(cfg['lenses'])} goldfish ({v.get('effort', cfg['effort'])})",
+            "passes": c["passes"], "xgb": c.get("xgb"), "added": int(time.time()), "egm": f"elephant + {len(cfg['lenses'])} goldfish ({v.get('effort', cfg['effort'])})",
         })
         mark(led, c["uid"], "pick", c["ccu"], "")
         added.append(c["name"])
@@ -640,7 +655,7 @@ def apply_verdicts(cfg: dict) -> dict:
 
 def _rank_and_save(data: dict, cfg: dict, led: dict, scan_stats: dict | None = None) -> list[str]:
     def key(p):
-        return ("ABC".index(p.get("tier") or "C"), -((p.get("ai") or 50) + min(30, (p.get("per_m") or 0) / 200)
+        return ("ABC".index(p.get("tier") or "C"), -((p.get("ai") or 50) + 0.5 * ((p.get("xgb") or p.get("ai") or 50) - 50) + min(30, (p.get("per_m") or 0) / 200)
                                                       + 20 * max(-1, min(2, p.get("g3") or 0))))
     data["picks"].sort(key=key)
     cut = []
