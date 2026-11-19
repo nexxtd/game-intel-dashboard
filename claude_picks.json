@@ -1,12 +1,13 @@
 {
- "generated": 1795112084,
+ "generated": 1795113387,
  "method": [
   "Built from live public Roblox stats for 6,336 games (explore sorts, rotating searches, small-game hunt, your watchlist and the last list), your 204 AI labels, 128 good/bad verdicts and your settings.",
   "Skipped 407 games you already handled (contacted, bad, deal, dismissed, or marked in the shared list).",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked, not down 40%+ vs 3 days ago. 307 games cleared the numbers.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes. Early gems are small new games: 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Three judges read every name and description and removed what you label bad: anime and IP, egg-hatcher/MODZ/owner kits, Steal-a and prison-run clones, roleplay, horse and driving sims, generic PvP, reskinned ragdoll kits, blocked words.",
-  "143 games pass right now: 57 top picks, 54 backups, 32 early gems. 10 random picks were re-checked live before saving. The list stops there instead of padding.",
+  "Seeds (at the top of the early gems): a partner just bought a game at 3K visits and 5 CCU, so I also hunted games under 30K visits and 60 days old with 5+ CCU, 80%+ likes and 1,000+ CCU per 1M or lots of favorites per visit or visits speeding up. Some have no gamepasses yet.",
+  "152 games pass right now: 57 top picks, 54 backups, 41 early gems (including 9 seeds). 10 random picks and every seed were re-checked live before saving. The list stops there instead of padding.",
   "Nothing guarantees a reply or a deal; these are the best odds I can find. Check the owner is reachable before you DM. Games you contact or skip drop off this list."
  ],
  "picks": [
@@ -2010,6 +2011,168 @@
   },
   {
    "rank": 112,
+   "uid": 10772937653,
+   "place_id": 131664751109211,
+   "name": "+1 Dungeon",
+   "creator": "InPlay Games",
+   "ccu": 25,
+   "visits": 6942,
+   "per_m": 3601,
+   "like": 0.917,
+   "g3": 0.79,
+   "ai": 84,
+   "tier": "C",
+   "partner": "Locked In / Increates",
+   "why": "Seed: First-person pixel-art dungeon crawler for 1-3 players; +1 power with a real twist. 25 CCU on 6.9K visits (3,601/1M). 92% likes, 122 favorites per 1K visits. Visits coming in 3.9x faster than its lifetime average. Up 79% CCU vs 3 days ago. Updated today. 2 gamepasses. Your AI: 84/100.",
+   "age": 25,
+   "nite": true
+  },
+  {
+   "rank": 113,
+   "uid": 10774668285,
+   "place_id": 111935287900141,
+   "name": "Untitled Bakery",
+   "creator": "Untitled Bakery [NEW]",
+   "ccu": 42,
+   "visits": 10391,
+   "per_m": 4041,
+   "like": 0.971,
+   "g3": null,
+   "ai": 83,
+   "tier": "C",
+   "partner": "Looped / Increates",
+   "why": "Seed: Co-op Victorian bakery: take orders, bake and package with friends. 42 CCU on 10K visits (4,041/1M). 97% likes, 65 favorites per 1K visits. Updated today. 6 gamepasses. Your AI: 83/100.",
+   "age": 15,
+   "nite": true
+  },
+  {
+   "rank": 114,
+   "uid": 10776599129,
+   "place_id": 131280263063546,
+   "name": "Monkey Evolution",
+   "creator": "UNKNOWNVERIFIED",
+   "ccu": 64,
+   "visits": 25088,
+   "per_m": 2551,
+   "like": 0.812,
+   "g3": null,
+   "ai": 83,
+   "tier": "C",
+   "partner": "Indigo / Increates",
+   "why": "Seed: Monkey evolution: eat your way from tiny monkey to giant gorilla; 5 days old. 64 CCU on 25K visits (2,551/1M). 81% likes, 45 favorites per 1K visits. Updated today. 5 gamepasses. Your AI: 83/100.",
+   "age": 5,
+   "nite": true
+  },
+  {
+   "rank": 115,
+   "uid": 10769838964,
+   "place_id": 116474025879882,
+   "name": "[NEW] My Pet Restaurant!",
+   "creator": "PetRestoX",
+   "ccu": 35,
+   "visits": 24179,
+   "per_m": 1447,
+   "like": 0.877,
+   "g3": -0.36,
+   "ai": 80,
+   "tier": "C",
+   "partner": "Increates / Indigo",
+   "why": "Seed: Cozy pet restaurant where your pets are the chefs and waiters. 35 CCU on 24K visits (1,447/1M). 88% likes, 56 favorites per 1K visits. Visits coming in 5.4x faster than its lifetime average. Down 36% CCU vs 3 days ago. Updated today. 2 gamepasses. Your AI: 80/100.",
+   "age": 42,
+   "nite": true
+  },
+  {
+   "rank": 116,
+   "uid": 10776177608,
+   "place_id": 136963136265667,
+   "name": "Dig Tycoon",
+   "creator": "ShamShaws Sim",
+   "ccu": 27,
+   "visits": 28058,
+   "per_m": 962,
+   "like": 0.863,
+   "g3": null,
+   "ai": 84,
+   "tier": "C",
+   "partner": "Xolbor / Increates",
+   "why": "Seed: Dig-down tycoon with a 60-machine conveyor line; a week old. 27 CCU on 28K visits (962/1M). 86% likes, 46 favorites per 1K visits. Updated today. 14 gamepasses. Your AI: 84/100.",
+   "age": 7,
+   "nite": true
+  },
+  {
+   "rank": 117,
+   "uid": 10769954749,
+   "place_id": 124517220158057,
+   "name": "[UPD] Frontier Conflict ",
+   "creator": "Snailia Development Studio",
+   "ccu": 24,
+   "visits": 25272,
+   "per_m": 949,
+   "like": 0.884,
+   "g3": 0.0,
+   "ai": 72,
+   "tier": "C",
+   "partner": "Increates / Indigo",
+   "why": "Seed: Objective-based tactical team shooter you already labeled good. 24 CCU on 25K visits (949/1M). 88% likes, 10 favorites per 1K visits. Visits coming in 4.4x faster than its lifetime average. Up 0% CCU vs 3 days ago. Updated today. 5 gamepasses. Your AI: 72/100.",
+   "age": 41,
+   "nite": true
+  },
+  {
+   "rank": 118,
+   "uid": 10774749959,
+   "place_id": 138413388500800,
+   "name": "\ud83e\uddbe +1 Mecha Construction",
+   "creator": "Scruffy Games",
+   "ccu": 26,
+   "visits": 7673,
+   "per_m": 3388,
+   "like": 0.875,
+   "g3": null,
+   "ai": 82,
+   "tier": "C",
+   "partner": "Locked In / Looped",
+   "why": "Seed: +1 speed while riding a mecha, with wall-running and climbing. 26 CCU on 7.7K visits (3,388/1M). 88% likes, 129 favorites per 1K visits. Updated today. No gamepasses yet. Your AI: 82/100.",
+   "age": 14,
+   "nite": true
+  },
+  {
+   "rank": 119,
+   "uid": 10772876434,
+   "place_id": 130303756434319,
+   "name": "Hatch & Slash [\ud83c\udf32THE WILDS]",
+   "creator": "Hatch & Slash",
+   "ccu": 22,
+   "visits": 20721,
+   "per_m": 1061,
+   "like": 0.858,
+   "g3": null,
+   "ai": 76,
+   "tier": "C",
+   "partner": "Looped / Increates",
+   "why": "Seed: Hatch 80+ pixel monsters and raid dungeons with up to 4 friends. 22 CCU on 21K visits (1,061/1M). 86% likes, 71 favorites per 1K visits. Updated 1d ago. 10 gamepasses. Your AI: 76/100.",
+   "age": 25,
+   "nite": true
+  },
+  {
+   "rank": 120,
+   "uid": 10767956960,
+   "place_id": 104218202464771,
+   "name": "[\u2604\ufe0f] Fight as Your Pet!",
+   "creator": "1999Studios",
+   "ccu": 33,
+   "visits": 27792,
+   "per_m": 1187,
+   "like": 0.895,
+   "g3": 0.03,
+   "ai": 80,
+   "tier": "C",
+   "partner": "Increates / Indigo",
+   "why": "Seed: Catch pets with capsules and battle area bosses in real time. 33 CCU on 28K visits (1,187/1M). 90% likes, 97 favorites per 1K visits. Visits coming in 2.9x faster than its lifetime average. Up 3% CCU vs 3 days ago. Updated today. 5 gamepasses. Your AI: 80/100.",
+   "age": 55,
+   "nite": true
+  },
+  {
+   "rank": 121,
    "uid": 10772459222,
    "place_id": 128223803884544,
    "name": "[\ud83c\udfe0] My KPOP Shop!",
@@ -2027,7 +2190,7 @@
    "nite": true
   },
   {
-   "rank": 113,
+   "rank": 122,
    "uid": 10770156268,
    "place_id": 106023074988106,
    "name": "Scrapyard Mechanics",
@@ -2045,7 +2208,7 @@
    "nite": true
   },
   {
-   "rank": 114,
+   "rank": 123,
    "uid": 10776359337,
    "place_id": 116556016357159,
    "name": "Risky Animal Rescue",
@@ -2063,7 +2226,7 @@
    "nite": true
   },
   {
-   "rank": 115,
+   "rank": 124,
    "uid": 10770483558,
    "place_id": 113270775045959,
    "name": "[UPD] Internet Cafe Tycoon",
@@ -2081,7 +2244,7 @@
    "nite": true
   },
   {
-   "rank": 116,
+   "rank": 125,
    "uid": 10773324203,
    "place_id": 113090452631406,
    "name": "[\u2728] Wizard Academy Tycoon",
@@ -2099,7 +2262,7 @@
    "nite": true
   },
   {
-   "rank": 117,
+   "rank": 126,
    "uid": 10772223560,
    "place_id": 112669139957148,
    "name": "Thrift Empire Tycoon",
@@ -2117,7 +2280,7 @@
    "nite": true
   },
   {
-   "rank": 118,
+   "rank": 127,
    "uid": 10773595035,
    "place_id": 132508477538687,
    "name": "[\ud83e\uddd1\u200d\ud83c\udf73] Giant Fish Chef",
@@ -2135,7 +2298,7 @@
    "nite": true
   },
   {
-   "rank": 119,
+   "rank": 128,
    "uid": 10774591960,
    "place_id": 98388481532725,
    "name": "Run A Diner",
@@ -2153,7 +2316,7 @@
    "nite": true
   },
   {
-   "rank": 120,
+   "rank": 129,
    "uid": 10769728018,
    "place_id": 132364744970372,
    "name": "\ud83d\udcb8Build A Rich Empire",
@@ -2171,7 +2334,7 @@
    "nite": true
   },
   {
-   "rank": 121,
+   "rank": 130,
    "uid": 10770516955,
    "place_id": 105865119710979,
    "name": "[\ud83e\udd50] My Pastry Shop",
@@ -2189,7 +2352,7 @@
    "nite": true
   },
   {
-   "rank": 122,
+   "rank": 131,
    "uid": 10771924267,
    "place_id": 110014315929762,
    "name": " [\ud83d\udc1f] Deep Sea Fishing",
@@ -2207,7 +2370,7 @@
    "nite": true
   },
   {
-   "rank": 123,
+   "rank": 132,
    "uid": 10773193963,
    "place_id": 126331286301728,
    "name": "Fix and Sell Cars \ud83d\udd27 [BETA]",
@@ -2225,7 +2388,7 @@
    "nite": true
   },
   {
-   "rank": 124,
+   "rank": 133,
    "uid": 10773319844,
    "place_id": 73746383554990,
    "name": "\u2660 Durak \u2013 Card Game",
@@ -2243,7 +2406,7 @@
    "nite": true
   },
   {
-   "rank": 125,
+   "rank": 134,
    "uid": 10774198278,
    "place_id": 95357582482637,
    "name": "[\ud83d\udeaa] Door Incremental",
@@ -2261,7 +2424,7 @@
    "nite": true
   },
   {
-   "rank": 126,
+   "rank": 135,
    "uid": 10774602439,
    "place_id": 119569395553585,
    "name": "Sell Food Online",
@@ -2279,7 +2442,7 @@
    "nite": true
   },
   {
-   "rank": 127,
+   "rank": 136,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "[MECH UPDT] Snipe a Monster",
@@ -2297,7 +2460,7 @@
    "nite": true
   },
   {
-   "rank": 128,
+   "rank": 137,
    "uid": 10772174748,
    "place_id": 77704724092701,
    "name": "[\ud83c\udf63] Run a Sushi Restaurant",
@@ -2315,7 +2478,7 @@
    "nite": true
   },
   {
-   "rank": 129,
+   "rank": 138,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[\u231a] Sell Watches!",
@@ -2333,7 +2496,7 @@
    "nite": true
   },
   {
-   "rank": 130,
+   "rank": 139,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE\ud83c\udf89] Eternal Mining Incremental",
@@ -2351,7 +2514,7 @@
    "nite": true
   },
   {
-   "rank": 131,
+   "rank": 140,
    "uid": 10766628700,
    "place_id": 76275261369040,
    "name": "[ \ud83d\udc7d ] Build a Mining Factory \u26cf\ufe0f",
@@ -2369,7 +2532,7 @@
    "nite": true
   },
   {
-   "rank": 132,
+   "rank": 141,
    "uid": 10774464152,
    "place_id": 88452215181406,
    "name": "[\ud83d\udd2b\ud83d\udd142 NEW JOBS] Pet Hunt Party \ud83d\udc3e RPG",
@@ -2387,7 +2550,7 @@
    "nite": true
   },
   {
-   "rank": 133,
+   "rank": 142,
    "uid": 10772030035,
    "place_id": 79037272865124,
    "name": "[\ud83c\udfa9] Mafia Manager",
@@ -2405,7 +2568,7 @@
    "nite": true
   },
   {
-   "rank": 134,
+   "rank": 143,
    "uid": 10773655005,
    "place_id": 91699600976100,
    "name": "[BARU] KAMPUNG GAIB ( CHAPTER 2 )",
@@ -2423,7 +2586,7 @@
    "nite": true
   },
   {
-   "rank": 135,
+   "rank": 144,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -2441,7 +2604,7 @@
    "nite": true
   },
   {
-   "rank": 136,
+   "rank": 145,
    "uid": 10775353737,
    "place_id": 115341317695816,
    "name": "Throw Bait For Animals",
@@ -2459,7 +2622,7 @@
    "nite": true
   },
   {
-   "rank": 137,
+   "rank": 146,
    "uid": 10772052754,
    "place_id": 126585392797873,
    "name": "Mine a Dungeon [\ud83d\udc79BOSSES]",
@@ -2477,7 +2640,7 @@
    "nite": true
   },
   {
-   "rank": 138,
+   "rank": 147,
    "uid": 10773928268,
    "place_id": 137847748349789,
    "name": "+1 Robot Boxing Evolution",
@@ -2495,7 +2658,7 @@
    "nite": true
   },
   {
-   "rank": 139,
+   "rank": 148,
    "uid": 10775092853,
    "place_id": 125688046049749,
    "name": "PRIMAL: Evolved (PLAYTEST 0.01)",
@@ -2513,7 +2676,7 @@
    "nite": true
   },
   {
-   "rank": 140,
+   "rank": 149,
    "uid": 10770055565,
    "place_id": 74421525414610,
    "name": "Throw a Weapon",
@@ -2531,7 +2694,7 @@
    "nite": true
   },
   {
-   "rank": 141,
+   "rank": 150,
    "uid": 10775412556,
    "place_id": 76319701909002,
    "name": "Collect The Emojis",
@@ -2549,7 +2712,7 @@
    "nite": true
   },
   {
-   "rank": 142,
+   "rank": 151,
    "uid": 10776176370,
    "place_id": 72746154142907,
    "name": " RO-CAM [6v6 Tactical Shooter] (NEW SOUNDS)",
@@ -2567,7 +2730,7 @@
    "nite": true
   },
   {
-   "rank": 143,
+   "rank": 152,
    "uid": 10773730225,
    "place_id": 92935057600826,
    "name": "[W3] Halloween Incremental",
