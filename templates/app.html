@@ -806,7 +806,20 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .sitem { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: pointer; font-size: 13px; user-select: none; }
 .sitem:hover { background: var(--hover); }
 .sitem input { accent-color: var(--green); margin: 0; width: 16px !important; height: 16px; flex: none; padding: 0; }
-.sitem { justify-content: flex-start; text-align: left; line-height: 1.35; }
+.sitem { justify-content: flex-start; text-align: left; line-height: 1.35; cursor: default; padding: 6px 8px 6px 10px; }
+.sitem .sl { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.sitem.drop { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+.pics { display: flex; align-items: center; gap: 6px; flex: none; }
+.pic { position: relative; width: 34px; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line-2); flex: none; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.pic:hover img { transform: scale(1.15); }
+.pic button { position: absolute; top: 0; right: 0; width: 15px; height: 15px; border: 0; padding: 0; line-height: 13px; font-size: 13px;
+  background: rgba(0,0,0,.75); color: #fff; border-radius: 0 0 0 5px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.pic:hover button { opacity: 1; }
+.pic-add { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px dashed var(--line-2);
+  color: var(--text-3); font-size: 12px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.pic-add:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.sitem.got .pic-add { border-color: rgba(63,178,127,.35); }
 .sitem.got { border-color: rgba(63,178,127,.35); color: var(--text); background: var(--green-soft); }
 .best { border: 1px solid rgba(99,102,241,.45); background: var(--accent-soft); border-radius: var(--r); padding: 12px; display: grid; gap: 8px; }
 .best .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #a5b4fc; font-weight: 700; }
@@ -827,6 +840,122 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .ohead .del-btn:hover { color: var(--red); background: var(--red-soft); border-color: rgba(229,72,77,.3); }
 .deal-end { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 860px) { .deal-cols, .steps { grid-template-columns: 1fr; } }
+
+/* ===================== MOTION v4 ===================== */
+/* All of this obeys the Settings → Animations switch: the global data-motion / reduced-motion rules kill it. */
+:root { --ease-out: cubic-bezier(.16,1,.3,1); --ease-spring: cubic-bezier(.34,1.56,.64,1); }
+
+/* ---- loading screen: logo draws itself, letters rise, bar fills, then the app zooms in ---- */
+#splash { overflow: hidden; }
+#splash .glow { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -300px 0 0 -260px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(99,102,241,.32), rgba(99,102,241,.08) 55%, transparent 72%); filter: blur(10px);
+  animation: spGlow 2.6s ease-in-out infinite; pointer-events: none; }
+#splash .ring2 { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -96px 0 0 -60px; border-radius: 50%;
+  border: 1.5px solid rgba(129,140,248,.5); opacity: 0; animation: spRing 2.2s var(--ease-out) .55s infinite; pointer-events: none; }
+#splash .ring2.b { animation-delay: 1.3s; }
+#splash > div { position: relative; z-index: 1; }
+#splash .lg { animation: spLogo .9s var(--ease-spring) both; }
+#splash .lg .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: spDraw .8s var(--ease-out) forwards; }
+#splash .lg .draw.d2 { animation-delay: .25s; }
+#splash .lg .draw.d3 { animation-delay: .45s; }
+#splash .lg .sweep { opacity: 0; animation: spFade .4s ease .55s forwards, spin 1.6s linear .55s infinite !important; }
+#splash .t { display: flex; gap: 1px; }
+#splash .t span { display: inline-block; opacity: 0; transform: translateY(12px); filter: blur(6px); animation: spLetter .55s var(--ease-out) forwards; }
+#splash .bar { width: 180px !important; position: relative; }
+body:has(#splash) #dmb-btn, body:has(#splash) #dmb { visibility: hidden; }
+#splash .bar i { animation: spFill 1.15s var(--ease-out) .35s both !important; width: 0; transform: none !important;
+  background: linear-gradient(90deg, #6366f1, #a5b4fc) !important; box-shadow: 0 0 12px rgba(129,140,248,.8); }
+#splash .tag { margin-top: 12px; font-size: 12px; color: var(--text-3); opacity: 0; animation: spFade .5s ease .7s forwards; letter-spacing: .02em; }
+#splash.gone { opacity: 0 !important; visibility: hidden; transition: opacity .55s ease .05s, visibility .6s !important; }
+#splash.gone > div { transform: scale(1.12); filter: blur(8px); opacity: 0; transition: transform .6s var(--ease-out), filter .6s, opacity .45s; }
+#splash.gone .glow { transform: scale(1.8); opacity: 0; transition: transform .7s var(--ease-out), opacity .6s; }
+body.revealing .shell { animation: appIn .8s var(--ease-out) both; }
+@keyframes spGlow { 50% { transform: scale(1.12); opacity: .75; } }
+@keyframes spRing { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes spLogo { from { transform: scale(.4) rotate(-18deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spDraw { to { stroke-dashoffset: 0; } }
+@keyframes spFade { to { opacity: 1; } }
+@keyframes spLetter { to { opacity: 1; transform: none; filter: none; } }
+@keyframes spFill { 0% { width: 0; } 60% { width: 72%; } 100% { width: 100%; } }
+@keyframes appIn { from { opacity: 0; transform: scale(.975); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---- page + content entrances: softer, blur-in, staggered ---- */
+#page.anim-in { animation: pageIn4 .45s var(--ease-out) both !important; }
+.enter { animation: riseBlur .6s var(--ease-out) both !important; animation-delay: calc(var(--i, 0) * 50ms) !important; }
+@keyframes pageIn4 { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes riseBlur { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+#page.fresh .page-h h1 { animation: titleIn .6s var(--ease-out) both; }
+#page.fresh .page-h p { animation: titleIn .6s var(--ease-out) .08s both; }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-10px); letter-spacing: .02em; } to { opacity: 1; transform: none; } }
+
+/* ---- cursor spotlight on cards ---- */
+.card, .ocard, .dbox, .todo-card, .stat { --mx: 50%; --my: 50%; }
+.spot { position: relative; isolation: isolate; }
+.spot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(129,140,248,.15), transparent 45%); }
+.spot::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s; padding: 1px;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(165,180,252,.55), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.spot:hover::after, .spot:hover::before { opacity: 1; }
+.card:hover, .ocard:hover, .todo-card:hover { transform: translateY(-2px); }
+.card, .ocard, .todo-card { transition: transform .35s var(--ease-out), border-color .25s !important; }
+
+/* ---- buttons ---- */
+.btn { transition: transform .18s var(--ease-out), background .2s, border-color .2s, color .2s, box-shadow .25s !important; }
+.btn:active:not(:disabled) { transform: scale(.955); }
+.btn-p, .btn-g { position: relative; overflow: hidden; }
+.btn-p::after, .btn-g::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-20deg); }
+.btn-p:hover::after, .btn-g:hover::after { animation: shine .75s var(--ease-out); }
+.btn-p:hover { box-shadow: 0 6px 22px -6px rgba(99,102,241,.7); }
+.btn-g:hover { box-shadow: 0 6px 22px -6px rgba(63,178,127,.6); }
+@keyframes shine { to { left: 130%; } }
+.ripple { display: block !important; background: rgba(255,255,255,.22) !important; }
+
+/* ---- sidebar: sliding active indicator ---- */
+#nav { position: relative; }
+.nav-glider { position: absolute; left: 0; right: 0; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid rgba(99,102,241,.3);
+  pointer-events: none; z-index: 0; transition: transform .45s var(--ease-spring), height .3s var(--ease-out), opacity .2s; opacity: 0; }
+.nav-glider::before { content: ''; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+#nav.glide .nav { position: relative; z-index: 1; }
+#nav.glide .nav.on { background: transparent !important; box-shadow: none !important; }
+#nav .nav .i { transition: transform .3s var(--ease-spring); }
+#nav .nav:hover .i { transform: scale(1.15) rotate(-6deg); }
+
+/* ---- small delights ---- */
+input[type=checkbox]:checked { animation: tick .35s var(--ease-spring); }
+@keyframes tick { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.sitem { transition: background .25s, border-color .25s, transform .2s var(--ease-out); }
+.sitem:active { transform: scale(.985); }
+.pbar i { transition: width .7s var(--ease-out) !important; position: relative; overflow: hidden; }
+.pbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: barShine 2.2s ease-in-out infinite; transform: translateX(-100%); }
+@keyframes barShine { 60%, 100% { transform: translateX(100%); } }
+.stp.on { animation: stepPulse 2.4s ease-in-out infinite; }
+#page.fresh .stp.on .n { animation: popIn .5s var(--ease-spring) both; }
+@keyframes stepPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } 50% { box-shadow: 0 0 0 4px rgba(99,102,241,.16); } }
+#page.fresh .deal-next { animation: riseBlur .55s var(--ease-out) .12s both; }
+.deal-next .btn-p, .best .btn-p { animation: nudge 3.5s ease-in-out 1.2s infinite; }
+@keyframes nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateX(3px); } 96% { transform: translateX(-2px); } }
+.pill { transition: transform .25s var(--ease-spring); }
+.pill:hover { transform: scale(1.06); }
+.thumb img, .ohead img { transition: transform .5s var(--ease-out); }
+.ohead:hover img, .trow:hover .thumb img { transform: scale(1.08); }
+#toast.show { animation: toast4 .5s var(--ease-spring) both !important; }
+@keyframes toast4 { from { opacity: 0; transform: translate(-50%, 30px) scale(.85); filter: blur(4px); } to { opacity: 1; transform: translate(-50%, 0); filter: none; } }
+details.deal-more[open] > .inner { animation: riseBlur .4s var(--ease-out) both; }
+#topbar.on { box-shadow: 0 0 12px rgba(129,140,248,.9); }
+
+/* ---- ambient aurora (very faint, behind everything) ---- */
+#aurora { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#aurora i { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; filter: blur(90px); opacity: .07; }
+#aurora i:nth-child(1) { background: #6366f1; top: -18vw; left: 10vw; animation: au1 26s ease-in-out infinite alternate; }
+#aurora i:nth-child(2) { background: #22d3ee; bottom: -22vw; right: -8vw; opacity: .05; animation: au2 32s ease-in-out infinite alternate; }
+#aurora i:nth-child(3) { background: #a855f7; top: 30vh; left: -16vw; opacity: .045; animation: au3 38s ease-in-out infinite alternate; }
+@keyframes au1 { to { transform: translate(30vw, 12vh) scale(1.2); } }
+@keyframes au2 { to { transform: translate(-28vw, -10vh) scale(1.15); } }
+@keyframes au3 { to { transform: translate(24vw, -14vh) scale(1.25); } }
+html[data-motion="off"] #aurora { display: none; }
+@media (prefers-reduced-motion: reduce) { html[data-motion="auto"] #aurora { display: none; } }
 </style>
 </head>
 <body>
@@ -856,8 +985,9 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 </div>
 
 <div id="topbar"></div>
-<div id="splash"><div><div class="lg"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw-sp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><g class="sweep"><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw-sp)"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></g><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/></svg></div>
-<div class="t">Dashy</div><div class="bar"><i></i></div></div></div>
+<div id="splash"><div><div class="lg"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw-sp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect class="draw" pathLength="1" x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><g class="sweep"><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw-sp)"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></g><circle class="draw d2" pathLength="1" cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path class="draw d3" pathLength="1" d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/></svg></div>
+<div class="t"><span style="animation-delay:.42s">D</span><span style="animation-delay:.48s">a</span><span style="animation-delay:.54s">s</span><span style="animation-delay:.60s">h</span><span style="animation-delay:.66s">y</span></div><div class="bar"><i></i></div><div class="tag">Scouting the next big game…</div></div><span class="glow"></span><span class="ring2"></span><span class="ring2 b"></span></div>
+<div id="aurora"><i></i><i></i><i></i></div>
 <div class="shell">
   <aside class="side">
     <div class="brand">
@@ -919,6 +1049,7 @@ const IC = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
 };
 const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
 
@@ -1993,6 +2124,34 @@ function head(g, right='') {
       <div class="tsub num">${fmt(g.ccu)} CCU · ${short(g.visits)} visits · ${esc(g.creator || 'unknown owner')}${g.creator_type === 'Group' ? ' (group)' : ''}</div>
     </div>${right}${g.status && g.status !== 'new' ? `<button class="btn btn-q btn-sm del-btn" title="Delete from my pipeline" onclick="forgetGame(${g.uid})">${ic('trash', 14)}</button>` : ''}</div>`;
 }
+// Analytics pictures per stat on the pipeline card
+async function picUpload(uid, stat, files) {
+  files = [...(files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) return toast('Pick image files', true);
+  const fd = new FormData(); fd.append('uid', uid); fd.append('stat', stat);
+  files.forEach(f => fd.append('file', f, f.name || 'screenshot.png'));
+  toast(`Uploading ${files.length} picture${files.length > 1 ? 's' : ''}…`);
+  try {
+    const r = await fetch('/api/desk/pics', {method: 'POST', body: fd}), j = await r.json();
+    if (!r.ok || j.error) return toast(j.error || `Upload failed (${r.status})`, true);
+    toast(`${j.files.length} picture${j.files.length > 1 ? 's' : ''} added`);
+  } catch (e) { return toast('Upload failed: ' + e.message, true); }
+  loadBoard(true);
+}
+function picDrag(e, el) { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('drop'); } }
+function picDrop(e, el, uid, stat) { e.preventDefault(); el.classList.remove('drop'); picUpload(uid, stat, e.dataTransfer.files); }
+async function picDel(fid) {
+  if (!confirm('Remove this picture from the game\'s analytics?')) return;
+  await api('/api/analytics/pack', {action: 'delete_file', file_id: fid}); loadBoard(true);
+}
+// Ctrl+V a screenshot while the mouse is over a stat row
+document.addEventListener('paste', e => {
+  if (typing()) return;
+  const row = document.querySelector('.sitem:hover'); if (!row) return;
+  const files = [...(e.clipboardData?.files || [])]; if (!files.length) return;
+  const m = (row.getAttribute('ondrop') || '').match(/picDrop\(event, this, (\d+), '(\w+)'\)/); if (!m) return;
+  e.preventDefault(); picUpload(+m[1], m[2], files);
+});
 async function forgetGame(uid) {
   const g = [...S.board.followups, ...S.board.waiting, ...S.board.talking].find(x => x.uid === uid);
   if (!confirm(`Delete ${g ? g.name : 'this game'} from your pipeline?\n\nIts stats, studio submissions and notes are wiped and it won't come back in scans. This can't be undone.`)) return;
@@ -2150,7 +2309,12 @@ function oTalking() {
         <div class="dbox">
           <h4><span class="n">1</span>Stats from the owner<span class="r">${done} of ${total}</span></h4>
           <div class="pbar ${statsOk ? 'full' : ''}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>
-          ${B.stat_items.map(([k, label]) => `<label class="sitem ${o.stats[k] ? 'got' : ''}"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('')}
+          ${B.stat_items.map(([k, label]) => { const pics = (g.pics || {})[k] || []; return `<div class="sitem ${o.stats[k] ? 'got' : ''}" ondragover="picDrag(event, this)" ondragleave="this.classList.remove('drop')" ondrop="picDrop(event, this, ${g.uid}, '${k}')">
+            <label class="sl"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)"><span>${esc(label)}</span></label>
+            <div class="pics">${pics.map(p => `<span class="pic"><a href="/api/analytics/file/${p.id}" target="_blank" title="${esc(p.filename)}"><img src="/api/analytics/file/${p.id}" loading="lazy" alt=""></a><button title="Remove picture" onclick="picDel(${p.id})">×</button></span>`).join('')}
+              <label class="pic-add" title="Add analytics pictures (or drop / paste them here)">${ic('image', 13)}${pics.length ? '' : '<span>Add</span>'}<input type="file" accept="image/*" multiple hidden onchange="picUpload(${g.uid}, '${k}', this.files)"></label></div>
+          </div>`; }).join('')}
+          <div class="small faint">Add analytics pictures to each stat: they tick it off and are saved to the game's analytics pack (for tickets and /sendgame). Tip: hover a row and press Ctrl+V to paste a screenshot.</div>
           <div class="row-gap">
             <button class="btn btn-s btn-sm" onclick="copyScript('go_to')">${ic('copy', 13)}Stats request</button>
             <button class="btn btn-s btn-sm" onclick="copyScript('stats')">${ic('copy', 13)}Full stats list</button>
@@ -2558,6 +2722,65 @@ function countUp(root) {
     el.textContent = m[1] + '0' + m[3];
     requestAnimationFrame(step);
   });
+}
+
+
+// ===================== MOTION v4 =====================
+// Cursor spotlight on cards, sliding sidebar indicator, loading bar while the site talks to the server.
+const SPOT_SEL = '.card, .ocard, .dbox, .todo-card, .stat';
+function spotify(root) { root.querySelectorAll(SPOT_SEL).forEach(el => el.classList.add('spot')); }
+let _spotEl = null;
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest && e.target.closest('.spot');
+  if (!el) return;
+  _spotEl = el;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  el.style.setProperty('--my', `${e.clientY - r.top}px`);
+}, {passive: true});
+function glide() {
+  const nav = $('#nav'); if (!nav) return;
+  let g = nav.querySelector('.nav-glider');
+  const on = nav.querySelector('.nav.on');
+  if (!g) { g = document.createElement('div'); g.className = 'nav-glider'; nav.prepend(g); }
+  nav.classList.add('glide');
+  if (!on) { g.style.opacity = 0; return; }
+  const y = on.offsetTop, h = on.offsetHeight;
+  const first = !g.dataset.y;
+  if (first || calm()) { g.style.transition = 'none'; requestAnimationFrame(() => (g.style.transition = '')); }
+  g.style.transform = `translateY(${y}px)`; g.style.height = `${h}px`; g.style.opacity = 1; g.dataset.y = y;
+}
+const _render4 = render;
+render = function () {
+  // keep the glider across the nav re-render so it slides from the old spot to the new one
+  const old = $('#nav')?.querySelector('.nav-glider');
+  _render4();
+  const nav = $('#nav');
+  if (old && nav && !nav.querySelector('.nav-glider')) nav.prepend(old);
+  requestAnimationFrame(glide);
+  const pg = $('#page');
+  spotify(pg);
+  // "fresh" = first real render of a page: headings and hints animate in once, not on every 60s refresh
+  const real = !pg.querySelector('.sk');
+  pg.classList.toggle('fresh', real && S.freshPage !== S.page);
+  if (real) S.freshPage = S.page;
+};
+// Finished entrance animations hand control back (so hover lift works)
+document.addEventListener('animationend', e => { if (e.animationName === 'riseBlur' && e.target.classList.contains('enter')) e.target.classList.remove('enter'); });
+window.addEventListener('resize', () => requestAnimationFrame(glide));
+// Thin glowing bar at the top while any /api request is in flight
+{
+  let inflight = 0, t = null;
+  const bar = () => document.getElementById('topbar');
+  const _f = window.fetch.bind(window);
+  window.fetch = async (...a) => {
+    const u = String(a[0] && a[0].url || a[0] || '');
+    const track = u.includes('/api/');
+    if (track && ++inflight === 1) { clearTimeout(t); t = setTimeout(() => bar()?.classList.add('on'), 120); }
+    try { return await _f(...a); }
+    finally { if (track && --inflight === 0) { clearTimeout(t); setTimeout(() => bar()?.classList.remove('on'), 180); } }
+  };
 }
 
 
@@ -3099,10 +3322,14 @@ loadUser();
   const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude'];
   go(valid.includes(h) ? h : 'home');
   const sp = document.getElementById('splash');
-  setTimeout(() => sp && sp.classList.add('gone'), 650);
-  setTimeout(() => sp && sp.remove(), 1200);
+  // Full intro once per browser session, a quick one after that, none with animations off
+  let first = true; try { first = !sessionStorage.getItem('introSeen'); sessionStorage.setItem('introSeen', '1'); } catch (e) {}
+  const hold = calm() ? 0 : first ? 1550 : 700;
+  if (!first && sp) sp.querySelectorAll('*').forEach(el => { el.style.animationDuration = '.35s'; el.style.animationDelay = '0s'; });
+  setTimeout(() => { if (sp) sp.classList.add('gone'); if (!calm()) { document.body.classList.add('revealing'); setTimeout(() => document.body.classList.remove('revealing'), 900); } }, hold);
+  setTimeout(() => sp && sp.remove(), hold + 650);
   let seen = '1'; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
-  if (!seen) setTimeout(tourOpen, 1300);
+  if (!seen) setTimeout(tourOpen, hold + 700);
 })();
 
 </script>

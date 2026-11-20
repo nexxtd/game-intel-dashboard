@@ -1352,6 +1352,42 @@ async def api_analytics_upload(request):
     return web.json_response({"ok": True, "files": saved})
 
 
+async def api_desk_pics(request):
+    """Pipeline card: add analytics screenshots for one stat of a game. They go into that game's analytics
+    pack (same place as the Analytics page and /sendgame), and the stat is ticked as received."""
+    import analytics
+    reader = await request.multipart()
+    uid, stat, saved = None, None, []
+    try:
+        while (part := await reader.next()) is not None:
+            if part.name == "uid":
+                uid = int(await part.text())
+            elif part.name == "stat":
+                stat = (await part.text()).strip()
+            elif part.name == "file" and uid and stat:
+                if stat not in pipeline.STAT_SECTION:
+                    return web.json_response({"error": f"Unknown stat {stat}"}, status=400)
+                if not _may_change(request, uid):
+                    return web.json_response({"error": "A teammate already contacted this game."}, status=403)
+                data = await part.read(decode=False)
+                if not data:
+                    continue
+                if len(data) > 15_000_000:
+                    return web.json_response({"error": f"{part.filename} is over 15 MB"}, status=400)
+                info = pipeline.game_info(uid)
+                place = re.search(r"/games/(\d+)", info.get("url") or "")
+                pack = analytics.pack_for_universe(uid, info.get("name") or f"Universe {uid}", int(place.group(1)) if place else None)
+                saved.append(analytics.add_file(pack["id"], pipeline.STAT_SECTION[stat], part.filename or "screenshot.png", bytes(data)))
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    if saved and uid:
+        o = pipeline._row(uid)
+        if not o["stats"].get(stat):
+            o["stats"][stat] = True
+            pipeline.update(uid, stats=o["stats"])
+    return web.json_response({"ok": True, "files": saved})
+
+
 async def api_analytics_file(request):
     import analytics
     fp = analytics.file_path(int(request.match_info["fid"]))
@@ -2019,6 +2055,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/analytics/pack", api_analytics_pack)
     app.router.add_post("/api/analytics/upload", api_analytics_upload)
     app.router.add_get("/api/analytics/file/{fid}", api_analytics_file)
+    app.router.add_post("/api/desk/pics", api_desk_pics)
     app.router.add_get("/api/dmbot", api_dmbot)
     app.router.add_post("/api/dmbot", api_dmbot_generate)
     app.router.add_get("/api/last_viewed", api_last_viewed)

@@ -105,6 +105,26 @@ STAT_ITEMS = [
     ("demographics", "Demographics"),
     ("retention", "Retention (full page)"),
 ]
+# Which analytics-pack section (analytics.SECTIONS) holds the screenshots for each stat
+STAT_SECTION = {"benchmarks": "overview", "revenue": "hourly_revenue", "acquisitions": "acquisition",
+                "demographics": "demographics", "retention": "retention"}
+_SECTION_STATS = {"overview": "benchmarks", "hourly_revenue": "revenue", "creator_rewards": "revenue",
+                  "acquisition": "acquisitions", "demographics": "demographics", "retention": "retention"}
+
+
+def stat_pics(uid: int) -> dict:
+    """{stat_key: [{id, filename}]} from the game's analytics pack (empty if it has none)."""
+    out: dict = {}
+    try:
+        rows = DB.execute("SELECT f.id, f.section, f.filename FROM analytics_files f JOIN analytics_packs p ON p.id=f.pack_id "
+                          "WHERE p.universe_id=? ORDER BY f.ts, f.rowid", (int(uid),)).fetchall()
+    except Exception:
+        return out
+    for fid, section, fn in rows:
+        k = _SECTION_STATS.get(section)
+        if k:
+            out.setdefault(k, []).append({"id": fid, "filename": fn})
+    return out
 
 DEFAULT_STUDIOS = [
     "Indigo", "Misfits", "Creator Exchange", "Xolbor", "Increates", "Locked In", "Looped",
@@ -491,6 +511,7 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
                 waiting.append(item)
         elif status in ("replied", "interested"):
             item["stats_done"] = sum(1 for k, _ in STAT_ITEMS if o["stats"].get(k))
+            item["pics"] = stat_pics(uid)
             item["idle_days"] = round((now - (lead_ts or now)) / 86400, 1)
             talking.append(item)
     # Balance deal/ML fit with contact readiness so high-fit ready leads top the queue
