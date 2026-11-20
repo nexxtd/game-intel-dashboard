@@ -15,11 +15,12 @@ import web
 from engine import rbx, analyze, dm_text, run_scan
 
 intents = discord.Intents.default()
+intents.message_content = True   # needed to read questions in #ask-the-bot (enabled in the Developer Portal)
 client = discord.Client(intents=intents)
 tree = app_commands.CommandTree(client)
 
 import discord_ai
-discord_ai.register(client, rbx)   # the AI scout answers your DMs (same brain as the WhatsApp bot)
+discord_ai.register(client, rbx)   # the AI scout answers DMs and #ask-the-bot threads (same brain as the WhatsApp bot)
 
 import dm_bot
 dm_bot.register(tree, client)

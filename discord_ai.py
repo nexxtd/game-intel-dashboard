@@ -3,6 +3,8 @@
 Text, game links, analytics screenshots (attach them, with or without a question), "good", "contacted <link>",
 "learn: ..." all work the same way and share the same memory, lessons and site updates as WhatsApp.
 Only answers DMs from DISCORD_TAG_USER (you) and any ids in DISCORD_ALLOWED; everyone else is ignored.
+Also answers in #ask-the-bot (config.HELP_CHANNEL_ID): each new post gets its own thread, for those ids plus
+anyone with a config.HELP_ROLES role. Same per-person memory as their DMs.
 Runs inside bot.py (Discord needs a live connection to receive messages, so the PC/bot must be running).
 """
 import asyncio
@@ -59,15 +61,49 @@ async def _images_of(m: discord.Message) -> list[dict]:
     return out
 
 
+def _help_channel_id() -> int:
+    import config
+    return config.HELP_CHANNEL_ID
+
+
+def _may_use_help(m: discord.Message) -> bool:
+    """In #ask-the-bot: you, DISCORD_ALLOWED ids, and anyone with a HELP_ROLES role (Admin, Scout)."""
+    import config
+    if str(m.author.id) in _allowed():
+        return True
+    return any(r.name.lower() in config.HELP_ROLES for r in getattr(m.author, "roles", []))
+
+
+async def _help_target(m: discord.Message):
+    """Where to answer a server message, or None to ignore it.
+    A new post in #ask-the-bot gets its own thread; replies inside those threads are answered in place."""
+    hid = _help_channel_id()
+    if not hid or m.guild is None:
+        return None
+    ch = m.channel
+    if isinstance(ch, discord.Thread) and ch.parent_id == hid:
+        return ch
+    if getattr(ch, "id", None) != hid:
+        return None
+    first = (m.content.strip().splitlines() or ["screenshots"])[0]
+    name = f"{m.author.display_name}: {first}"[:90]
+    try:
+        return await m.create_thread(name=name, auto_archive_duration=1440)
+    except discord.HTTPException as e:
+        print("discord_ai: couldn't open thread:", e)
+        return ch
+
+
 def register(client: discord.Client, rbx) -> None:
-    async def _answer(uid: int, channel: discord.DMChannel):
-        b = _buf.get(uid)
+    async def _answer(uid: int, channel):
+        key = (uid, channel.id)
+        b = _buf.get(key)
         if not b:
             return
         await asyncio.sleep(QUIET_S)
-        if _buf.get(uid) is not b:   # a newer message restarted the wait
+        if _buf.get(key) is not b:   # a newer message restarted the wait
             return
-        _buf.pop(uid, None)
+        _buf.pop(key, None)
         text = "\n".join(t for t in b["texts"] if t)
         images = b["images"]
         import wa_scout
@@ -87,16 +123,37 @@ def register(client: discord.Client, rbx) -> None:
 
     @client.event
     async def on_message(m: discord.Message):
-        if m.author.bot or not isinstance(m.channel, discord.DMChannel) or str(m.author.id) not in _allowed():
+        if m.author.bot:
             return
+        if isinstance(m.channel, discord.DMChannel):
+            if str(m.author.id) not in _allowed():
+                return
+            target = m.channel
+        else:
+            in_help = m.guild is not None and _help_channel_id() and (
+                getattr(m.channel, "id", None) == _help_channel_id()
+                or (isinstance(m.channel, discord.Thread) and m.channel.parent_id == _help_channel_id()))
+            if not in_help:
+                return
+            if not _may_use_help(m):
+                await m.reply("You need the **Scout** role to use the bot. Ask an Admin.",
+                              mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                return
+            images_peek = m.attachments
+            if not m.content.strip() and not images_peek:
+                return
+            target = await _help_target(m)
+            if target is None:
+                return
         images = await _images_of(m)
         if not m.content.strip() and not images:
             return
-        old = _buf.get(m.author.id) or {"texts": [], "images": []}
+        key = (m.author.id, target.id)
+        old = _buf.get(key) or {"texts": [], "images": []}
         new = {"texts": old["texts"] + [m.content.strip()], "images": old["images"] + images}
-        _buf[m.author.id] = new   # replacing the dict tells the earlier wait to stand down
+        _buf[key] = new   # replacing the dict tells the earlier wait to stand down
         if images and not m.content.strip():
             n = len(new["images"])
-            await m.channel.send(f"📥 Got {n} screenshot{'s' if n != 1 else ''}, reading them now…",
-                                 allowed_mentions=discord.AllowedMentions.none())
-        asyncio.create_task(_answer(m.author.id, m.channel))
+            await target.send(f"📥 Got {n} screenshot{'s' if n != 1 else ''}, reading them now…",
+                              allowed_mentions=discord.AllowedMentions.none())
+        asyncio.create_task(_answer(m.author.id, target))
