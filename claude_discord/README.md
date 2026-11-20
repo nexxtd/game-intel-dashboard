@@ -24,3 +24,6 @@ The same rule is in the app (`wa_scout._is_easy`, model `EASY_MODEL`, default `c
 ## Threads
 In #ask-the-bot every question gets its own thread (`reply.py` creates it from the question and answers
 inside). `watch.py` also watches the active threads under that channel, so follow-ups in a thread are answered.
+
+## Running on Vercel instead (no session needed)
+`discord_poll.py` + `/api/discord/poll` do the same job from the site. See the repo README, "Discord on Vercel".
