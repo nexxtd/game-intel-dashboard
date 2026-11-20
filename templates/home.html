@@ -214,10 +214,17 @@ section.s { padding: 120px 0; position: relative; }
 .st { padding: 8px 13px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 13px; font-weight: 600; background: rgba(255,255,255,.03); transition: all .4s var(--ease); }
 .st.best { border-color: rgba(129,140,248,.6); background: rgba(99,102,241,.15); color: var(--accent-3); box-shadow: 0 0 24px -6px rgba(99,102,241,.8); }
 /* viz: alert */
-.alert { padding: 13px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); display: flex; gap: 11px; align-items: flex-start; }
-.alert .av { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #818cf8, #4f46e5); display: grid; place-items: center; flex: none; font-size: 15px; }
-.alert b { font-size: 13px; } .alert .t { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
-.alert .t em { color: var(--green); font-style: normal; font-weight: 600; }
+.alerts { display: grid; gap: 8px; }
+.alert { padding: 11px 12px; border-radius: 13px; background: rgba(255,255,255,.03); border: 1px solid var(--line); display: flex; gap: 11px; align-items: center; min-width: 0; }
+.alert .av { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.alert .ab { flex: 1; min-width: 0; }
+.alert .ah { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.alert b { font-size: 12.5px; white-space: nowrap; } .alert .tm { font-size: 11px; color: var(--text-3, #6b7280); flex: none; }
+.alert .t { font-size: 12.5px; color: var(--text-2); margin-top: 2px; display: flex; gap: 6px; min-width: 0; }
+.alert .t .gn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.alert .t em { color: var(--green); font-style: normal; font-weight: 600; flex: none; }
+.alert .t em.ai { color: var(--accent-3); }
+.pick .pn { flex: 0 1 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ping { position: absolute; top: 22px; right: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); animation: live 1.6s infinite; box-shadow: 0 0 0 0 rgba(244,114,182,.7); }
 
 /* devs band */
@@ -329,6 +336,7 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .lg.in .aring .fg { stroke-dashoffset: var(--off); }
 .aring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--accent-3); }
 .lg .open { position: absolute; inset: 0; z-index: 2; }
+.disclaim { margin-top: 22px; font-size: 12.5px; color: var(--text-3); max-width: 80ch; line-height: 1.6; }
 @media (max-width: 980px) { .lgrid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .lgrid { grid-template-columns: 1fr; } }
 
@@ -459,6 +467,7 @@ html.calm .rv { opacity: 1; transform: none; filter: none; }
       <span class="live-badge rv" style="--d:3"><span class="dot"></span><span id="live-n">Live</span></span>
     </div>
     <div class="lgrid" id="lgrid"></div>
+    <p class="disclaim rv">Games shown are public Roblox games our scanner is tracking. Names and images belong to their creators. Shown for information only, no partnership implied. Made one of these games and want it removed? Message the Dashy team and we'll take it down.</p>
   </div>
 </section>
 
@@ -514,16 +523,19 @@ html.calm .rv { opacity: 1; transform: none; filter: none; }
       <div class="tile w4 spot rv" data-viz>
         <span class="tag">AI picks</span><h3>An AI scout that learns our taste</h3>
         <p>It ranks every new game by how well it fits what our studios buy, and gets sharper with every game we mark good or bad.</p>
-        <div class="viz picks">
-          <div class="pick"><div class="thumb t1"></div>Sky Tycoon Rush<div class="bar"><i style="--w:91%"></i></div><span class="sc">91</span></div>
-          <div class="pick"><div class="thumb t3"></div>Pet Arena Legends<div class="bar"><i style="--w:84%;transition-delay:.15s"></i></div><span class="sc">84</span></div>
-          <div class="pick"><div class="thumb t2"></div>Boba Obby<div class="bar"><i style="--w:77%;transition-delay:.3s"></i></div><span class="sc">77</span></div>
+        <div class="viz picks" id="picks">
+          <div class="pick"><div class="thumb t1"></div><span class="pn">Sky Tycoon Rush</span><div class="bar"><i style="--w:91%"></i></div><span class="sc">91</span></div>
+          <div class="pick"><div class="thumb t3"></div><span class="pn">Pet Arena Legends</span><div class="bar"><i style="--w:84%;transition-delay:.15s"></i></div><span class="sc">84</span></div>
+          <div class="pick"><div class="thumb t2"></div><span class="pn">Boba Obby</span><div class="bar"><i style="--w:77%;transition-delay:.3s"></i></div><span class="sc">77</span></div>
         </div>
       </div>
       <div class="tile spot rv" style="--d:1" data-viz>
         <span class="ping"></span><span class="tag">Alerts</span><h3>First to know</h3>
         <p>Personal alert threads in Discord, only for the types you pick.</p>
-        <div class="viz"><div class="alert"><div class="av">📈</div><div><b>Watchlist breakout</b><div class="t">Sky Tycoon Rush <em>+164%</em> in 24h</div></div></div></div>
+        <div class="viz alerts" id="alerts">
+          <div class="alert"><div class="av thumb t1"></div><div class="ab"><div class="ah"><b>Watchlist breakout</b><span class="tm">now</span></div><div class="t"><span class="gn">Sky Tycoon Rush</span> <em>+164%</em></div></div></div>
+          <div class="alert"><div class="av thumb t3"></div><div class="ab"><div class="ah"><b>New AI pick</b><span class="tm">12m</span></div><div class="t"><span class="gn">Pet Arena Legends</span> <em class="ai">AI 84</em></div></div></div>
+        </div>
       </div>
       <div class="tile w3 spot rv" data-viz>
         <span class="tag">Outreach</span><h3>Conversations that go somewhere</h3>
@@ -659,6 +671,20 @@ html.calm .rv { opacity: 1; transform: none; filter: none; }
     if (a.growth != null && a.growth >= .05) set('g1grow', `${growTxt(a.growth)} players in 3 days`); else set('g1grow', `${a.per_m.toLocaleString()} players per 1M visits`);
     setIcon(document.getElementById('g1icon'), a.icon);
     if (b) { set('g2name', b.name); set('g2by', b.creator ? `by ${b.creator}` : 'on Roblox'); set('g2ccu', b.ccu.toLocaleString()); set('g2pm', b.per_m.toLocaleString()); set('g2ai', b.ai); setIcon(document.getElementById('g2icon'), b.icon); }
+    // AI picks + alerts tiles use real games too
+    const top = [...games].sort((x, y) => (y.ai || 0) - (x.ai || 0));
+    document.querySelectorAll('#picks .pick').forEach((p, i) => { const g = top[i]; if (!g) return;
+      p.querySelector('.pn').textContent = g.name; p.querySelector('.sc').textContent = g.ai ?? '–';
+      p.querySelector('.bar i').style.setProperty('--w', (g.ai || 0) + '%'); setIcon(p.querySelector('.thumb'), g.icon); });
+    const grower = [...games].filter(g => g.growth != null).sort((x, y) => y.growth - x.growth)[0] || a;
+    const pickG = top.find(g => g !== grower) || b;
+    const al = document.querySelectorAll('#alerts .alert');
+    const fillAlert = (el, g, title, badge, cls) => { if (!el || !g) return;
+      el.querySelector('b').textContent = title; el.querySelector('.gn').textContent = g.name;
+      const em = el.querySelector('em'); em.textContent = badge; em.className = cls; setIcon(el.querySelector('.av'), g.icon); };
+    if (grower.growth != null && grower.growth >= .05) fillAlert(al[0], grower, 'Watchlist breakout', growTxt(grower.growth), '');
+    else fillAlert(al[0], grower, 'Rising fast', `${short(grower.ccu)} playing`, '');
+    fillAlert(al[1], pickG, 'New AI pick', `AI ${pickG?.ai ?? '–'}`, 'ai');
     // the live grid
     const sec = document.getElementById('live'), grid = document.getElementById('lgrid');
     grid.innerHTML = games.map((g, i) => `<div class="lg spot rv" style="--d:${i % 4}">
