@@ -2,7 +2,8 @@
 import json, os, sys, time, urllib.request
 API = "https://discord.com/api/v10"; ME = "1569749094870814720"
 DM = ["1573074428001259641", "1571857796822204417", "1573074431717281904"]   # DMs with the server members
-CH = DM + ["1493334705112744040", "1569080383457464472", "1569749508794093708", "1570777230043385909"]
+ASK = ["1573287832976494642"]   # #ask-the-bot: every message gets an answer, no @mention needed
+CH = DM + ASK + ["1493334705112744040", "1569080383457464472", "1569749508794093708", "1570777230043385909"]
 ST = os.environ.get("WATCH_STATE", "/tmp/claude_discord_state.json")
 def get(p):
     r = urllib.request.urlopen(urllib.request.Request(API + p, headers={"User-Agent": "DiscordBot (scout, 1)"}), timeout=20)
@@ -22,8 +23,8 @@ while time.time() < end:
             st[c] = str(max(int(st.get(c, 0)), int(m["id"])))
             if init or m["author"]["id"] == ME: continue
             ref = (m.get("referenced_message") or {}).get("author", {}).get("id")
-            if any(u["id"] == ME for u in m.get("mentions", [])) or ref == ME or c in DM:
-                hits.append({"channel": c, "dm": c in DM, "id": m["id"], "author": m["author"]["username"],
+            if any(u["id"] == ME for u in m.get("mentions", [])) or ref == ME or c in DM or c in ASK:
+                hits.append({"channel": c, "dm": c in DM, "ask_channel": c in ASK, "id": m["id"], "author": m["author"]["username"],
                              "content": m["content"], "attachments": [a["url"] for a in m.get("attachments", [])]})
     json.dump(st, open(ST, "w")); init = False
     if hits:
