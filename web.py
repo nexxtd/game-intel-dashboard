@@ -1206,6 +1206,11 @@ async def api_desk_action(request: web.Request) -> web.Response:
     if uid is not None and act in ("opener", "followup", "opener_all", "sent", "replied", "proof", "ticket") and not b.get("prefetch"):
         db.set_last_viewed_game(uid, owner=str(b.get("owner") or ""))
 
+    if act == "forget":       # remove one game from my pipeline
+        ok = pipeline.forget(uid, _user_id(request))
+        return web.json_response({"ok": ok} if ok else {"error": "That game is in a teammate's pipeline."}, status=200 if ok else 403)
+    if act == "forget_all":   # Settings: reset all my games
+        return web.json_response({"ok": True, "removed": pipeline.forget_all(_user_id(request))})
     if act == "opener":
         return web.json_response(pipeline.opener_for(uid))
     if act == "followup":
@@ -1902,6 +1907,20 @@ async def api_auth_logout(request: web.Request) -> web.Response:
     return resp
 
 
+async def api_auth_ai_taste(request: web.Request) -> web.Response:
+    """Settings → Personalise the AI. GET: your text. POST {text}: save it."""
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        return _no_store({"text": await _in_thread(auth.set_ai_taste, user["id"], str(body.get("text") or ""))})
+    return _no_store({"text": await _in_thread(auth.get_ai_taste, user["id"]), "max": auth.AI_TASTE_MAX})
+
+
 async def api_auth_discord(request: web.Request) -> web.Response:
     """Link this account to Discord. GET: status. POST {action: 'code'} makes a one-time code, 'unlink' removes it."""
     user = request.get("user")
@@ -1984,6 +2003,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/auth/register", api_auth_register)
     app.router.add_post("/api/auth/login", api_auth_login)
     app.router.add_post("/api/auth/logout", api_auth_logout)
+    app.router.add_get("/api/auth/ai_taste", api_auth_ai_taste)
+    app.router.add_post("/api/auth/ai_taste", api_auth_ai_taste)
     app.router.add_get("/api/auth/discord", api_auth_discord)
     app.router.add_post("/api/auth/discord", api_auth_discord)
     app.router.add_get("/api/auth/profile", api_auth_profile)

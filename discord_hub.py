@@ -260,6 +260,16 @@ async def role_sync(client: discord.Client):
         save_subs(subs)
 
 
+@tasks.loop(seconds=60)
+async def heartbeat():
+    """Tell the Vercel poll (discord_poll.py) that bot.py is online, so only one of them answers."""
+    import auth, time
+    try:
+        await asyncio.to_thread(auth._kv_set, "discord_gateway_beat", str(int(time.time())))
+    except Exception as e:
+        print("hub heartbeat:", e)
+
+
 async def on_ready(client: discord.Client) -> None:
     """From bot.py's on_ready: registers the buttons (they keep working after restarts), refreshes panels."""
     if not getattr(client, "_hub_views", False):
@@ -269,6 +279,8 @@ async def on_ready(client: discord.Client) -> None:
     await ensure_panels(client)
     if not role_sync.is_running():
         role_sync.start(client)
+    if not heartbeat.is_running():
+        heartbeat.start()
 
 
 if __name__ == "__main__":

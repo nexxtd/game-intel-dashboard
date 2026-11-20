@@ -138,6 +138,13 @@ async def poll(rbx) -> dict:
     """Answer new messages. Returns a small report."""
     if not configured():
         return {"ok": False, "error": "DISCORD_TOKEN not set"}
+    try:   # bot.py (the PC) answers live while it's online; this poll only covers for it when it's off
+        import auth
+        beat = int(await asyncio.to_thread(auth._kv_get, "discord_gateway_beat") or 0)
+        if time.time() - beat < 180:
+            return {"ok": True, "skipped": "bot.py is online and answering"}
+    except Exception:
+        pass
     s = _store()
     if not _lock(s):
         return {"ok": True, "skipped": "another poll is running"}

@@ -757,7 +757,11 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 #qs-back { backdrop-filter: none; background: rgba(0,0,0,.6); }
 #topbar { background: var(--accent) !important; box-shadow: none !important; }
 #splash { background: var(--bg) !important; }
-#splash .lg { background: var(--accent) !important; box-shadow: none !important; }
+#splash .lg { background: none !important; box-shadow: none !important; width: 72px !important; height: 72px !important; margin: 0 auto; border-radius: 0 !important; }
+#splash > div { display: flex; flex-direction: column; align-items: center; }
+#splash .lg svg.mark { width: 100% !important; height: 100% !important; stroke: none !important; animation: none !important; }
+#splash .lg .sweep { transform-origin: 21px 23px; animation: spin 2s linear infinite; }
+#splash .t { font-size: 20px !important; margin-top: 16px !important; }
 .badge[style*="green"] { animation: none !important; }
 #gd .gd-kv:hover { transform: none; }
 ::-webkit-scrollbar-thumb { background: #2a2a2f; border-radius: 8px; }
@@ -774,6 +778,55 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
   .focus-prog .bar { flex-basis: 100%; }
 }
 /* ===================== REDESIGN v3: clean pro dark (end) ===================== */
+
+/* In-conversation deal card: 3 clear steps */
+.deal { display: grid; gap: 16px; }
+.deal-next { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid rgba(99,102,241,.28); }
+.deal-next.warn { background: var(--amber-soft); border-color: rgba(229,163,58,.3); }
+.deal-next.done { background: var(--green-soft); border-color: rgba(63,178,127,.3); }
+.deal-next .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; }
+.deal-next .txt { font-weight: 600; }
+.deal-next .grow { flex: 1; min-width: 0; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); color: var(--text-3); font-size: 12.5px; font-weight: 600; }
+.stp .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; border: 1px solid var(--line-2); flex: none; }
+.stp.on { color: var(--text); border-color: rgba(99,102,241,.5); background: var(--accent-soft); }
+.stp.on .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stp.ok { color: var(--green); }
+.stp.ok .n { background: var(--green-soft); border-color: rgba(63,178,127,.4); color: var(--green); }
+.stp .sub { margin-left: auto; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.deal-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dbox { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; align-content: start; background: var(--panel-2); }
+.dbox h4 { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.dbox h4 .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--hover); border: 1px solid var(--line-2); }
+.dbox h4 .r { margin-left: auto; font-weight: 500; color: var(--text-3); font-size: 12px; }
+.pbar { height: 6px; border-radius: 99px; background: var(--hover); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+.pbar.full i { background: var(--green); }
+.sitem { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: pointer; font-size: 13px; user-select: none; }
+.sitem:hover { background: var(--hover); }
+.sitem input { accent-color: var(--green); margin: 0; width: 16px !important; height: 16px; flex: none; padding: 0; }
+.sitem { justify-content: flex-start; text-align: left; line-height: 1.35; }
+.sitem.got { border-color: rgba(63,178,127,.35); color: var(--text); background: var(--green-soft); }
+.best { border: 1px solid rgba(99,102,241,.45); background: var(--accent-soft); border-radius: var(--r); padding: 12px; display: grid; gap: 8px; }
+.best .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #a5b4fc; font-weight: 700; }
+.best .nm { font-size: 15px; font-weight: 700; }
+.studio-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); font-size: 13px; }
+.studio-row .nm { font-weight: 600; flex: 1; min-width: 0; }
+.studio-row .why { color: var(--text-3); font-size: 11.5px; font-weight: 400; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-row.sent { border-color: rgba(63,178,127,.35); background: var(--green-soft); }
+.sent-tag { color: var(--green); font-size: 12px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.sent-tag:hover { text-decoration: line-through; }
+.deal-more { border-top: 1px solid var(--line); padding-top: 12px; }
+.deal-more > summary { cursor: pointer; list-style: none; color: var(--text-2); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.deal-more > summary::-webkit-details-marker { display: none; }
+.deal-more > summary::before { content: '▸'; transition: transform .15s; display: inline-block; }
+.deal-more[open] > summary::before { transform: rotate(90deg); }
+.deal-more .inner { padding-top: 12px; display: grid; gap: 10px; }
+.ohead .del-btn { margin-left: 4px; color: var(--text-3); padding: 0 8px; }
+.ohead .del-btn:hover { color: var(--red); background: var(--red-soft); border-color: rgba(229,72,77,.3); }
+.deal-end { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 860px) { .deal-cols, .steps { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -803,7 +856,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 </div>
 
 <div id="topbar"></div>
-<div id="splash"><div><div class="lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+<div id="splash"><div><div class="lg"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw-sp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><g class="sweep"><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw-sp)"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></g><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/></svg></div>
 <div class="t">Dashy</div><div class="bar"><i></i></div></div></div>
 <div class="shell">
   <aside class="side">
@@ -1938,7 +1991,18 @@ function head(g, right='') {
   return `<div class="ohead">${thumb(g.uid, 1)}<div class="meta">
       <a href="${esc(g.url)}" target="_blank" class="tname">${esc(g.name)}</a>
       <div class="tsub num">${fmt(g.ccu)} CCU · ${short(g.visits)} visits · ${esc(g.creator || 'unknown owner')}${g.creator_type === 'Group' ? ' (group)' : ''}</div>
-    </div>${right}</div>`;
+    </div>${right}${g.status && g.status !== 'new' ? `<button class="btn btn-q btn-sm del-btn" title="Delete from my pipeline" onclick="forgetGame(${g.uid})">${ic('trash', 14)}</button>` : ''}</div>`;
+}
+async function forgetGame(uid) {
+  const g = [...S.board.followups, ...S.board.waiting, ...S.board.talking].find(x => x.uid === uid);
+  if (!confirm(`Delete ${g ? g.name : 'this game'} from your pipeline?\n\nIts stats, studio submissions and notes are wiped and it won't come back in scans. This can't be undone.`)) return;
+  await desk({action: 'forget', uid}); toast('Deleted from your pipeline'); loadBoard(true);
+}
+async function forgetAll(btn) {
+  const n = S.board ? S.board.followups.length + S.board.waiting.length + S.board.talking.length : 0;
+  if (!confirm(`Reset ALL your games?\n\nThis deletes ${n ? n + ' games' : 'every game'} from your pipeline (waiting, follow-ups and conversations): their stats, submissions and notes. Your deals and DM history stay. This can't be undone.`)) return;
+  if (prompt('Type RESET to confirm') !== 'RESET') return toast('Cancelled');
+  await busy(btn, async () => { const r = await desk({action: 'forget_all'}); toast(`Reset done: ${r.removed} game${r.removed === 1 ? '' : 's'} removed`); S.board = null; loadBoard(true); });
 }
 const scorePill = s => `<span class="pill ${s >= 70 ? 'g' : s >= 40 ? 'a' : ''}">Score ${s ?? '–'}</span>`;
 function oQueue() {
@@ -2043,38 +2107,90 @@ function oTalking() {
     const o = g.outreach, total = B.stat_items.length;
     const subNames = Object.entries(o.submissions || {}).sort((a, b) => a[1] - b[1]);
     const subPill = subNames.length ? `<span class="pill g" title="${esc(subNames.map(([n, t]) => `${n}: ${ago(t)}`).join('\n'))}">Submitted to ${esc(subNames.map(([n]) => n).join(', '))}</span>` : `<span class="pill v">Not submitted</span>`;
-    const stats = B.stat_items.map(([k, label]) => `<label class="check"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('');
+    const done = g.stats_done, statsOk = done === total, subCount = subNames.length, hot = g.status === 'interested';
+    // Studios: best fit first, the rest below
     const fit = Object.fromEntries((g.studio_fit || []).map((f, n) => [f.name, {...f, n}]));
-    const studios = B.studios.map((s, i) => ({s, i, f: fit[s.name]})).sort((a, b) => (a.f ? a.f.n : 99) - (b.f ? b.f.n : 99)).map(({s, i, f}, n) => `<div><div class="row-gap" style="justify-content:space-between">
-      <button class="btn ${o.submissions[s.name] ? 'btn-q' : f && n === 0 ? 'btn-p' : 'btn-s'} btn-sm" title="${o.submissions[s.name] ? 'Already submitted ' + ago(o.submissions[s.name]) : f ? esc(f.note) : ''}" onclick="copyTicket(${g.uid}, ${i})">${ic('file', 13)}${esc(s.name)}</button>
-      <label class="check small" ${o.submissions[s.name] ? 'style="color:var(--green)"' : ''}><input type="checkbox" ${o.submissions[s.name] ? 'checked' : ''} onchange="submitted(${g.uid}, ${i}, this.checked)">${o.submissions[s.name] ? `Submitted ${ago(o.submissions[s.name])}` : 'Submitted'}</label></div>
-      ${f && n < 3 ? `<div class="small faint" style="margin-top:2px">${n === 0 ? 'Best fit: ' : ''}${esc(f.why)}</div>` : ''}</div>`).join('');
-    return `<div class="card ocard">
-      ${g.idle_days >= 1 ? `<div class="small" style="color:var(--amber)">No activity for ${g.idle_days} days. Reply or nudge them today, deals go cold fast.</div>` : ''}
-      ${head(g, `${subPill} <span class="pill ${g.stats_done === total ? 'g' : 'v'}">${g.status === 'interested' ? 'Studio interested · ' : ''}Stats ${g.stats_done}/${total}</span>`)}
-      <div class="row-gap">
-        <button class="btn btn-s" onclick="copyScript('partners')">${ic('copy', 14)}Partner links</button>
-        <button class="btn btn-p" onclick="copyScript('go_to')">${ic('copy', 14)}Ask for stats</button>
-        <button class="btn btn-s" onclick="copyScript('studios_q')">${ic('copy', 14)}Which studios reached out?</button>
-        <button class="btn btn-s" onclick="copyScript('stats')">${ic('copy', 14)}Full stats list</button>
-        <span style="flex:1"></span>
-        ${g.status !== 'interested' ? `<button class="btn btn-q" onclick="setStatus(${g.uid}, 'interested')">Studio interested</button>` : ''}
-        <button class="btn btn-g" onclick="closeDeal(${g.uid})">Deal closed</button>
-        <button class="btn btn-q" onclick="setStatus(${g.uid}, 'bad', 'Not selling')">Dead end</button>
+    const ranked = B.studios.map((s, i) => ({s, i, f: fit[s.name]})).sort((a, b) => (a.f ? a.f.n : 99) - (b.f ? b.f.n : 99));
+    const best = ranked[0], rest = ranked.slice(1);
+    const sentTag = (s, i) => `<span class="sent-tag" title="Click to undo" onclick="submitted(${g.uid}, ${i}, false)">${ic('check', 13)}Sent ${ago(o.submissions[s.name])}</span>`;
+    const markBtn = i => `<button class="btn btn-q btn-sm" title="Already posted it yourself? Mark it sent" onclick="submitted(${g.uid}, ${i}, true)">Mark sent</button>`;
+    const bestHtml = best ? `<div class="best">
+        <div class="tag">Best fit</div>
+        <div class="row-gap" style="justify-content:space-between"><div class="nm">${esc(best.s.name)}</div>
+          ${o.submissions[best.s.name] ? sentTag(best.s, best.i) : markBtn(best.i)}</div>
+        ${best.f ? `<div class="small muted">${esc(best.f.why)}</div>` : ''}
+        ${o.submissions[best.s.name] ? '' : `<button class="btn btn-p" onclick="copyTicket(${g.uid}, ${best.i})">${ic('copy', 14)}Copy ${esc(best.s.name)} ticket</button>`}
+      </div>` : '<span class="small faint">Add studios in Settings.</span>';
+    const restHtml = rest.map(({s, i, f}) => `<div class="studio-row ${o.submissions[s.name] ? 'sent' : ''}">
+        <div class="nm">${esc(s.name)}${f ? `<span class="why">${esc(f.why)}</span>` : ''}</div>
+        ${o.submissions[s.name] ? sentTag(s, i) : `${markBtn(i)}<button class="btn btn-s btn-sm" onclick="copyTicket(${g.uid}, ${i})">${ic('copy', 13)}Ticket</button>`}
+      </div>`).join('');
+    // What to do next, in one line
+    const bestName = best ? best.s.name : 'a studio';
+    const next = !done ? {t: 'Ask the owner for their game stats', b: `<button class="btn btn-p btn-sm" onclick="copyScript('go_to')">${ic('copy', 13)}Copy stats request</button>`}
+      : !statsOk ? {t: `Get the last ${total - done} stat${total - done > 1 ? 's' : ''} from the owner`, b: `<button class="btn btn-p btn-sm" onclick="copyScript('stats')">${ic('copy', 13)}Copy full stats list</button>`}
+      : !subCount ? {t: `Submit it to ${bestName}`, b: best ? `<button class="btn btn-p btn-sm" onclick="copyTicket(${g.uid}, ${best.i})">${ic('copy', 13)}Copy ${esc(bestName)} ticket</button>` : ''}
+      : !hot ? {t: 'Wait for a studio to reply. Submit to more studios to get more offers.', b: `<button class="btn btn-s btn-sm" onclick="setStatus(${g.uid}, 'interested')">A studio is interested</button>`, c: 'done'}
+      : {t: 'A studio is interested. Negotiate and close it.', b: `<button class="btn btn-g btn-sm" onclick="closeDeal(${g.uid})">Deal closed</button>`, c: 'done'};
+    const idle = g.idle_days >= 1;
+    const step = (n, label, state, sub) => `<div class="stp ${state}"><span class="n">${state === 'ok' ? '✓' : n}</span>${label}<span class="sub">${sub}</span></div>`;
+    const cur = !statsOk && !subCount ? 1 : !hot ? 2 : 3;
+    return `<div class="card ocard deal">
+      ${head(g, `${hot ? '<span class="pill g">Studio interested</span>' : ''}${subPill}`)}
+      <div class="deal-next ${idle ? 'warn' : next.c || ''}">
+        <div class="grow"><div class="lbl">${idle ? `Quiet for ${Math.floor(g.idle_days)} day${g.idle_days >= 2 ? 's' : ''}: reply today, deals go cold fast` : 'Next step'}</div><div class="txt">${next.t}</div></div>
+        ${next.b}
       </div>
-      <div class="grid3" style="border-top:1px solid var(--line);padding-top:14px">
-        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Owner</div>
-          <label class="check"><input type="checkbox" ${o.friended ? 'checked' : ''} onchange="upd(${g.uid}, {friended: this.checked})">Friended on Roblox</label>
-          <label class="check"><input type="checkbox" ${o.analytics_role ? 'checked' : ''} onchange="upd(${g.uid}, {analytics_role: this.checked})">Got the analytics role</label>
-          <input placeholder="Studios already in touch" value="${esc(o.other_studios)}" onchange="upd(${g.uid}, {other_studios: this.value})">
-          <input placeholder="Current offer or evaluation" value="${esc(o.offer)}" onchange="upd(${g.uid}, {offer: this.value})">
-          <textarea rows="2" placeholder="Notes" onchange="upd(${g.uid}, {notes: this.value})">${esc(o.notes)}</textarea></div>
-        <div style="align-content:start"><div class="sec-t">Stats received</div>${stats}</div>
-        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Submit tickets</div>
-          ${studios || '<span class="small faint">Add studios in Settings.</span>'}
-          <p class="small faint">Never name a price first. No group chat with the owner unless a studio asks.</p></div>
+      <div class="steps">
+        ${step(1, 'Get stats', statsOk ? 'ok' : cur === 1 ? 'on' : '', `${done}/${total}`)}
+        ${step(2, 'Submit to studios', subCount ? 'ok' : cur === 2 ? 'on' : '', subCount ? `${subCount} sent` : '')}
+        ${step(3, 'Close the deal', cur === 3 ? 'on' : '', '')}
       </div>
-      <div style="border-top:1px solid var(--line);padding-top:14px"><div class="sec-t">Reply helper</div>${replyBox(String(g.uid), g.name, o.owner || g.creator)}</div>
+      <div class="deal-cols">
+        <div class="dbox">
+          <h4><span class="n">1</span>Stats from the owner<span class="r">${done} of ${total}</span></h4>
+          <div class="pbar ${statsOk ? 'full' : ''}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>
+          ${B.stat_items.map(([k, label]) => `<label class="sitem ${o.stats[k] ? 'got' : ''}"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('')}
+          <div class="row-gap">
+            <button class="btn btn-s btn-sm" onclick="copyScript('go_to')">${ic('copy', 13)}Stats request</button>
+            <button class="btn btn-s btn-sm" onclick="copyScript('stats')">${ic('copy', 13)}Full stats list</button>
+          </div>
+        </div>
+        <div class="dbox">
+          <h4><span class="n">2</span>Submit to studios<span class="r">${subCount ? `${subCount} of ${B.studios.length} sent` : 'none sent yet'}</span></h4>
+          ${bestHtml}
+          ${rest.length ? `<div class="small faint" style="margin-top:2px">Other studios</div>${restHtml}` : ''}
+          <div class="small faint">Copying a ticket marks it sent. Never name a price first.</div>
+        </div>
+      </div>
+      <details class="deal-more">
+        <summary>Owner details &amp; notes${o.offer ? ` · offer: ${esc(o.offer)}` : ''}</summary>
+        <div class="inner">
+          <div class="row-gap">
+            <label class="check"><input type="checkbox" ${o.friended ? 'checked' : ''} onchange="upd(${g.uid}, {friended: this.checked})">Friended on Roblox</label>
+            <label class="check"><input type="checkbox" ${o.analytics_role ? 'checked' : ''} onchange="upd(${g.uid}, {analytics_role: this.checked})">Got the analytics role</label>
+          </div>
+          <div class="deal-cols">
+            <input placeholder="Studios already in touch with them" value="${esc(o.other_studios)}" onchange="upd(${g.uid}, {other_studios: this.value})">
+            <input placeholder="Current offer or evaluation" value="${esc(o.offer)}" onchange="upd(${g.uid}, {offer: this.value})">
+          </div>
+          <textarea rows="2" placeholder="Notes" onchange="upd(${g.uid}, {notes: this.value})">${esc(o.notes)}</textarea>
+          <div class="row-gap">
+            <button class="btn btn-s btn-sm" onclick="copyScript('partners')">${ic('copy', 13)}Partner links</button>
+            <button class="btn btn-s btn-sm" onclick="copyScript('studios_q')">${ic('copy', 13)}Ask which studios reached out</button>
+          </div>
+        </div>
+      </details>
+      <details class="deal-more">
+        <summary>Write a reply to the owner</summary>
+        <div class="inner">${replyBox(String(g.uid), g.name, o.owner || g.creator)}</div>
+      </details>
+      <div class="deal-end">
+        <span class="small faint" style="flex:1">Finished with this game?</span>
+        ${hot ? '' : `<button class="btn btn-q btn-sm" onclick="setStatus(${g.uid}, 'interested')">Studio interested</button>`}
+        <button class="btn btn-g btn-sm" onclick="closeDeal(${g.uid})">Deal closed</button>
+        <button class="btn btn-q btn-sm" onclick="setStatus(${g.uid}, 'bad', 'Not selling')">Dead end</button>
+      </div>
       </div>`;
   }).join('');
 }
@@ -2582,7 +2698,7 @@ navHtml = function (full = true) {
 // Confetti only for a closed deal; everyday clicks stay quiet.
 { const _cf = confetti; confetti = function (x, y, n = 60) { if (n >= 100) _cf(x, y, n); }; }
 // The old dashboard link now lives at the bottom of Settings.
-{ const _ps3 = pSettings; pSettings = function () { return accountCard() + adminCard() + _ps3() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
+{ const _ps3 = pSettings; pSettings = function () { return accountCard() + tasteCard() + adminCard() + _ps3() + resetCard() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
@@ -2827,6 +2943,35 @@ function accountCard() {
       <div><button class="btn btn-s btn-sm" onclick="changeAccountPassword(this)">Change password</button></div>
     </div>
     <div id="discord-link" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">${discordLinkHtml()}</div>
+  </div>`;
+}
+
+// Personalise the AI: a free-text prompt about the games you love, read by the AI scout when it answers you
+function tasteCard() {
+  if (!S.user) return '';
+  if (S.taste === undefined) { S.taste = null; api('/api/auth/ai_taste').then(r => { S.taste = r.text || ''; const t = $('#taste-in'); if (t && !t.value) { t.value = S.taste; tasteCount(); } }).catch(() => {}); }
+  return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
+    <div style="margin-bottom:10px"><b>${ic('spark', 15)} Personalise the AI</b>
+      <div class="small muted">Tell the AI what games you love, like a prompt. It reads this every time it judges a game or answers you (Discord, ask-the-bot, WhatsApp).</div></div>
+    <textarea id="taste-in" rows="5" maxlength="1500" oninput="tasteCount()" placeholder="e.g. I love simulators and tycoons with strong retention, 100-1,000 CCU, made by small studios. I like cute or cozy art styles. Not into horror, shooters or anime clones.">${esc(S.taste || '')}</textarea>
+    <div class="row-gap" style="margin-top:10px;justify-content:space-between">
+      <span class="small faint" id="taste-count">${(S.taste || '').length} / 1500</span>
+      <button class="btn btn-p btn-sm" onclick="saveTaste(this)">Save</button>
+    </div>
+  </div>`;
+}
+function tasteCount() { const t = $('#taste-in'), c = $('#taste-count'); if (t && c) c.textContent = `${t.value.length} / 1500`; }
+async function saveTaste(btn) {
+  await busy(btn, async () => { const r = await api('/api/auth/ai_taste', {text: $('#taste-in').value}); S.taste = r.text; toast('Saved. The AI will use it from now on.'); });
+}
+function resetCard() {
+  if (!S.user) return '';
+  return `<div class="card" style="padding:18px 22px;margin-top:16px;border-color:rgba(229,72,77,.35)">
+    <div class="row-gap" style="justify-content:space-between">
+      <div><b style="color:var(--red)">Reset all my games</b>
+        <div class="small muted">Deletes every game in <b>your</b> pipeline (waiting, follow-ups, conversations) with its stats, submissions and notes. Teammates' games, your deals and DM history are kept.</div></div>
+      <button class="btn btn-sm" style="background:var(--red);color:#fff;border-color:var(--red)" onclick="forgetAll(this)">${ic('trash', 13)}Reset all my games</button>
+    </div>
   </div>`;
 }
 

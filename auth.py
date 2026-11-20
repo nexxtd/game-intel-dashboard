@@ -487,6 +487,27 @@ def update_profile(user_id: int, display_name: str | None = None, email: str | N
     return _select_user_by_id(uid)
 
 
+# ---------------- personal AI taste ----------------
+# "What kind of games I love", written in Settings. The AI scout reads it when it answers that person
+# (Discord DMs / #ask-the-bot once linked, WhatsApp via WHATSAPP_USERS).
+AI_TASTE_MAX = 1500
+
+
+def get_ai_taste(user_id: int) -> str:
+    return _kv_get(f"ai_taste:{int(user_id)}") or ""
+
+
+def set_ai_taste(user_id: int, text: str) -> str:
+    text = (text or "").strip()[:AI_TASTE_MAX]
+    _kv_set(f"ai_taste:{int(user_id)}", text)
+    return text
+
+
+def user_id_by_username(username: str) -> int | None:
+    row = _udb().execute("SELECT id FROM users WHERE LOWER(username)=LOWER(?)", ((username or "").strip(),)).fetchone()
+    return int(row[0]) if row else None
+
+
 # ---------------- Discord account link ----------------
 # The site shows a short one-time code; you type it into the Dashy Discord server's "Connect account"
 # button. Codes and links live in app_kv, so the site (Vercel or PC) and the bot see the same ones.

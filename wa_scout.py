@@ -1065,6 +1065,28 @@ async def _call_free(system_text: str, history, text: str, images: list[dict]) -
     return None
 
 
+def _taste_for(phone: str) -> str:
+    """The site account behind this chat ('discord:<id>' once linked, or a WhatsApp number in WHATSAPP_USERS)
+    -> their 'games I love' text from Settings."""
+    try:
+        import auth
+        uid = None
+        if phone.startswith("discord:"):
+            u = auth.user_of_discord(phone.split(":", 1)[1])
+            uid = u["id"] if u else None
+        else:
+            digits = re.sub(r"\D", "", phone)
+            for p in (os.getenv("WHATSAPP_USERS") or "").split(","):
+                num, _, name = p.partition(":")
+                if digits and re.sub(r"\D", "", num) == digits and name.strip():
+                    uid = auth.user_id_by_username(name)
+                    break
+        return auth.get_ai_taste(uid) if uid else ""
+    except Exception as e:
+        print("wa_scout taste lookup:", e)
+        return ""
+
+
 async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None, analyze_now: bool = False) -> str:
     """One WhatsApp message in, one reply out. images: [{"mime": "image/jpeg", "data": "<base64>"}].
     analyze_now: screenshots without text are read and judged right away (Discord sends them all in one go)
@@ -1127,6 +1149,12 @@ async def ask(rbx, phone: str, text: str = "", images: list[dict] | None = None,
                                  "got replies and deals. It outranks the general guide when they disagree.\n"
                                  + (team or "(none yet)") + "\n</team_scouting_record>"},
     ]
+    taste = await asyncio.to_thread(_taste_for, phone)
+    if taste:
+        system.append({"type": "text", "text": "<what_this_scout_loves>\nThe person you're talking to wrote this in "
+                       "Settings about the games they love and want. Weigh it in every verdict and suggestion "
+                       "(it's their taste, not a hard rule; still flag real risks).\n" + taste
+                       + "\n</what_this_scout_loves>"})
     mem = _memory_block()
     if mem:
         system.append({"type": "text", "text": "<your_past_analyses>\nNotes you kept on games you analysed before "

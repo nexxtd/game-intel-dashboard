@@ -195,6 +195,43 @@ def claim(uid: int, user_id: int | None) -> None:
     cloud_sync.push(uid, contacted_by=int(user_id))
 
 
+_RESET_SQL = ("UPDATE outreach SET contacted_ts=NULL, replied_ts=NULL, followups=0, last_followup_ts=NULL, friended=0,"
+              " analytics_role=0, stats='{}', submissions='{}', other_studios='', offer='', notes='', owner='', contact='',"
+              " contacted_by=NULL WHERE universe_id=?")
+
+
+def forget(uid: int, user_id: int | None) -> bool:
+    """Remove a game from MY pipeline: wipe its outreach progress and my private notes, and take it off the
+    board (status 'declined', so scans don't put it back in the queue). The DM log stays, so the daily
+    DM limits still count those messages."""
+    uid = int(uid)
+    lead = db.get_lead(uid)
+    o = _row(uid)
+    if lead and lead[3] != "new" and not visible_to(o, user_id):
+        return False   # someone else's game
+    DB.execute(_RESET_SQL, (uid,))
+    if user_id:
+        DB.execute("DELETE FROM outreach_private WHERE universe_id=? AND user_id=?", (uid, int(user_id)))
+    DB.commit()
+    db.set_status(uid, "declined", "Removed from pipeline")
+    try:
+        import cloud_sync
+        cloud_sync.push(uid, contacted_by=None)
+    except Exception:
+        pass
+    return True
+
+
+def forget_all(user_id: int | None) -> int:
+    """'Reset all my games': forget every contacted / in-conversation game that is mine."""
+    rows = DB.execute("SELECT universe_id FROM leads WHERE status IN ('contacted','replied','interested')").fetchall()
+    n = 0
+    for (uid,) in rows:
+        if visible_to(_row(uid), user_id) and forget(uid, user_id):
+            n += 1
+    return n
+
+
 def visible_to(o: dict, user_id: int | None) -> bool:
     """Contacted games are private to whoever contacted them. Unclaimed ones from before accounts
     existed belong to the admins."""
