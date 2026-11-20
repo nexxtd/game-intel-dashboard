@@ -487,6 +487,84 @@ def update_profile(user_id: int, display_name: str | None = None, email: str | N
     return _select_user_by_id(uid)
 
 
+# ---------------- Discord account link ----------------
+# The site shows a short one-time code; you type it into the Dashy Discord server's "Connect account"
+# button. Codes and links live in app_kv, so the site (Vercel or PC) and the bot see the same ones.
+LINK_CODE_TTL_S = 15 * 60
+_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # no 0/O/1/I/L
+
+
+def discord_link_code(user_id: int) -> dict:
+    code = "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
+    exp = int(time.time()) + LINK_CODE_TTL_S
+    _kv_set(f"dlink:{code}", json.dumps({"uid": int(user_id), "exp": exp}))
+    return {"code": code, "expires": exp}
+
+
+def redeem_discord_code(code: str, discord_id: int | str, discord_name: str = "") -> dict | None:
+    """Link the Discord user to the site account that made this code. One use only. Returns the user."""
+    code = re.sub(r"[^A-Za-z0-9]", "", code or "").upper()
+    if len(code) != 6:
+        return None
+    raw = _kv_get(f"dlink:{code}")
+    if not raw:
+        return None
+    _kv_set(f"dlink:{code}", "")          # burn it before anything else
+    try:
+        d = json.loads(raw)
+    except Exception:
+        return None
+    if int(d.get("exp", 0)) < time.time():
+        return None
+    user = _select_user_by_id(int(d["uid"]))
+    if not user or user.get("disabled"):
+        return None
+    did = str(int(discord_id))
+    old = _kv_get(f"discord_of:{user['id']}")
+    if old and old != did:
+        _kv_set(f"user_of_discord:{old}", "")   # one Discord per account
+    _kv_set(f"discord_of:{user['id']}", json.dumps({"id": did, "name": discord_name, "ts": int(time.time())}))
+    _kv_set(f"user_of_discord:{did}", str(user["id"]))
+    return user
+
+
+def discord_link_of(user_id: int) -> dict | None:
+    raw = _kv_get(f"discord_of:{int(user_id)}")
+    try:
+        return json.loads(raw) if raw else None
+    except Exception:
+        return None
+
+
+def user_of_discord(discord_id: int | str) -> dict | None:
+    raw = _kv_get(f"user_of_discord:{int(discord_id)}")
+    if not raw:
+        return None
+    user = _select_user_by_id(int(raw))
+    return user if user and not user.get("disabled") else None
+
+
+def linked_discord_ids() -> set[str]:
+    """Every Discord id linked to an enabled account (one query, for the bot's role sync)."""
+    rows = _udb().execute("SELECT key, value FROM app_kv WHERE key LIKE 'user_of_discord:%' AND value != ''").fetchall()
+    out = set()
+    for key, uid in rows:
+        try:
+            u = _select_user_by_id(int(uid))
+        except Exception:
+            continue
+        if u and not u.get("disabled"):
+            out.add(key.split(":", 1)[1])
+    return out
+
+
+def unlink_discord(user_id: int) -> None:
+    link = discord_link_of(user_id)
+    if link:
+        _kv_set(f"user_of_discord:{link['id']}", "")
+    _kv_set(f"discord_of:{int(user_id)}", "")
+
+
 if __name__ == "__main__":
     import getpass
     import sys

@@ -1902,6 +1902,25 @@ async def api_auth_logout(request: web.Request) -> web.Response:
     return resp
 
 
+async def api_auth_discord(request: web.Request) -> web.Response:
+    """Link this account to Discord. GET: status. POST {action: 'code'} makes a one-time code, 'unlink' removes it."""
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        act = str(body.get("action") or "code")
+        if act == "unlink":
+            await _in_thread(auth.unlink_discord, user["id"])
+        elif act == "code":
+            c = await _in_thread(auth.discord_link_code, user["id"])
+            return _no_store({"linked": await _in_thread(auth.discord_link_of, user["id"]), **c})
+    return _no_store({"linked": await _in_thread(auth.discord_link_of, user["id"])})
+
+
 async def api_auth_profile(request: web.Request) -> web.Response:
     user = request.get("user")
     if not user:
@@ -1965,6 +1984,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/auth/register", api_auth_register)
     app.router.add_post("/api/auth/login", api_auth_login)
     app.router.add_post("/api/auth/logout", api_auth_logout)
+    app.router.add_get("/api/auth/discord", api_auth_discord)
+    app.router.add_post("/api/auth/discord", api_auth_discord)
     app.router.add_get("/api/auth/profile", api_auth_profile)
     app.router.add_post("/api/auth/profile", api_auth_profile)
     app.router.add_get("/api/admin/invite", api_admin_invite)

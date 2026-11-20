@@ -2826,7 +2826,31 @@ function accountCard() {
       <div class="field"><label>New password</label><input id="acc-pw-new" type="password" placeholder="Min 8 characters"></div>
       <div><button class="btn btn-s btn-sm" onclick="changeAccountPassword(this)">Change password</button></div>
     </div>
+    <div id="discord-link" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">${discordLinkHtml()}</div>
   </div>`;
+}
+
+// Discord link: get a one-time code here, type it in the Dashy server's "Connect account" button
+function discordLinkHtml() {
+  const d = S.discord;
+  if (d === undefined) { loadDiscordLink(); return '<span class="small faint">Loading Discord link…</span>'; }
+  if (d && d.linked) return `<div class="row-gap" style="justify-content:space-between"><div><b>Discord connected</b><div class="small muted">Linked to <b>${esc(d.linked.name || d.linked.id)}</b>. You have the Verified role and the AI features in the Dashy server.</div></div>
+    <button class="btn btn-q btn-sm" onclick="discordLink('unlink')">Disconnect</button></div>`;
+  const code = d && d.code ? `<div style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="num" style="font-size:22px;font-weight:800;letter-spacing:4px;padding:6px 14px;border:1px dashed var(--line);border-radius:10px">${esc(d.code)}</span>
+      <button class="btn btn-s btn-sm" onclick="copy('${esc(d.code)}', 'Code copied')">Copy</button>
+      <span class="small faint">Works once, for 15 minutes. In Discord: #welcome → <b>Connect account</b> → paste it.</span></div>` : '';
+  return `<div class="row-gap" style="justify-content:space-between"><div><b>Connect Discord</b><div class="small muted">Link your Dashy Discord account to get the Verified role and the AI features (alerts, ask-the-bot).</div></div>
+    <button class="btn btn-p btn-sm" onclick="discordLink('code')">${d && d.code ? 'New code' : 'Get link code'}</button></div>${code}`;
+}
+async function loadDiscordLink() {
+  try { S.discord = await api('/api/auth/discord'); } catch (e) { S.discord = null; }
+  const el = document.getElementById('discord-link'); if (el) el.innerHTML = discordLinkHtml();
+}
+async function discordLink(action) {
+  if (action === 'unlink' && !confirm('Disconnect Discord? You lose the Verified role next time the bot checks.')) return;
+  S.discord = await api('/api/auth/discord', {action});
+  const el = document.getElementById('discord-link'); if (el) el.innerHTML = discordLinkHtml();
 }
 
 // Admins: the sign-up invite code and who has an account

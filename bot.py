@@ -16,6 +16,7 @@ from engine import rbx, analyze, dm_text, run_scan
 
 intents = discord.Intents.default()
 intents.message_content = True   # needed to read questions in #ask-the-bot (enabled in the Developer Portal)
+intents.members = True           # Verified role sync with linked site accounts (enabled in the Developer Portal)
 client = discord.Client(intents=intents)
 tree = app_commands.CommandTree(client)
 
@@ -24,6 +25,8 @@ discord_ai.register(client, rbx)   # the AI scout answers DMs and #ask-the-bot t
 
 import dm_bot
 dm_bot.register(tree, client)
+
+import discord_hub   # #welcome account link + Verified role, #scout-snipe personal alert threads
 import analytics
 analytics.register(tree)
 
@@ -373,11 +376,10 @@ async def broadcast_announcement(r: dict, view_name: str = "Rare finds", note: s
         ch = client.get_channel(config.SCOUT_CHANNEL_ID)
         if not ch:
             return False
-        tag_user = db.get_setting("discord_tag_user", config.DISCORD_TAG_USER)
-        mention = f"<@{tag_user}>" if tag_user else ""
         v_label = view_name or r.get("view") or "Rare finds"
-        content = f"📢 **{v_label.upper()} ANNOUNCEMENT!** {mention}\n{note or f'Here is the latest verified game from **{v_label}**:'}"
-        await ch.send(content=content, embed=build_embed(r), view=lead_view(r["game"]["id"]))
+        content = f"📢 **{v_label.upper()} ANNOUNCEMENT!**\n{note or f'Here is the latest verified game from **{v_label}**:'}"
+        uid = r["game"]["id"]
+        await discord_hub.deliver(client, "announce", content, build_embed(r), lambda: lead_view(uid))
         return True
     except Exception as e:
         print("broadcast_announcement error:", e)
@@ -540,10 +542,6 @@ async def auto_scan():
         added = engine.state.get("last_added", 0)
         total_leads = len(db.leads())
         print(f"📡 Auto-scan completed: {len(found)} qualified games found, {added} new games added to pipeline (Total: {total_leads}).")
-        alert_views = set(db.get_alert_views())
-        tag_user = db.get_setting("discord_tag_user", config.DISCORD_TAG_USER)
-        mention = f"<@{tag_user}>" if tag_user else ""
-
         for r in found:
             # Enrich winning game posts with full contacts & AI hook, and persist into Outreach Desk
             deep_r = await analyze(r["game"]["id"], r["game"], deep=True)
@@ -559,16 +557,16 @@ async def auto_scan():
             except Exception:
                 pick = None
             hot = pick and config.HOT_PICK_SCORE and pick["ai_score"] >= config.HOT_PICK_SCORE
+            uid = r["game"]["id"]
+            # Alerts go only to people who picked that type, in their private thread (#scout-snipe panel)
             if hot:
                 why = ", ".join(pick["why"][:2])
-                content = (f"⚡ **HOT PICK {pick['ai_score']}/100** {mention}\nThe AI rates this new game highly"
-                           f"{f' ({why})' if why else ''}. Reach the owner before other scouts do.")
-            elif v_key in alert_views:
-                # If alerts are enabled for this section, tag the user in Discord!
-                content = f"🚨 **NEW {v_label.upper()} ALERT!** {mention}\nA new game has just been added to **{v_label}**!"
-            else:
-                content = None
-            await ch.send(content=content, embed=build_embed(r), view=lead_view(r["game"]["id"]))
+                await discord_hub.deliver(client, "hot", f"⚡ **HOT PICK {pick['ai_score']}/100**\nThe AI rates this new game highly"
+                                          f"{f' ({why})' if why else ''}. Reach the owner before other scouts do.",
+                                          build_embed(r), lambda uid=uid: lead_view(uid))
+            if v_key:
+                await discord_hub.deliver(client, v_key, f"🚨 **NEW {v_label.upper()} ALERT!**\nA new game has just been added to **{v_label}**!",
+                                          build_embed(r), lambda uid=uid: lead_view(uid))
     except Exception as e:
         print("Non-stop auto scan loop error:", e)
 
@@ -598,6 +596,7 @@ async def on_ready():
         auto_scan.start()
 
     dm_bot.on_ready(client)
+    await discord_hub.on_ready(client)
 
 
 if __name__ == "__main__":

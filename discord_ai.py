@@ -4,7 +4,7 @@ Text, game links, analytics screenshots (attach them, with or without a question
 "learn: ..." all work the same way and share the same memory, lessons and site updates as WhatsApp.
 Only answers DMs from DISCORD_TAG_USER (you) and any ids in DISCORD_ALLOWED; everyone else is ignored.
 Also answers in #ask-the-bot (config.HELP_CHANNEL_ID): each new post gets its own thread, for those ids plus
-anyone with a config.HELP_ROLES role. Same per-person memory as their DMs.
+anyone with a config.HELP_ROLES role (Verified = linked their site account). Same per-person memory as their DMs.
 Runs inside bot.py (Discord needs a live connection to receive messages, so the PC/bot must be running).
 """
 import asyncio
@@ -67,7 +67,7 @@ def _help_channel_id() -> int:
 
 
 def _may_use_help(m: discord.Message) -> bool:
-    """In #ask-the-bot: you, DISCORD_ALLOWED ids, and anyone with a HELP_ROLES role (Admin, Scout)."""
+    """In #ask-the-bot: you, DISCORD_ALLOWED ids, and anyone with a HELP_ROLES role (Admin, Verified)."""
     import config
     if str(m.author.id) in _allowed():
         return True
@@ -136,7 +136,7 @@ def register(client: discord.Client, rbx) -> None:
             if not in_help:
                 return
             if not _may_use_help(m):
-                await m.reply("You need the **Scout** role to use the bot. Ask an Admin.",
+                await m.reply("Connect your Dashy account in #welcome first to use the bot.",
                               mention_author=False, allowed_mentions=discord.AllowedMentions.none())
                 return
             images_peek = m.attachments
