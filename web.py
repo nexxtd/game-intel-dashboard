@@ -1138,6 +1138,10 @@ async def handle_app(request: web.Request) -> web.Response:
     return _page("app.html", request)
 
 
+async def handle_home(request: web.Request) -> web.Response:
+    return _page("home.html", request)
+
+
 async def handle_desk(request: web.Request) -> web.Response:
     raise web.HTTPFound("/#outreach")
 
@@ -1160,6 +1164,46 @@ async def api_save_settings(request: web.Request) -> web.Response:
 
 
 _icon_cache: dict[int, str | None] = {}
+_SHOWCASE: dict = {"ts": 0, "data": None}
+
+
+async def api_public_showcase(request: web.Request) -> web.Response:
+    """Home page (public): a few real games from the AI scan pool with public Roblox stats only.
+    Games anyone on the team is already working on are left out, and nothing private (owners, contacts,
+    partner fit, notes) is ever included."""
+    now = time.time()
+    if _SHOWCASE["data"] and now - _SHOWCASE["ts"] < 600:
+        return web.json_response(_SHOWCASE["data"], headers={"Cache-Control": "public, max-age=300"})
+    try:
+        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
+            picks = json.load(f).get("picks", [])
+    except Exception:
+        picks = []
+    out = []
+    for p in sorted(picks, key=lambda x: -(x.get("ai") or 0)):
+        lead = db.get_lead(p.get("uid"))
+        if lead and lead[3] not in ("new",):   # in someone's pipeline (or skipped): keep it private
+            continue
+        if not p.get("name") or not p.get("ccu"):
+            continue
+        out.append({"uid": p["uid"], "place_id": p.get("place_id"), "name": p["name"], "creator": p.get("creator") or "",
+                    "ccu": int(p.get("ccu") or 0), "visits": int(p.get("visits") or 0), "per_m": int(p.get("per_m") or 0),
+                    "like": p.get("like"), "growth": p.get("g3"), "ai": p.get("ai"), "age": p.get("age")})
+        if len(out) >= 8:
+            break
+    try:
+        ids = [g["uid"] for g in out if g["uid"] not in _icon_cache]
+        if ids:
+            d = await rbx.get("https://thumbnails.roblox.com/v1/games/icons", universeIds=",".join(map(str, ids)), size="150x150", format="Png")
+            for i in (d or {}).get("data", []):
+                _icon_cache[i["targetId"]] = i.get("imageUrl")
+    except Exception as e:
+        print("showcase icons:", e)
+    for g in out:
+        g["icon"] = _icon_cache.get(g["uid"])
+    data = {"games": out, "scanned": len(picks)}
+    _SHOWCASE.update(ts=now, data=data)
+    return web.json_response(data, headers={"Cache-Control": "public, max-age=300"})
 
 
 async def api_icons(request: web.Request) -> web.Response:
@@ -1397,6 +1441,8 @@ async def api_analytics_file(request):
 
 
 _PUBLIC_PATHS = {
+    "/home",
+    "/api/public/showcase",   # home page: public Roblox stats of a few pool games, nothing private
     "/login",
     "/register",
     "/signup",
@@ -1704,6 +1750,8 @@ async def _auth_middleware(request: web.Request, handler):
         if path in _PUBLIC_PATHS:
             return await handler(request)
         if user is None:
+            if path == "/" and request.method in ("GET", "HEAD"):
+                return _page("home.html", request)   # visitors see who we are; members get the app
             if is_api:
                 return web.json_response({"error": "Authentication required", "login_url": "/login"},
                                          status=401, headers={"Cache-Control": "no-store"})
@@ -2033,6 +2081,7 @@ def create_app() -> web.Application:
     shared.install()   # track changes to the team's shared tables (no-op without Turso)
     app = web.Application(middlewares=[_compress, _auth_middleware, _shared_reads], client_max_size=60 * 1024 * 1024)
     app.router.add_get("/login", handle_login)
+    app.router.add_get("/home", handle_home)
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
     app.router.add_get("/api/auth/me", api_auth_me)
@@ -2070,6 +2119,7 @@ def create_app() -> web.Application:
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
+    app.router.add_get("/api/public/showcase", api_public_showcase)
     app.router.add_get("/api/picks", api_picks)
     app.router.add_get("/api/picks/next", api_picks_next)
     app.router.add_get("/api/reasons", api_reasons)
