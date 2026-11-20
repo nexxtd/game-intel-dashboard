@@ -467,6 +467,8 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
     else:
         queue.sort(key=_rank)
     followups.sort(key=lambda x: -(x.get("days_since") or 0))
+    # Not-yet-submitted games first (most stats in hand on top), submitted ones last
+    talking.sort(key=lambda x: (bool(x["outreach"]["submissions"]), -x["stats_done"], -(x["idle_days"] or 0)))
     scope, args = _dm_scope()
     today = DB.execute(f"SELECT COUNT(*) FROM dm_log WHERE kind='opener' AND ts>=?{scope}", (now - 86400, *args)).fetchone()[0]
     return {
@@ -537,11 +539,16 @@ def ticket(uid: int, studio: str) -> str:
 def mark_submitted(uid: int, studio: str, on: bool = True) -> dict:
     o = _row(uid)
     subs = o["submissions"]
+    already = studio in subs
     if on:
-        subs[studio] = int(time.time())
+        if not already:  # keep the first submit date; a re-tick never resets it
+            subs[studio] = int(time.time())
     else:
         subs.pop(studio, None)
-    return update(uid, submissions=subs)
+    out = update(uid, submissions=subs)
+    if isinstance(out, dict):
+        out["already"] = already
+    return out
 
 
 # ---------------- Background contact prefetch ----------------

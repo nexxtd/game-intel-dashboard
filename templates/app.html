@@ -2032,17 +2032,25 @@ function oReply() {
 function oTalking() {
   const B = S.board;
   if (!B.talking.length) return empty('No conversations yet', 'When an owner replies, click "They replied" and the game moves here.');
-  return B.talking.map(g => {
+  const isSub = g => Object.keys(g.outreach.submissions || {}).length > 0;
+  const nSub = B.talking.filter(isSub).length, nTodo = B.talking.length - nSub, tf = S.talkF || 'todo';
+  const list = B.talking.filter(g => tf === 'all' || (tf === 'done') === isSub(g));
+  const chip = (k, label) => `<button class="btn ${tf === k ? 'btn-p' : 'btn-s'} btn-sm" onclick="S.talkF='${k}';render()">${label}</button>`;
+  const bar = `<div class="row-gap" style="margin-bottom:10px">${chip('todo', `Not submitted (${nTodo})`)}${chip('done', `Already submitted (${nSub})`)}${chip('all', `All (${B.talking.length})`)}</div>`;
+  if (!list.length) return bar + empty(tf === 'todo' ? 'Everything is submitted' : 'Nothing submitted yet', tf === 'todo' ? 'Every game you\'re talking to already went to at least one studio.' : 'Copy a ticket and it gets marked here automatically.');
+  return bar + list.map(g => {
     const o = g.outreach, total = B.stat_items.length;
+    const subNames = Object.entries(o.submissions || {}).sort((a, b) => a[1] - b[1]);
+    const subPill = subNames.length ? `<span class="pill g" title="${esc(subNames.map(([n, t]) => `${n}: ${ago(t)}`).join('\n'))}">Submitted to ${esc(subNames.map(([n]) => n).join(', '))}</span>` : `<span class="pill v">Not submitted</span>`;
     const stats = B.stat_items.map(([k, label]) => `<label class="check"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('');
     const fit = Object.fromEntries((g.studio_fit || []).map((f, n) => [f.name, {...f, n}]));
     const studios = B.studios.map((s, i) => ({s, i, f: fit[s.name]})).sort((a, b) => (a.f ? a.f.n : 99) - (b.f ? b.f.n : 99)).map(({s, i, f}, n) => `<div><div class="row-gap" style="justify-content:space-between">
-      <button class="btn ${f && n === 0 ? 'btn-p' : 'btn-s'} btn-sm" title="${f ? esc(f.note) : ''}" onclick="copyTicket(${g.uid}, ${i})">${ic('file', 13)}${esc(s.name)}</button>
-      <label class="check small"><input type="checkbox" ${o.submissions[s.name] ? 'checked' : ''} onchange="submitted(${g.uid}, ${i}, this.checked)">Submitted</label></div>
+      <button class="btn ${o.submissions[s.name] ? 'btn-q' : f && n === 0 ? 'btn-p' : 'btn-s'} btn-sm" title="${o.submissions[s.name] ? 'Already submitted ' + ago(o.submissions[s.name]) : f ? esc(f.note) : ''}" onclick="copyTicket(${g.uid}, ${i})">${ic('file', 13)}${esc(s.name)}</button>
+      <label class="check small" ${o.submissions[s.name] ? 'style="color:var(--green)"' : ''}><input type="checkbox" ${o.submissions[s.name] ? 'checked' : ''} onchange="submitted(${g.uid}, ${i}, this.checked)">${o.submissions[s.name] ? `Submitted ${ago(o.submissions[s.name])}` : 'Submitted'}</label></div>
       ${f && n < 3 ? `<div class="small faint" style="margin-top:2px">${n === 0 ? 'Best fit: ' : ''}${esc(f.why)}</div>` : ''}</div>`).join('');
     return `<div class="card ocard">
       ${g.idle_days >= 1 ? `<div class="small" style="color:var(--amber)">No activity for ${g.idle_days} days. Reply or nudge them today, deals go cold fast.</div>` : ''}
-      ${head(g, `<span class="pill ${g.stats_done === total ? 'g' : 'v'}">${g.status === 'interested' ? 'Studio interested · ' : ''}Stats ${g.stats_done}/${total}</span>`)}
+      ${head(g, `${subPill} <span class="pill ${g.stats_done === total ? 'g' : 'v'}">${g.status === 'interested' ? 'Studio interested · ' : ''}Stats ${g.stats_done}/${total}</span>`)}
       <div class="row-gap">
         <button class="btn btn-s" onclick="copyScript('partners')">${ic('copy', 14)}Partner links</button>
         <button class="btn btn-p" onclick="copyScript('go_to')">${ic('copy', 14)}Ask for stats</button>
@@ -2108,8 +2116,16 @@ async function setStatus(uid, status, notes) { await desk({action: 'status', uid
 async function skip(uid) { if (!confirm('Skip this game? Scans won\'t add it back.')) return; await api('/api/leads/delete', {uid}); loadBoard(); }
 const upd = (uid, fields) => desk({action: 'update', uid, fields});
 async function toggleStat(uid, k, on) { const g = S.board.talking.find(x => x.uid === uid); g.outreach.stats[k] = on; await upd(uid, {stats: g.outreach.stats}); loadBoard(); }
-async function copyTicket(uid, i) { const s = S.board.studios[i].name; const r = await desk({action: 'ticket', uid, studio: s}); copy(r.text, `${s} ticket copied. Attach screenshots and post in 💵partners.`); }
-const submitted = (uid, i, on) => desk({action: 'submitted', uid, studio: S.board.studios[i].name, on});
+async function copyTicket(uid, i) {
+  const s = S.board.studios[i].name, g = S.board.talking.find(x => x.uid === uid), subs = g ? g.outreach.submissions : {};
+  if (subs[s] && !confirm(`STOP: you already submitted ${g.name} to ${s} (${ago(subs[s])}).\n\nCopy the ticket again anyway?`)) return;
+  const others = Object.keys(subs).filter(k => k !== s);
+  if (!subs[s] && others.length && !confirm(`${g.name} was already submitted to ${others.join(', ')}.\n\nSubmit it to ${s} too?`)) return;
+  const r = await desk({action: 'ticket', uid, studio: s});
+  copy(r.text, `${s} ticket copied and marked Submitted. Untick it if you don't post it.`);
+  if (!subs[s]) { await desk({action: 'submitted', uid, studio: s, on: true}); loadBoard(); }
+}
+async function submitted(uid, i, on) { await desk({action: 'submitted', uid, studio: S.board.studios[i].name, on}); loadBoard(); }
 async function copyScript(k) { const r = await desk({action: 'scripts'}); copy(r[k]); }
 async function closeDeal(uid) { const g = S.board.talking.find(x => x.uid === uid); S.dealPrefill = g ? g.name : ''; await setStatus(uid, 'deal'); go('deals'); }
 
