@@ -70,6 +70,7 @@
 - `DEALS_CHANNEL_ID` – מזהה ערוץ לשידור עסקאות שנסגרו
 - `SCOUT_NAME` – השם שלך שמופיע בהודעת ה-DM
 - `OPENROUTER_API_KEY` – מפתח OpenRouter למודלים חינמיים (כולל גיבוי רב-מודלים אוטומטי)
+- מפתחות גיבוי לצ'אט ה-AI (WhatsApp/Discord): `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GLM_API_KEY`. כשאחד מגיע למגבלה, עוברים מיד לבא בתור. אפשר כמה מפתחות לכל ספק: `GEMINI_API_KEY=k1,k2` או `GEMINI_API_KEY_2=k2`. סדר: `AI_ORDER=gemini,groq,cerebras,mistral,glm,openrouter`
 - `WEB_PORT` – פורט אתר הווב (ברירת מחדל: 8080)
 - `SCAN_INTERVAL_MIN` – מרווח סריקה אוטומטי בדקות (ברירת מחדל: 30)
 
@@ -106,3 +107,16 @@ One-time setup, on the PC, with `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` in `.e
 4. Optional in Vercel: `SESSION_SECRET` (any long random text). Without it a secret is created once and kept in Turso.
 
 `.venv/Scripts/python.exe auth.py users` lists everyone.
+
+## Discord on Vercel (always on, no PC or Claude session)
+`/api/discord/poll` reads new Discord messages with the bot's REST API and answers them with the AI scout
+(`discord_poll.py`). It answers every message in #ask-the-bot (one thread per question, follow-ups in the thread
+too) and DMs from `DISCORD_TAG_USER` + `DISCORD_ALLOWED`. The bot shows offline in Discord (that needs a live
+connection Vercel can't hold) but answers within about a minute.
+
+1. Vercel env: `DISCORD_TOKEN`, `DISCORD_TAG_USER`, optional `DISCORD_ALLOWED=id1,id2`, an AI key
+   (`ANTHROPIC_API_KEY` or the free ones), `N8N_KEY` (16+ characters), Turso settings as before.
+2. Something must call the URL every minute. Vercel Cron every minute needs the Pro plan (Hobby is once a day).
+   Free alternative: cron-job.org, GET `https://<your-site>/api/discord/poll?key=<N8N_KEY>` every minute.
+   (On Pro, add `"crons": [{"path": "/api/discord/poll", "schedule": "* * * * *"}]` to vercel.json and set `CRON_SECRET`.)
+3. Stop any other copy answering (the Claude Code session watcher, `bot.py`) or messages get answered twice.

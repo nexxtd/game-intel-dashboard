@@ -1367,6 +1367,7 @@ _PUBLIC_PATHS = {
     "/api/n8n/alerts",   # these check their own key (N8N_KEY) instead of a sign-in
     "/api/n8n/brief",
     "/api/n8n/ask",
+    "/api/discord/poll",   # checks its own key (CRON_SECRET from Vercel Cron, or N8N_KEY / ?key=)
 }
 
 
@@ -1433,6 +1434,19 @@ async def api_discord_send(request: web.Request) -> web.Response:
     msg = await wa_scout._discord_pack(rbx, uid, str(b.get("note") or ""), to=to, title="Sent from the site")
     ok = msg.startswith("📨")
     return web.json_response({"sent": ok, "error": "" if ok else msg.strip("()")})
+
+
+async def api_discord_poll(request: web.Request) -> web.Response:
+    """Called every minute by Vercel Cron (or any pinger): answer new Discord messages. See discord_poll.py."""
+    import hmac
+    import discord_poll
+    keys = [k for k in ((os.getenv("CRON_SECRET") or "").strip(), (os.getenv("N8N_KEY") or "").strip()) if len(k) >= 16]
+    auth_h = request.headers.get("Authorization", "")
+    got = [request.headers.get("X-N8N-Key", ""), request.query.get("key", ""), auth_h[7:] if auth_h.startswith("Bearer ") else ""]
+    if not keys or not any(hmac.compare_digest(k.encode(), g.strip().encode()) for k in keys for g in got if g):
+        return web.json_response({"error": "Missing or wrong key (CRON_SECRET or N8N_KEY)."}, status=401)
+    await _pull_marks(force=True)
+    return web.json_response(await discord_poll.poll(rbx), headers={"Cache-Control": "no-store"})
 
 
 async def api_n8n_ask(request: web.Request) -> web.Response:
@@ -1972,6 +1986,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/n8n/ask", api_n8n_ask)
     app.router.add_post("/api/whatsapp/send", api_whatsapp_send)
     app.router.add_post("/api/discord/send", api_discord_send)
+    app.router.add_get("/api/discord/poll", api_discord_poll)
+    app.router.add_post("/api/discord/poll", api_discord_poll)
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
