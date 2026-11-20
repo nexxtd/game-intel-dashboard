@@ -1,10 +1,12 @@
 # Elephant brief (generated from scout.db by egm_scout.py)
 
-Leads by status: {'bad': 278, 'contacted': 83, 'deal': 1, 'new': 785}. Your AI model: 311 labels, ROC AUC 0.834. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, description detail, time since update. Pushes down: blocked keyword/symbol, anime/branded IP risk, total visits, modded/clone/reupload signal, favourites.
+Leads by status: {'bad': 287, 'contacted': 99, 'deal': 1, 'new': 777}. Your AI model: 313 labels, ROC AUC 0.819. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, CCU trend, active players. Pushes down: blocked keyword/symbol, anime/branded IP risk, modded/clone/reupload signal, like ratio, verified studio.
 
 Patterns: tycoons of any size are almost always good; cozy making/selling/cleaning sims, build-and-drive physics, survival/horror with a hook, escape rooms and evolution games are good. Bad: anything over 1M visits, anime/IP, prison-run obbies, Steal-a clones with nothing new, roleplay, horse, driving/racing/flight sims, generic PvP, bare ragdoll engines, hatcher kits.
 
-## Games the scout marked GOOD (137)
+## Games the scout marked GOOD (139)
+- [UPD] Roll a Ball (237 CCU / 126,009 visits)
+- Wash a Million Clothes (398 CCU / 795,651 visits)
 - Roll Army to Fight! (1,243 CCU / 363,776 visits)
 - 🌽 Clean a Farm! (878 CCU / 460,351 visits)
 - Build a Bot and Fight! (1,161 CCU / 271,510 visits)
@@ -123,8 +125,6 @@ Patterns: tycoons of any size are almost always good; cozy making/selling/cleani
 - [UPD] Build an OP Army! (257 CCU / 218,898 visits)
 - Raise an Ant Colony 🐜 (246 CCU / 57,645 visits)
 - Skyships (1,289 CCU / 896,831 visits)
-- Fix PCs! 🔧 (1,135 CCU / 297,021 visits)
-- Bikelife Poland (1,975 CCU / 266,221 visits)
 
 ## Games the scout marked BAD (60)
 - [RELEASE] Anomaly.rng (361 CCU / 272,806 visits)
@@ -189,6 +189,7 @@ Patterns: tycoons of any size are almost always good; cozy making/selling/cleani
 - [EARLY💨] Bikelife Miami 3 (114 CCU / 60,245 visits)
 
 ## Verdicts with the scout's own reasons
+- GOOD: [UPD] Roll a Ball (237 CCU / 126,009 visits) - Strong CCU per visits
 - GOOD: Corporate Empire: Office Tycoon (725 CCU / 523,628 visits) - Tycoon - good fit
 - GOOD: [🛡️ SEASON 1] DRONE STRIKE TYCOON (53 CCU / 75,530 visits) - Tycoon - good fit
 - GOOD: [NEW FACTORIES] Factory Evolution Tycoon 🤖 (7 CCU / 62,754 visits) - Tycoon - good fit

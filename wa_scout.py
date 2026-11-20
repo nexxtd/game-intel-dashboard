@@ -895,18 +895,21 @@ _OPENAI_STYLE = {
     "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1",
              lambda: _models("GROQ_MODELS", "llama-3.3-70b-versatile,openai/gpt-oss-120b,llama-3.1-8b-instant"),
              lambda: _models("GROQ_VISION_MODELS", "meta-llama/llama-4-scout-17b-16e-instruct")),
+    "github": ("GITHUB_MODELS_TOKEN", "https://models.github.ai/inference",
+               lambda: _models("GITHUB_MODELS", "openai/gpt-4.1-mini"),
+               lambda: _models("GITHUB_MODELS", "openai/gpt-4.1-mini")),
     "cerebras": ("CEREBRAS_API_KEY", "https://api.cerebras.ai/v1",
                  lambda: _models("CEREBRAS_MODELS", "gpt-oss-120b,llama-3.3-70b,llama3.1-8b"), lambda: []),
     "mistral": ("MISTRAL_API_KEY", "https://api.mistral.ai/v1",
-                lambda: _models("MISTRAL_MODELS", "mistral-small-latest"),
-                lambda: _models("MISTRAL_VISION_MODELS", "mistral-small-latest")),
+                lambda: _models("MISTRAL_MODELS", "mistral-medium-latest,mistral-small-latest"),
+                lambda: _models("MISTRAL_VISION_MODELS", "mistral-medium-latest")),
     "glm": ("GLM_API_KEY", None,
             lambda: list(dict.fromkeys([GLM_TEXT_MODEL, GLM_VISION_MODEL])), lambda: [GLM_VISION_MODEL]),
     "openrouter": ("OPENROUTER_API_KEY", "https://openrouter.ai/api/v1",
                    lambda: list(dict.fromkeys(OPENROUTER_VISION_MODELS + __import__("ai")._ordered_models(4))),
                    lambda: OPENROUTER_VISION_MODELS),
 }
-_DEFAULT_ORDER = "gemini,groq,cerebras,mistral,glm,openrouter"
+_DEFAULT_ORDER = "gemini,groq,github,cerebras,mistral,glm,openrouter"
 _KEY_ENV = {"gemini": "GEMINI_API_KEY", **{n: v[0] for n, v in _OPENAI_STYLE.items()}}
 _rest_until: dict[tuple, float] = {}   # (provider, key tail, model or "*") -> time it may be used again
 TIME_BUDGET_S = float(os.getenv("AI_TIME_BUDGET_S", "45"))   # the reply must fit in one Vercel request
