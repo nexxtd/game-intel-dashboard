@@ -20,3 +20,7 @@ Never invent numbers; ask for the missing screenshots.
 Easy messages (greetings, finding a game link, quick facts: no stats to read or judge) are answered by
 Sonnet 5.5; anything with analytics, screenshots, game judging or partner/deal advice stays on the main model.
 The same rule is in the app (`wa_scout._is_easy`, model `EASY_MODEL`, default `claude-sonnet-5-5`).
+
+## Threads
+In #ask-the-bot every question gets its own thread (`reply.py` creates it from the question and answers
+inside). `watch.py` also watches the active threads under that channel, so follow-ups in a thread are answered.

@@ -10,10 +10,17 @@ def get(p):
     return json.load(r)
 st = json.load(open(ST)) if os.path.exists(ST) else {}
 init = not st
+GUILD = "1493334704554774558"
+def ask_threads():
+    try:
+        return [x["id"] for x in get(f"/guilds/{GUILD}/threads/active")["threads"] if x.get("parent_id") in ASK]
+    except Exception as e:
+        print("threads err", e, file=sys.stderr); return []
 end = time.time() + float(sys.argv[1] if len(sys.argv) > 1 else 1500)
 while time.time() < end:
     hits = []
-    for c in CH:
+    th = ask_threads()
+    for c in CH + th:
         try:
             q = f"?limit=50&after={st[c]}" if c in st else "?limit=1"
             msgs = get(f"/channels/{c}/messages{q}")
@@ -23,8 +30,8 @@ while time.time() < end:
             st[c] = str(max(int(st.get(c, 0)), int(m["id"])))
             if init or m["author"]["id"] == ME: continue
             ref = (m.get("referenced_message") or {}).get("author", {}).get("id")
-            if any(u["id"] == ME for u in m.get("mentions", [])) or ref == ME or c in DM or c in ASK:
-                hits.append({"channel": c, "dm": c in DM, "ask_channel": c in ASK, "id": m["id"], "author": m["author"]["username"],
+            if any(u["id"] == ME for u in m.get("mentions", [])) or ref == ME or c in DM or c in ASK or c in th:
+                hits.append({"channel": c, "dm": c in DM, "ask_channel": c in ASK, "thread": c in th, "id": m["id"], "author": m["author"]["username"],
                              "content": m["content"], "attachments": [a["url"] for a in m.get("attachments", [])]})
     json.dump(st, open(ST, "w")); init = False
     if hits:
