@@ -1,6 +1,6 @@
 # Elephant brief (generated from scout.db by egm_scout.py)
 
-Leads by status: {'bad': 287, 'contacted': 99, 'deal': 1, 'new': 777}. Your AI model: 322 labels, ROC AUC 0.814. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, brainrot meme copy, active players. Pushes down: total visits, blocked keyword/symbol, anime/branded IP risk, modded/clone/reupload signal, verified studio.
+Leads by status: {'bad': 289, 'contacted': 98, 'deal': 1, 'new': 783, 'replied': 1}. Your AI model: 322 labels, ROC AUC 0.814. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, brainrot meme copy, active players. Pushes down: total visits, blocked keyword/symbol, anime/branded IP risk, modded/clone/reupload signal, verified studio.
 
 Patterns: tycoons of any size are almost always good; cozy making/selling/cleaning sims, build-and-drive physics, survival/horror with a hook, escape rooms and evolution games are good. Bad: anything over 1M visits, anime/IP, prison-run obbies, Steal-a clones with nothing new, roleplay, horse, driving/racing/flight sims, generic PvP, bare ragdoll engines, hatcher kits.
 
