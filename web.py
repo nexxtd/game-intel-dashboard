@@ -884,6 +884,12 @@ async def api_claude_picks(request: web.Request) -> web.Response:
     except FileNotFoundError:
         return web.json_response({"picks": [], "generated": None, "method": []})
     hidden = set(db.all_rejected_uids())
+    try:   # games the EGM scout removed since this file was deployed
+        import egm_feed
+        if egm_feed.enabled():
+            hidden |= await asyncio.to_thread(egm_feed.hidden)
+    except Exception as e:
+        print("egm_feed hidden:", e)
     out = []
     for p in data.get("picks", []):
         lead = db.get_lead(p["uid"])
