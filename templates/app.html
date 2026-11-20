@@ -2676,6 +2676,110 @@ async function claudeDone(uid, btn, kind) {
 window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'claude' && S.page !== 'claude') go('claude'); });
 // ===================== Claude AI picks (end) =====================
 
+// ===================== Guided tour (start) =====================
+// Spotlights each part of the app in order. Opens once on first visit; replay from Settings or the Today tip.
+const TOUR_KEY = 'tourDone';
+const TOUR = [
+  {t: 'Welcome to Dashy', d: 'A quick tour of where everything lives. It takes about a minute. Use the arrow keys or the buttons, and press Esc to leave any time.'},
+  {nav: 'home', t: 'Today', d: 'Your daily to-do list: DMs left, follow-ups due, new breakouts and open conversations. Click a card to jump straight to that job.'},
+  {nav: 'discover', t: 'Discover', d: 'Where new games come from. <b>AI Picks</b> ranks games; press <span class="kbd">G</span> good or <span class="kbd">B</span> bad to train it (it needs 2 of each). <b>Watchlist</b> flags new games that suddenly take off. <b>Browse & check</b> lets you look up any game.'},
+  {nav: 'claude', t: 'Claude AI', d: 'A hand-reviewed shortlist built from live Roblox stats and your training labels. Mark a game as contacted or skip it to clear it from the list.'},
+  {nav: 'focus', t: 'Scout now', d: 'Work one game at a time. The owner and a DM script load for you. Keys: <span class="kbd">C</span> copy DM, <span class="kbd">S</span> I sent it, <span class="kbd">L</span> no contact yet, <span class="kbd">K</span> skip, <span class="kbd">←</span><span class="kbd">→</span> move.'},
+  {nav: 'outreach', t: 'Pipeline', d: 'Everyone you have messaged. Follow-ups show up here when an owner goes quiet, and conversations wait here until you close them. The red badge counts follow-ups due.'},
+  {nav: 'deals', t: 'Deals', d: 'Games you closed and the commission they earned.'},
+  {sel: '#nav .search-btn', t: 'Search', d: 'Press <span class="kbd">Ctrl</span><span class="kbd">K</span> anywhere to find a game by name. Click any game to open its full stats.'},
+  {sel: '#pace, #pace-mini', t: 'DM pacing', d: 'Discord bans accounts that DM too fast. Wait for <b>Ready to DM</b> before sending the next one, and keep within your daily limit.'},
+  {nav: 'settings', t: 'Settings', d: 'Your name, DM limits, scripts and account. You can replay this tour from here any time.'},
+  {t: 'You are set', d: 'Start on <b>Today</b> and work the cards top to bottom. Good luck sniping.'},
+];
+let tourI = -1;
+function tourTarget(s) {
+  if (!s) return null;
+  const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  if (s.nav) {
+    for (const root of ['#nav', '#mnav']) {
+      const el = document.querySelector(`${root} [onclick="go('${s.nav}')"]`);
+      if (vis(el)) return el;
+    }
+    return null;
+  }
+  return [...document.querySelectorAll(s.sel)].find(vis) || null;
+}
+function tourOpen() {
+  if (!document.getElementById('tour')) {
+    document.body.insertAdjacentHTML('beforeend', `<div id="tour"><div class="tour-dim"></div><div class="tour-hole"></div>
+      <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t"><div class="tour-step"></div><div class="tour-t" id="tour-t"></div><div class="tour-d"></div>
+      <div class="tour-foot"><button class="btn btn-q btn-sm" onclick="tourEnd()">Skip tour</button><span style="flex:1"></span>
+      <button class="btn btn-s btn-sm tour-back" onclick="tourGo(tourI-1)">Back</button><button class="btn btn-p btn-sm tour-next" onclick="tourGo(tourI+1)">Next</button></div></div></div>`);
+    document.querySelector('#tour .tour-dim').onclick = tourEnd;
+  }
+  document.getElementById('tour').classList.add('open');
+  tourGo(0);
+}
+function tourEnd() {
+  tourI = -1;
+  document.getElementById('tour')?.classList.remove('open');
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+}
+function tourGo(i) {
+  if (i < 0) return;
+  if (i >= TOUR.length) return tourEnd();
+  tourI = i;
+  const s = TOUR[i];
+  if (s.nav && S.page !== s.nav && !(s.nav === 'discover' && DISCOVER.includes(S.page))) go(s.nav);
+  const box = document.getElementById('tour');
+  box.querySelector('.tour-step').textContent = `${i + 1} of ${TOUR.length}`;
+  box.querySelector('.tour-t').textContent = s.t;
+  box.querySelector('.tour-d').innerHTML = s.d;
+  box.querySelector('.tour-back').style.visibility = i ? 'visible' : 'hidden';
+  box.querySelector('.tour-next').textContent = i === TOUR.length - 1 ? 'Finish' : i ? 'Next' : 'Start tour';
+  requestAnimationFrame(tourPlace);
+}
+function tourPlace() {
+  if (tourI < 0) return;
+  const box = document.getElementById('tour'), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
+  const el = tourTarget(TOUR[tourI]);
+  const W = innerWidth, H = innerHeight, cw = Math.min(340, W - 32), pad = 6;
+  card.style.width = cw + 'px';
+  if (!el) {
+    hole.style.display = 'none'; box.querySelector('.tour-dim').style.clipPath = '';
+    card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, (H - card.offsetHeight) / 2) + 'px';
+    return;
+  }
+  hole.style.display = 'block';
+  el.scrollIntoView({block: 'nearest'});
+  const r = el.getBoundingClientRect();
+  const hx = r.left - pad, hy = r.top - pad, hw = r.width + pad * 2, hh = r.height + pad * 2;
+  Object.assign(hole.style, {left: hx + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px'});
+  box.querySelector('.tour-dim').style.clipPath = `path(evenodd, 'M0 0H${W}V${H}H0Z M${hx} ${hy}h${hw}v${hh}h${-hw}Z')`;
+  const ch = card.offsetHeight, gap = 14;
+  let x, y;
+  if (r.right + gap + cw + 16 <= W) { x = r.right + gap; y = r.top + r.height / 2 - ch / 2; }      // right of sidebar items
+  else if (r.top - gap - ch >= 16) { x = r.left + r.width / 2 - cw / 2; y = r.top - gap - ch; }     // above (mobile bottom nav)
+  else { x = r.left + r.width / 2 - cw / 2; y = r.bottom + gap; }                                  // below
+  card.style.left = Math.max(16, Math.min(x, W - cw - 16)) + 'px';
+  card.style.top = Math.max(16, Math.min(y, H - ch - 16)) + 'px';
+}
+addEventListener('resize', tourPlace);
+// While the tour is open it owns the keyboard, so Scout now / AI Picks shortcuts don't fire underneath it.
+addEventListener('keydown', e => {
+  if (tourI < 0) return;
+  if (e.key === 'Escape') tourEnd();
+  else if (e.key === 'ArrowRight' || e.key === 'Enter') tourGo(tourI + 1);
+  else if (e.key === 'ArrowLeft') tourGo(tourI - 1);
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+{ const _ps = pSettings; pSettings = function () {
+    return `<div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px">
+      <div style="font-weight:600">App tour</div><div class="small faint">A one-minute walkthrough of every page and the keyboard shortcuts.</div></div>
+      <button class="btn btn-s btn-sm" onclick="tourOpen()">Take the tour</button></div>` + _ps();
+  }; }
+{ const _ph = pHome; pHome = function () {
+    return _ph().replace('Click any game to see everything about it.</div>', 'Click any game to see everything about it. New here? <a class="link" href="javascript:tourOpen()">Take the tour</a>.</div>');
+  }; }
+// ===================== Guided tour (end) =====================
+
 // ===================== Account & Session =====================
 function renderUserCard() {
   const el = document.getElementById('user-card');
@@ -2828,6 +2932,8 @@ loadUser();
   const sp = document.getElementById('splash');
   setTimeout(() => sp && sp.classList.add('gone'), 650);
   setTimeout(() => sp && sp.remove(), 1200);
+  let seen = '1'; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
+  if (!seen) setTimeout(tourOpen, 1300);
 })();
 
 </script>
@@ -2917,6 +3023,19 @@ html body #dmb .h { border-top-color: var(--line); }
 .cl-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
 @media (max-width: 1100px){.cl-row{grid-template-columns:28px minmax(0,1fr)}.cl-stats,.cl-act{grid-column:2}.cl-stats{justify-content:start;grid-template-columns:repeat(5,auto)}.cl-stats div{align-items:flex-start}.cl-act{justify-content:flex-start;max-width:none}}
 @media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{display:flex;flex-wrap:wrap;gap:10px 14px}}
+
+/* Guided tour */
+#tour{display:none;position:fixed;inset:0;z-index:2147483000}
+#tour.open{display:block}
+#tour .tour-dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#tour .tour-hole{position:absolute;border-radius:10px;outline:2px solid var(--accent);pointer-events:none;transition:all .2s ease}
+#tour .tour-card{position:absolute;background:var(--panel);border:1px solid var(--line-2,var(--line));border-radius:12px;padding:16px 16px 12px;box-shadow:0 24px 60px rgba(0,0,0,.5);transition:left .2s ease,top .2s ease}
+#tour .tour-step{font-size:11.5px;color:var(--text-3);margin-bottom:4px}
+#tour .tour-t{font-size:15px;font-weight:600;margin-bottom:6px}
+#tour .tour-d{font-size:13px;line-height:1.6;color:var(--text-2)}
+#tour .tour-d .kbd{margin:0 2px}
+#tour .tour-foot{display:flex;gap:8px;align-items:center;margin-top:14px}
+html[data-motion="off"] #tour .tour-hole,html[data-motion="off"] #tour .tour-card{transition:none}
 
 .logo{background:none!important;box-shadow:none!important;border-radius:0!important;}
 .logo svg.mark{width:100%!important;height:100%!important;stroke:none!important;}
