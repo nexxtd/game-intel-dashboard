@@ -1,10 +1,10 @@
 {
- "generated": 1795173575,
+ "generated": 1795173788,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
   "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 8,421 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 3,652 games found, 3,241 already scanned or handled, 279 failed a hard rule, 124 failed the numbers, 6 reviewed.",
+  "Every game is scanned once: 9,018 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 3,692 games found, 3,092 already scanned or handled, 469 failed a hard rule, 126 failed the numbers, 3 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (3 removed last time). The list is capped at 160.",
@@ -1935,20 +1935,18 @@
     "why": "no longer meets any tier"
    }
   ],
-  "last_apply": 1795172844,
+  "last_apply": 1795173788,
   "effort": "max",
-  "added_last_run": [
-   "Underwater Luxury Mansion Tycoon"
-  ],
-  "rejected_last_run": 5,
+  "added_last_run": [],
+  "rejected_last_run": 3,
   "last_scan": {
-   "found": 3652,
-   "already": 3241,
-   "fetched": 409,
-   "rule": 279,
-   "num": 124,
-   "review": 6,
-   "fed": 27
+   "found": 3692,
+   "already": 3092,
+   "fetched": 598,
+   "rule": 469,
+   "num": 126,
+   "review": 3,
+   "fed": 29
   }
  }
 }
