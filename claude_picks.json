@@ -1,14 +1,14 @@
 {
- "generated": 1795172489,
+ "generated": 1795172844,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
   "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 8,013 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 2,962 games found, 2,876 already scanned or handled, 51 failed a hard rule, 32 failed the numbers, 1 reviewed.",
+  "Every game is scanned once: 8,421 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 3,652 games found, 3,241 already scanned or handled, 279 failed a hard rule, 124 failed the numbers, 6 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (3 removed last time). The list is capped at 160.",
-  "102 picks now: 43 top picks, 45 backups, 14 early gems. Check the owner is reachable before you DM."
+  "103 picks now: 43 top picks, 46 backups, 14 early gems. Check the owner is reachable before you DM."
  ],
  "picks": [
   {
@@ -1381,6 +1381,29 @@
   },
   {
    "rank": 73,
+   "uid": 10767707681,
+   "place_id": 113274196737825,
+   "name": "Underwater Luxury Mansion Tycoon",
+   "creator": "Tuff Clothes Market",
+   "ccu": 233,
+   "visits": 525478,
+   "per_m": 443,
+   "like": 0.939,
+   "g3": null,
+   "ai": 65,
+   "tier": "B",
+   "partner": "Xolbor / Increates",
+   "why": "Build and expand a luxury mansion under the sea. 233 CCU on 525K visits (443/1M). 94% likes. Updated 1d ago. 6 gamepasses. Your AI: 65/100, XGBoost 55/100.",
+   "concept": "Build and expand a luxury mansion under the sea",
+   "age": 57,
+   "nite": false,
+   "passes": 6,
+   "xgb": 55,
+   "added": 1795172842,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 74,
    "uid": 10775305887,
    "place_id": 72073966858317,
    "name": "[TYCOON] Barber Showdown💈(All Ages)",
@@ -1399,7 +1422,7 @@
    "concept": "Compete to give the best haircut to the same customer in short timed rounds"
   },
   {
-   "rank": 74,
+   "rank": 75,
    "uid": 10773353519,
    "place_id": 74991411879273,
    "name": "[🌴] Catch Big Bass",
@@ -1418,7 +1441,7 @@
    "concept": "Realistic bass fishing where you work lures, set the hook and fight fish at real-world lakes"
   },
   {
-   "rank": 75,
+   "rank": 76,
    "uid": 10767987434,
    "place_id": 77445365142741,
    "name": "[RELEASE] War Commander",
@@ -1437,7 +1460,7 @@
    "concept": "Command a squad in large World War 1 battles as commander, tank, artillery or pilot"
   },
   {
-   "rank": 76,
+   "rank": 77,
    "uid": 10769574099,
    "place_id": 88044105083846,
    "name": "[🌸] Bloom",
@@ -1456,7 +1479,7 @@
    "concept": "Catch forest spirits, grow and fuse flower creatures and build your grove"
   },
   {
-   "rank": 77,
+   "rank": 78,
    "uid": 10771809582,
    "place_id": 104758078457134,
    "name": "[Realistic Reptiles] Hatch and Habitats",
@@ -1475,7 +1498,7 @@
    "concept": "Build a reptile store, care for animals and design habitats for them"
   },
   {
-   "rank": 78,
+   "rank": 79,
    "uid": 10771808354,
    "place_id": 76079246337648,
    "name": "Little Pixel Cafe! ☕ [🐱CATS]",
@@ -1494,7 +1517,7 @@
    "concept": "Make cosy drinks and treats and serve customers in a little pixel cafe"
   },
   {
-   "rank": 79,
+   "rank": 80,
    "uid": 10770342219,
    "place_id": 75425776951700,
    "name": "Make a Restaurant!",
@@ -1513,7 +1536,7 @@
    "concept": "Build and decorate your own restaurant, cook dishes yourself and hire staff"
   },
   {
-   "rank": 80,
+   "rank": 81,
    "uid": 10766153255,
    "place_id": 96438513269603,
    "name": "Cozy study cafe",
@@ -1532,7 +1555,7 @@
    "concept": "Sit and study in a cozy shared cafe space with other players"
   },
   {
-   "rank": 81,
+   "rank": 82,
    "uid": 10293713246,
    "place_id": 118477956973306,
    "name": "The Keep [ALPHA]",
@@ -1551,7 +1574,7 @@
    "concept": "Medieval court RP where you join a noble house and work your way up"
   },
   {
-   "rank": 82,
+   "rank": 83,
    "uid": 10769282286,
    "place_id": 107530975115769,
    "name": "RAPTOR HUNT (BETA!)",
@@ -1570,7 +1593,7 @@
    "concept": "Survive as trapped employees hunted by raptors in an asymmetric horror game"
   },
   {
-   "rank": 83,
+   "rank": 84,
    "uid": 10773024064,
    "place_id": 79563303634440,
    "name": "[Update] My Squishy Shop!",
@@ -1589,7 +1612,7 @@
    "concept": "Make custom squishies with goo and glitter and sell them in your shop"
   },
   {
-   "rank": 84,
+   "rank": 85,
    "uid": 10769662041,
    "place_id": 122068029220420,
    "name": "Ashford Point 🏥 Hospital Simulator",
@@ -1608,7 +1631,7 @@
    "concept": "Work as a hospital doctor diagnosing patients, ordering scans and operating with friends"
   },
   {
-   "rank": 85,
+   "rank": 86,
    "uid": 10772837025,
    "place_id": 80849965849467,
    "name": "[UPD] Clear the Avalanche: Dig & Rescue ❄️",
@@ -1627,7 +1650,7 @@
    "concept": "Dig out a village buried by an avalanche with friends, shoveling snow and breaking ice"
   },
   {
-   "rank": 86,
+   "rank": 87,
    "uid": 9623100123,
    "place_id": 75639939089052,
    "name": "[UPDATE] Streets Of Dhaka [ALPHA]",
@@ -1646,7 +1669,7 @@
    "concept": "Explore and live in an open-world city roleplay set in Dhaka"
   },
   {
-   "rank": 87,
+   "rank": 88,
    "uid": 10768908662,
    "place_id": 72977042519290,
    "name": "[BETA] StyleVerse",
@@ -1665,7 +1688,7 @@
    "concept": "Create outfits, record and edit videos, then post them and vote to become a top influencer"
   },
   {
-   "rank": 88,
+   "rank": 89,
    "uid": 10495351928,
    "place_id": 133905378029565,
    "name": "My Cinema",
@@ -1684,7 +1707,7 @@
    "concept": "Run a cinema by serving customers and unlocking new movies"
   },
   {
-   "rank": 89,
+   "rank": 90,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "[MECH UPDT] Snipe a Monster",
@@ -1703,7 +1726,7 @@
    "concept": "Snipe monsters down a lane to catch and collect them for your yard"
   },
   {
-   "rank": 90,
+   "rank": 91,
    "uid": 10773924379,
    "place_id": 73746937711668,
    "name": "🧹 Clean Games! (GAME RESTORATION TYCOON)",
@@ -1722,7 +1745,7 @@
    "concept": "Find dusty old consoles and games, clean and restore them, and build a retro collection"
   },
   {
-   "rank": 91,
+   "rank": 92,
    "uid": 10772223560,
    "place_id": 112669139957148,
    "name": "Thrift Empire Tycoon",
@@ -1741,7 +1764,7 @@
    "concept": "Dig through thrift bins for valuable finds and grow a small thrift shop into a resale empire"
   },
   {
-   "rank": 92,
+   "rank": 93,
    "uid": 4026600107,
    "place_id": 11301231636,
    "name": "Universe Trigger [Beta]",
@@ -1760,7 +1783,7 @@
    "concept": "Fight monsters across dangerous planets in an RPG with many skills to build a character"
   },
   {
-   "rank": 93,
+   "rank": 94,
    "uid": 10770567598,
    "place_id": 104528875441661,
    "name": "Run a Laundry Shop",
@@ -1779,7 +1802,7 @@
    "concept": "Wash, dry and fold clothes for customers to grow a laundry shop"
   },
   {
-   "rank": 94,
+   "rank": 95,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[RELEASE🎉] Eternal Mining Incremental",
@@ -1798,7 +1821,7 @@
    "concept": "Mine deep for rare ores, sell them and buy upgrades in an incremental"
   },
   {
-   "rank": 95,
+   "rank": 96,
    "uid": 10773471393,
    "place_id": 98603855081309,
    "name": "Throw Meat For Dinosaurs",
@@ -1817,7 +1840,7 @@
    "concept": "Seed: Throw meat as far as you can to find and collect dinosaurs"
   },
   {
-   "rank": 96,
+   "rank": 97,
    "uid": 10769895332,
    "place_id": 115706237665543,
    "name": "Grow A Valley",
@@ -1836,7 +1859,7 @@
    "concept": "Plant crops, tame pets and build a home to grow your own valley"
   },
   {
-   "rank": 97,
+   "rank": 98,
    "uid": 10775055095,
    "place_id": 73434445766755,
    "name": "Catch A Sandworm",
@@ -1855,7 +1878,7 @@
    "concept": "Seed: Sling across the desert, slam down a thumper and catch the giant worms that burst out"
   },
   {
-   "rank": 98,
+   "rank": 99,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -1874,7 +1897,7 @@
    "concept": "Uncover a strange algorithm on a used computer in a co-op psychological horror story"
   },
   {
-   "rank": 99,
+   "rank": 100,
    "uid": 10775859168,
    "place_id": 100258184273005,
    "name": "Throw Food To Fight Animals",
@@ -1893,7 +1916,7 @@
    "concept": "Throw food to lure animals, then fight and capture them to ride"
   },
   {
-   "rank": 100,
+   "rank": 101,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[⌚] Sell Watches!",
@@ -1912,7 +1935,7 @@
    "concept": "Seed: Run a watch store: unbox stock, display it and sell to customers"
   },
   {
-   "rank": 101,
+   "rank": 102,
    "uid": 10775092853,
    "place_id": 125688046049749,
    "name": "PRIMAL: Evolved (PLAYTEST 0.01)",
@@ -1931,7 +1954,7 @@
    "concept": "Playtest an evolution survival game as a prehistoric creature"
   },
   {
-   "rank": 102,
+   "rank": 103,
    "uid": 10776359337,
    "place_id": 116556016357159,
    "name": "Risky Animal Rescue",
@@ -1969,18 +1992,20 @@
     "why": "37 CCU"
    }
   ],
-  "last_apply": 1795170020,
+  "last_apply": 1795172844,
   "effort": "max",
-  "added_last_run": [],
-  "rejected_last_run": 1,
+  "added_last_run": [
+   "Underwater Luxury Mansion Tycoon"
+  ],
+  "rejected_last_run": 5,
   "last_scan": {
-   "found": 2962,
-   "already": 2876,
-   "fetched": 84,
-   "rule": 51,
-   "num": 32,
-   "review": 1,
-   "fed": 8
+   "found": 3652,
+   "already": 3241,
+   "fetched": 409,
+   "rule": 279,
+   "num": 124,
+   "review": 6,
+   "fed": 27
   }
  }
 }
