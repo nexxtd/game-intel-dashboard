@@ -370,5 +370,38 @@ async def analytics_cmd(i: discord.Interaction, game: str = "", studio: app_comm
         await i.followup.send("\n".join(tail)[:2000], ephemeral=True)
 
 
+@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+@app_commands.allowed_installs(guilds=True, users=True)
+@app_commands.command(name="sendgame", description="Send every analytics screenshot saved for a game (no embed)")
+@app_commands.describe(game="Game name, Roblox link or id (pick from the list)")
+@app_commands.autocomplete(game=pack_autocomplete)
+async def sendgame_cmd(i: discord.Interaction, game: str):
+    p = find_pack(game)
+    if not p or not p["files"]:
+        return await i.response.send_message(
+            "No analytics saved for that game yet. Upload them on the site (Analytics page) "
+            "or DM me the screenshots with the game link.", ephemeral=True)
+    await i.response.defer(thinking=True)
+    url = _game_url(p)
+    head = f"**{p['name']}**" + (f" <{url}>" if url else "")   # <link> = no link preview
+    first, failed = True, []
+    for key in SECTION_KEYS:
+        files = [f for f in p["files"] if f["section"] == key]
+        for batch in _batches(files):
+            label = f"{head}\n{SECTION_LABEL[key]}" if first else SECTION_LABEL[key]
+            try:
+                await i.followup.send(content=label, suppress_embeds=True,
+                                      files=[discord.File(path, filename=_safe_name(fn)) for path, fn in batch])
+                first = False
+            except discord.HTTPException as e:
+                failed.append(f"{SECTION_LABEL[key]}: {e.text or e}")
+    if first:
+        await i.followup.send(f"Couldn't send any files for **{p['name']}**." +
+                              (" " + "; ".join(failed) if failed else ""), ephemeral=True)
+    elif failed:
+        await i.followup.send(("Failed to send: " + "; ".join(failed))[:2000], ephemeral=True)
+
+
 def register(tree):
     tree.add_command(analytics_cmd)
+    tree.add_command(sendgame_cmd)
