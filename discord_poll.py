@@ -191,21 +191,40 @@ async def poll(rbx) -> dict:
                         _put(s, f"cur:{cid}", last_id)
                         continue
                     dest, first = cid, group[0]
-                    if t["kind"] == "ask":   # each question gets its own thread
-                        name = " ".join((text or "screenshots").split())[:90]
-                        th = await _j(http, "POST", f"/channels/{cid}/messages/{first['id']}/threads",
-                                      {"name": name, "auto_archive_duration": 1440})
+                    if t["kind"] == "ask":   # each question gets its own personal thread
+                        uname = first.get("author", {}).get("global_name") or first.get("author", {}).get("username") or "Scout"
+                        topic = " ".join((text or "screenshots").split())[:55]
+                        name = f"🤖 {uname}: {topic}"[:90]
+                        th = await _j(http, "POST", f"/channels/{cid}/threads",
+                                      {"name": name, "type": 12, "invitable": False, "auto_archive_duration": 1440})
+                        if not (th and th.get("id")):
+                            th = await _j(http, "POST", f"/channels/{cid}/messages/{first['id']}/threads",
+                                          {"name": name, "auto_archive_duration": 1440})
                         dest = (th or {}).get("id") or cid
+                        if dest != cid:
+                            await _j(http, "PUT", f"/channels/{dest}/thread-members/{author}")
                     asyncio.ensure_future(_j(http, "POST", f"/channels/{dest}/typing"))
                     try:
                         reply = await wa_scout.ask(rbx, f"discord:{author}", text, imgs, analyze_now=True)
                     except Exception as e:
                         print("discord_poll: ask failed:", repr(e)[:200])
                         reply = "Something went wrong on my side, try again in a moment."
-                    for i, part in enumerate(_chunks(_fmt(reply))):
+                    parts = _chunks(_fmt(reply))
+                    for i, part in enumerate(parts):
                         body = {"content": part, "allowed_mentions": {"parse": []}}
                         if i == 0 and dest == cid:
                             body["message_reference"] = {"message_id": first["id"]}
+                        if i == len(parts) - 1:
+                            body["components"] = [{
+                                "type": 1,
+                                "components": [{
+                                    "type": 2,
+                                    "style": 1,
+                                    "label": "Ask Follow-up (Instant)",
+                                    "emoji": {"name": "💬"},
+                                    "custom_id": "dashy:ask:open",
+                                }],
+                            }]
                         await _j(http, "POST", f"/channels/{dest}/messages", body)
                     _put(s, f"cur:{cid}", last_id)
                     answered += 1

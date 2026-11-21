@@ -283,15 +283,20 @@ async def closer(i: discord.Interaction, dev_said: str, game: str = "your game")
     await i.followup.send(embed=e)
 
 
-@tree.command(name="ask", description="Ask the Gemini AI Scout anything (game link, stats screenshot, or question)")
+@tree.command(name="ask", description="Ask the Gemini AI Scout anything (opens a personal thread for you)")
 @app_commands.describe(
     question="Your question, Roblox game link, or command (e.g. 'worth it?', 'good', 'contacted <link>')",
     screenshot="Optional Creator Dashboard analytics screenshot to analyze",
 )
 async def ask_cmd(i: discord.Interaction, question: str = "", screenshot: discord.Attachment | None = None):
     import base64
-    import wa_scout
-    await i.response.defer(thinking=True)
+    import discord_http
+    in_thread = isinstance(i.channel, discord.Thread) or getattr(i.channel, "type", None) in (
+        discord.ChannelType.public_thread,
+        discord.ChannelType.private_thread,
+        discord.ChannelType.news_thread,
+    )
+    await i.response.defer(thinking=True, ephemeral=not in_thread)
     images = []
     if screenshot is not None:
         ctype = (screenshot.content_type or "").split(";")[0].lower() or "image/png"
@@ -301,12 +306,7 @@ async def ask_cmd(i: discord.Interaction, question: str = "", screenshot: discor
                 images.append({"mime": ctype, "data": base64.b64encode(raw_bytes).decode()})
             except Exception as e:
                 print("ask_cmd screenshot read error:", e)
-    reply = await wa_scout.ask(rbx, f"discord:{i.user.id}", question, images, analyze_now=True)
-    text = discord_ai._discord_format(reply or "No response.")
-    chunks = discord_ai._chunks(text)
-    await i.followup.send(chunks[0], allowed_mentions=discord.AllowedMentions.none())
-    for extra in chunks[1:]:
-        await i.followup.send(extra, allowed_mentions=discord.AllowedMentions.none())
+    await discord_http.answer_in_personal_thread(i, question, images)
 
 
 @tree.command(description="Teach the AI: mark a game good or bad with a reason")

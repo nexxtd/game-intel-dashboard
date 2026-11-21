@@ -78,13 +78,19 @@ def _verify(request_body: bytes, sig: str, ts: str) -> bool:
 ACK_DEADLINE = 1.6   # Discord gives 3s to acknowledge; auto-defer if handlers haven't by then
 
 
+def _is_thread(payload: dict) -> bool:
+    return (payload.get("channel") or {}).get("type") in (10, 11, 12)
+
+
 def _defer_spec(payload: dict) -> tuple[int, bool] | None:
     """Return (callback_type, ephemeral) for auto-deferring, or None if interaction opens a modal / autocomplete."""
     t = payload.get("type")
     data = payload.get("data") or {}
     cid = data.get("custom_id", "")
     if t == 2:
-        return (5, data.get("name") in EPHEMERAL_CMDS)
+        name = data.get("name")
+        eph = name in EPHEMERAL_CMDS or (name == "ask" and not _is_thread(payload))
+        return (5, eph)
     if t == 3:
         if cid in ("dashy:link:connect", "dashy:ask:open") or cid.startswith("lead:bad:"):
             return None
@@ -94,6 +100,8 @@ def _defer_spec(payload: dict) -> tuple[int, bool] | None:
             return (5, False)
         return (5, True)
     if t == 5:
+        if cid == "dashy:ask:modal" and _is_thread(payload):
+            return (5, False)
         return (5, True)
     return None
 
@@ -172,6 +180,104 @@ def _modal_text(payload: dict) -> str:
         for comp in row.get("components", []):
             text = comp.get("value") or text
     return text
+
+
+def _ask_followup_view() -> discord.ui.View:
+    v = discord.ui.View(timeout=None)
+    v.add_item(discord.ui.Button(
+        label="Ask Follow-up (Instant)",
+        emoji="💬",
+        style=discord.ButtonStyle.primary,
+        custom_id="dashy:ask:open",
+    ))
+    return v
+
+
+async def answer_in_personal_thread(i: discord.Interaction, question: str, images: list[dict]):
+    """Open (or reuse) a personal thread in #ask-the-bot and post Gemini's answer there."""
+    import discord_ai
+    import wa_scout
+    from engine import rbx
+
+    ch = i.channel
+    in_thread = isinstance(ch, discord.Thread) or getattr(ch, "type", None) in (
+        discord.ChannelType.public_thread,
+        discord.ChannelType.private_thread,
+        discord.ChannelType.news_thread,
+    )
+    if not i.response.is_done():
+        await i.response.defer(thinking=True, ephemeral=not in_thread)
+
+    reply = await wa_scout.ask(rbx, f"discord:{i.user.id}", question, images, analyze_now=True)
+    formatted = discord_ai._discord_format(reply or "No response.")
+    chunks = discord_ai._chunks(formatted)
+    view = _ask_followup_view()
+
+    if in_thread:
+        first_msg = f"**Q:** {question[:300]}\n\n{chunks[0]}" if question else chunks[0]
+        await i.followup.send(
+            first_msg[:1950],
+            view=view if len(chunks) == 1 else discord.utils.MISSING,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        for idx, extra in enumerate(chunks[1:], 1):
+            await i.followup.send(
+                extra,
+                view=view if idx == len(chunks) - 1 else discord.utils.MISSING,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        return
+
+    # Open a personal private thread in #ask-the-bot (or current channel if HELP_CHANNEL_ID isn't set)
+    parent_id = int(config.HELP_CHANNEL_ID or i.channel_id)
+    topic = " ".join((question or "Analytics Screenshots").split())[:55]
+    th_name = f"🤖 {i.user.display_name}: {topic}"[:90]
+    th_id = None
+    c = i.client
+    for th_type in (12, 11):  # 12 = PRIVATE_THREAD (personal), 11 = PUBLIC_THREAD fallback
+        try:
+            payload = {"name": th_name, "type": th_type, "auto_archive_duration": 1440}
+            if th_type == 12:
+                payload["invitable"] = False
+            res = await c.http.request(
+                discord.http.Route("POST", "/channels/{channel_id}/threads", channel_id=parent_id),
+                json=payload,
+            )
+            if res and res.get("id"):
+                th_id = int(res["id"])
+                break
+        except Exception as e:
+            print(f"personal thread type={th_type} notice:", repr(e))
+
+    if th_id:
+        try:
+            await c.http.request(
+                discord.http.Route(
+                    "PUT",
+                    "/channels/{channel_id}/thread-members/{user_id}",
+                    channel_id=th_id,
+                    user_id=i.user.id,
+                )
+            )
+        except Exception:
+            pass
+        dest = c.get_partial_messageable(th_id)
+        header = f"<@{i.user.id}> **Asked:** {question[:300]}\n\n" if question else f"<@{i.user.id}>\n\n"
+        first_chunk = (header + chunks[0])[:1950]
+        await dest.send(
+            first_chunk,
+            view=view if len(chunks) == 1 else discord.utils.MISSING,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+        for idx, extra in enumerate(chunks[1:], 1):
+            await dest.send(
+                extra,
+                view=view if idx == len(chunks) - 1 else discord.utils.MISSING,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        await i.followup.send(f"💬 Opened your personal thread: <#{th_id}>", ephemeral=True)
+    else:
+        await i.followup.send(chunks[0], view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
 async def _handle_dm_button(i: discord.Interaction, cid: str):
@@ -264,16 +370,7 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 m.code._value = _modal_text(payload)
                 await m.on_submit(i)
             elif cid == "dashy:ask:modal":
-                import discord_ai
-                import wa_scout
-                from engine import rbx
-                await i.response.defer(thinking=True)
-                q = _modal_text(payload)
-                reply = await wa_scout.ask(rbx, f"discord:{i.user.id}", q, [], analyze_now=True)
-                chunks = discord_ai._chunks(discord_ai._discord_format(reply or "No response."))
-                await i.followup.send(f"**Q:** {q[:300]}\n\n{chunks[0]}", allowed_mentions=discord.AllowedMentions.none())
-                for extra in chunks[1:]:
-                    await i.followup.send(extra, allowed_mentions=discord.AllowedMentions.none())
+                await answer_in_personal_thread(i, _modal_text(payload), [])
         # wait for view/modal callbacks discord.py runs as background tasks
         ui = [x for x in asyncio.all_tasks() if (x.get_name() or "").startswith("discord-ui-")]
         if ui:

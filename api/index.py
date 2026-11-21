@@ -92,12 +92,17 @@ def _verify_discord(body: bytes, sig: str, ts: str) -> bool:
         return False
 
 
+def _is_thread_payload(payload: dict) -> bool:
+    return (payload.get("channel") or {}).get("type") in (10, 11, 12)
+
+
 def _cold_callback_body(payload: dict) -> dict | None:
     t = payload.get("type")
     data = payload.get("data") or {}
     cid = data.get("custom_id", "")
     if t == 2:
-        if data.get("name") in EPHEMERAL_CMDS:
+        name = data.get("name")
+        if name in EPHEMERAL_CMDS or (name == "ask" and not _is_thread_payload(payload)):
             return {"type": 5, "data": {"flags": 64}}
         return {"type": 5}
     if t == 3:
@@ -167,6 +172,8 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5}
         return {"type": 5, "data": {"flags": 64}}
     if t == 5:
+        if cid == "dashy:ask:modal" and _is_thread_payload(payload):
+            return {"type": 5}
         return {"type": 5, "data": {"flags": 64}}
     return None
 
