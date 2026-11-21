@@ -48,6 +48,12 @@ async def get_bot(app_id: int | None = None):
                 app = await c.http.application_info()
                 c._connection.application_id = int(app["id"])
         web_mod.set_bot(bot)
+        import discord_hub   # persistent panels (#scout-snipe alerts menu, #welcome connect buttons)
+        for v in (discord_hub.AlertsView(), discord_hub.WelcomeView()):
+            try:
+                c.add_view(v)
+            except Exception as e:
+                print("add_view failed:", repr(e))
         _bot = bot
         return bot
 
@@ -63,24 +69,118 @@ def _verify(request_body: bytes, sig: str, ts: str) -> bool:
         return False
 
 
-async def _dispatch(bot, payload: dict):
+ACK_DEADLINE = 2.0   # Discord gives 3s to acknowledge; auto-defer if handlers haven't by then
+
+
+class _AfterDefer:
+    """Stands in for i.response once we've auto-deferred: the handler's normal calls still work."""
+
+    def __init__(self, i: discord.Interaction, real):
+        self._i, self._real = i, real
+
+    def is_done(self):
+        return True
+
+    @property
+    def type(self):
+        return self._real.type
+
+    async def defer(self, *a, **k):
+        return None
+
+    async def send_message(self, content=None, **k):
+        k = {x: v for x, v in k.items() if x in ("embed", "embeds", "view", "ephemeral", "file", "files",
+                                                  "allowed_mentions", "suppress_embeds", "silent")}
+        return await self._i.followup.send(content or discord.utils.MISSING, **k)
+
+    async def edit_message(self, **k):
+        k = {x: v for x, v in k.items() if x in ("content", "embed", "embeds", "view", "attachments",
+                                                  "allowed_mentions")}
+        return await self._i.edit_original_response(**k)
+
+    async def send_modal(self, modal):
+        await self._i.followup.send("Discord was too slow to open the form, please click again.", ephemeral=True)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+
+async def _raw_defer(payload: dict, session) -> bool:
+    """Acknowledge with plain HTTP (works even before bot.py has finished importing)."""
+    kind = 6 if payload.get("type") == 3 else 5   # buttons/menus: silent; commands/forms: "thinking…"
+    url = f"https://discord.com/api/v10/interactions/{payload['id']}/{payload['token']}/callback"
+    try:
+        async with session.post(url, json={"type": kind}) as r:
+            return r.status < 300
+    except Exception as e:
+        print("raw defer failed:", repr(e))
+        return False
+
+
+async def _ensure_guild(c, payload: dict):
+    gid = payload.get("guild_id")
+    if gid and c._connection._get_guild(int(gid)) is None:
+        try:
+            c._connection._add_guild(await c.fetch_guild(int(gid)))
+        except Exception as e:
+            print("guild fetch failed:", repr(e))
+
+
+def _modal_text(payload: dict) -> str:
+    text = ""
+    for row in payload["data"].get("components", []):
+        for comp in row.get("components", []):
+            text = comp.get("value") or text
+    return text
+
+
+async def _dispatch(bot, payload: dict, deferred: asyncio.Event):
     c = bot.client
+    await _ensure_guild(c, payload)
     i = discord.Interaction(data=payload, state=c._connection)
+    if deferred.is_set():
+        i._cs_response = _AfterDefer(i, i.response)
+
+    async def guard():   # if the handler is slow to answer, acknowledge for it
+        await asyncio.sleep(max(0.1, ACK_DEADLINE - (asyncio.get_running_loop().time() - _t0[id(payload)])))
+        if not i.response.is_done():
+            try:
+                if payload.get("type") == 3:
+                    await i.response.defer()
+                else:
+                    await i.response.defer(thinking=True)
+                i._cs_response = _AfterDefer(i, i.response)
+            except Exception:
+                pass
+
+    g = asyncio.create_task(guard())
     t = payload.get("type")
-    if t in (2, 4):  # slash command / autocomplete
-        await bot.tree._call(i)
-    elif t == 3:     # button
-        await bot.on_interaction(i)
-    elif t == 5:     # modal submit
-        cid = (payload.get("data") or {}).get("custom_id", "")
-        if cid.startswith("badmodal:"):
-            text = ""
-            for row in payload["data"].get("components", []):
-                for comp in row.get("components", []):
-                    text = comp.get("value") or text
-            m = bot.BadModal(int(cid.split(":")[1]))
-            m.reason._value = text
-            await m.on_submit(i)
+    data = payload.get("data") or {}
+    cid = data.get("custom_id", "")
+    try:
+        if t in (2, 4):  # slash command / autocomplete
+            await bot.tree._call(i)
+        elif t == 3:     # buttons and select menus
+            if cid.startswith("lead:"):
+                await bot.on_interaction(i)
+            else:
+                c._connection._view_store.dispatch_view(data.get("component_type", 2), cid, i)
+        elif t == 5:     # modal submit
+            if cid.startswith("badmodal:"):
+                m = bot.BadModal(int(cid.split(":")[1]))
+                m.reason._value = _modal_text(payload)
+                await m.on_submit(i)
+            elif cid == "dashy:link:code":
+                import discord_hub
+                m = discord_hub.CodeModal()
+                m.code._value = _modal_text(payload)
+                await m.on_submit(i)
+        # wait for view/modal callbacks discord.py runs as background tasks
+        ui = [x for x in asyncio.all_tasks() if (x.get_name() or "").startswith("discord-ui-")]
+        if ui:
+            await asyncio.wait(ui, timeout=55)
+    finally:
+        g.cancel()
     if not i.response.is_done():
         try:
             await i.response.send_message("Done.", ephemeral=True)
@@ -88,7 +188,12 @@ async def _dispatch(bot, payload: dict):
             pass
 
 
+_t0: dict = {}
+_raw_session = None
+
+
 async def handle_interactions(request: web.Request):
+    global _raw_session
     body = await request.read()
     if not _verify(body, request.headers.get("X-Signature-Ed25519", ""),
                    request.headers.get("X-Signature-Timestamp", "")):
@@ -96,13 +201,26 @@ async def handle_interactions(request: web.Request):
     payload = json.loads(body)
     if payload.get("type") == 1:  # PING from Discord when saving the endpoint URL
         return web.json_response({"type": 1})
-    bot = await get_bot(payload.get("application_id"))
+    loop = asyncio.get_running_loop()
+    _t0[id(payload)] = loop.time()
+    deferred = asyncio.Event()
     try:
-        # Handlers acknowledge via Discord's callback API (defer within 3s), then keep working
-        # in this same invocation until the embed is sent (up to Vercel maxDuration).
-        await _dispatch(bot, payload)
+        boot = asyncio.create_task(get_bot(payload.get("application_id")))
+        done, _ = await asyncio.wait({boot}, timeout=ACK_DEADLINE)
+        if not done:   # cold start: acknowledge now, finish the work after
+            import aiohttp
+            if _raw_session is None:
+                _raw_session = aiohttp.ClientSession()
+            if await _raw_defer(payload, _raw_session):
+                deferred.set()
+        bot = await boot
+        # Handlers acknowledge via Discord's callback API, then keep working in this same
+        # invocation until the embed is sent (up to Vercel maxDuration).
+        await _dispatch(bot, payload, deferred)
     except Exception as e:
         print("interaction error:", repr(e))
+    finally:
+        _t0.pop(id(payload), None)
     return web.Response(status=202)
 
 

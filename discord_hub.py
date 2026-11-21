@@ -196,7 +196,7 @@ class WelcomeView(discord.ui.View):
     @discord.ui.button(label="Connect account", emoji="🔗", style=discord.ButtonStyle.success,
                        custom_id="dashy:link:connect")
     async def connect(self, i: discord.Interaction, _b: discord.ui.Button):
-        await i.response.send_modal(CodeModal())
+        await i.response.send_modal(CodeModal(custom_id="dashy:link:code"))
 
     @discord.ui.button(label="I already linked", style=discord.ButtonStyle.secondary, custom_id="dashy:link:check")
     async def check(self, i: discord.Interaction, _b: discord.ui.Button):

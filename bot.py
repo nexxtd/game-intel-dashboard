@@ -600,11 +600,16 @@ async def on_ready():
 
 
 if __name__ == "__main__":
-    if not config.DISCORD_TOKEN:
-        print("⚠️ No DISCORD_TOKEN set. Starting web dashboard standalone at http://localhost:" + str(config.WEB_PORT))
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(web.start_server())
-        loop.run_forever()
-    else:
-        client.run(config.DISCORD_TOKEN)
+    async def _main():
+        # Site first, so Render's health check passes even if Discord login fails.
+        client._web_runner = await web.start_server()
+        if not config.DISCORD_TOKEN:
+            print("⚠️ No DISCORD_TOKEN set. Running web dashboard only on port " + str(config.WEB_PORT))
+            await asyncio.Event().wait()
+        try:   # discord.py reconnects on its own; if it ever dies, Render restarts the service
+            await client.start(config.DISCORD_TOKEN)
+        except discord.LoginFailure as e:
+            print("❌ Discord login failed (check DISCORD_TOKEN), site keeps running:", e)
+            await asyncio.Event().wait()
+
+    asyncio.run(_main())
