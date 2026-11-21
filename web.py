@@ -1464,6 +1464,8 @@ async def api_analytics_file(request):
 
 
 _PUBLIC_PATHS = {
+    "/api/discord/interactions",   # verified by Discord's Ed25519 signature
+    "/api/cron/scan",              # verified by CRON_SECRET
     "/home",
     "/privacy",
     "/terms",
@@ -2107,6 +2109,9 @@ def create_app() -> web.Application:
     import shared
     shared.install()   # track changes to the team's shared tables (no-op without Turso)
     app = web.Application(middlewares=[_compress, _auth_middleware, _shared_reads], client_max_size=60 * 1024 * 1024)
+    import discord_http
+    app.router.add_post("/api/discord/interactions", discord_http.handle_interactions)
+    app.router.add_get("/api/cron/scan", discord_http.handle_cron_scan)
     app.router.add_get("/login", handle_login)
     app.router.add_get("/home", handle_home)
     app.router.add_get("/privacy", handle_legal)

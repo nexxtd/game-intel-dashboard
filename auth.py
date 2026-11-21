@@ -10,6 +10,8 @@ database round trip. Changing your password signs out your other sessions.
 Admins: detrix and nexxt keep their old ids (1001/1002) so games they already claimed stay theirs.
 Set their passwords on the PC:   .venv/Scripts/python.exe auth.py set-admin detrix
 Set the sign-up invite code:     .venv/Scripts/python.exe auth.py invite <code>   (or from Settings)
+Pull a game off the home page:   .venv/Scripts/python.exe auth.py showcase-hide <roblox link or id>
+  (undo: showcase-show <id>, list: showcase-hidden)
 """
 import base64
 import hashlib
@@ -508,6 +510,21 @@ def user_id_by_username(username: str) -> int | None:
     return int(row[0]) if row else None
 
 
+# ---------------- public home page: games pulled on request ----------------
+def showcase_hidden() -> set[int]:
+    try:
+        return {int(x) for x in json.loads(_kv_get("showcase_hidden") or "[]")}
+    except Exception:
+        return set()
+
+
+def showcase_hide(universe_id: int, hide: bool = True) -> set[int]:
+    s = showcase_hidden()
+    (s.add if hide else s.discard)(int(universe_id))
+    _kv_set("showcase_hidden", json.dumps(sorted(s)))
+    return s
+
+
 # ---------------- Discord account link ----------------
 # The site shows a short one-time code; you type it into the Dashy Discord server's "Connect account"
 # button. Codes and links live in app_kv, so the site (Vercel or PC) and the bot see the same ones.
@@ -607,5 +624,14 @@ if __name__ == "__main__":
     elif args == ["users"]:
         for u in list_users():
             print(f"{u['id']:>6}  {u['username']:<24} {u['role']:<6} {'OFF' if u['disabled'] else ''}")
+    elif len(args) == 2 and args[0] in ("showcase-hide", "showcase-show"):
+        m = re.search(r"/games/(\d+)", args[1]) or re.search(r"(\d{5,})", args[1])
+        if not m:
+            sys.exit("Give a Roblox game link, place id or universe id.")
+        s = showcase_hide(int(m.group(1)), args[0] == "showcase-hide")
+        print(f"{'Hidden from' if args[0] == 'showcase-hide' else 'Back on'} the public home page: {m.group(1)}"
+              f" ({len(s)} hidden in total, stored in {where}). Takes up to 10 minutes to disappear everywhere.")
+    elif args == ["showcase-hidden"]:
+        print(", ".join(map(str, sorted(showcase_hidden()))) or "(none)")
     else:
         print(__doc__)

@@ -510,7 +510,7 @@ class BadModal(discord.ui.Modal, title="Why is it bad? (teaches the AI)"):
     reason = discord.ui.TextInput(label="Reason (e.g. clone, dead, IP risk)", placeholder="clone of Grow a Garden / stolen assets / dead ratio...")
 
     def __init__(self, uid: int):
-        super().__init__()
+        super().__init__(custom_id=f"badmodal:{uid}")   # stable id so serverless can rebuild it
         self.uid = uid
 
     async def on_submit(self, i: discord.Interaction):
