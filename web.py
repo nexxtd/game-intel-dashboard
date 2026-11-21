@@ -1142,6 +1142,23 @@ async def handle_home(request: web.Request) -> web.Response:
     return _page("home.html", request)
 
 
+async def handle_legal(request: web.Request) -> web.Response:
+    fp = os.path.join(BASE_DIR, "templates", "legal.html")
+    with open(fp, encoding="utf-8") as f:
+        html = f.read().replace("__CONTACT__", os.environ.get("CONTACT_EMAIL", "the person who invited you"))
+    return web.Response(text=html, content_type="text/html", charset="utf-8")
+
+
+async def handle_google_verify(request: web.Request) -> web.Response:
+    fp = os.path.join(BASE_DIR, "templates", "google31d2af2799123e5f.html")
+    with open(fp, encoding="utf-8") as f:
+        return web.Response(text=f.read(), content_type="text/html", charset="utf-8")
+
+
+async def handle_robots(request: web.Request) -> web.Response:
+    return web.Response(text="User-agent: *\nAllow: /\nDisallow: /api/\n", content_type="text/plain")
+
+
 async def handle_desk(request: web.Request) -> web.Response:
     raise web.HTTPFound("/#outreach")
 
@@ -1180,7 +1197,13 @@ async def api_public_showcase(request: web.Request) -> web.Response:
     except Exception:
         picks = []
     out = []
+    try:   # games their developers asked us to remove (auth.py showcase-hide)
+        hidden = await _in_thread(auth.showcase_hidden)
+    except Exception:
+        hidden = set()
     for p in sorted(picks, key=lambda x: -(x.get("ai") or 0)):
+        if int(p.get("uid") or 0) in hidden or int(p.get("place_id") or 0) in hidden:
+            continue
         lead = db.get_lead(p.get("uid"))
         if lead and lead[3] not in ("new",):   # in someone's pipeline (or skipped): keep it private
             continue
@@ -1442,6 +1465,10 @@ async def api_analytics_file(request):
 
 _PUBLIC_PATHS = {
     "/home",
+    "/privacy",
+    "/terms",
+    "/robots.txt",
+    "/google31d2af2799123e5f.html",
     "/api/public/showcase",   # home page: public Roblox stats of a few pool games, nothing private
     "/login",
     "/register",
@@ -2082,6 +2109,10 @@ def create_app() -> web.Application:
     app = web.Application(middlewares=[_compress, _auth_middleware, _shared_reads], client_max_size=60 * 1024 * 1024)
     app.router.add_get("/login", handle_login)
     app.router.add_get("/home", handle_home)
+    app.router.add_get("/privacy", handle_legal)
+    app.router.add_get("/terms", handle_legal)
+    app.router.add_get("/robots.txt", handle_robots)
+    app.router.add_get("/google31d2af2799123e5f.html", handle_google_verify)
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
     app.router.add_get("/api/auth/me", api_auth_me)
