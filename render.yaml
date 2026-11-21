@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dashy-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    healthCheckPath: /home
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: SCOUT_CHANNEL_ID
+        sync: false
+      - key: DEALS_CHANNEL_ID
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
