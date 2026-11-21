@@ -101,6 +101,25 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5, "data": {"flags": 64}}
         return {"type": 5}
     if t == 3:
+        if cid == "dashy:ask:open":
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": "dashy:ask:modal",
+                    "title": "Ask the Gemini AI Scout",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "question",
+                            "label": "Question or Roblox game link",
+                            "style": 2,
+                            "placeholder": "Paste a Roblox game link or ask anything...",
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
         if cid == "dashy:link:connect":
             return {
                 "type": 9,

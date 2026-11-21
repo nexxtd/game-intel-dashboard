@@ -86,7 +86,7 @@ def _defer_spec(payload: dict) -> tuple[int, bool] | None:
     if t == 2:
         return (5, data.get("name") in EPHEMERAL_CMDS)
     if t == 3:
-        if cid == "dashy:link:connect" or cid.startswith("lead:bad:"):
+        if cid in ("dashy:link:connect", "dashy:ask:open") or cid.startswith("lead:bad:"):
             return None
         if cid.startswith(("lead:skip:", "lead:remove:", "dm:again:")):
             return (6, False)
@@ -242,6 +242,15 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 await bot.on_interaction(i)
             elif cid.startswith("dm:"):
                 await _handle_dm_button(i, cid)
+            elif cid == "dashy:ask:open":
+                m = discord.ui.Modal(title="Ask the Gemini AI Scout", custom_id="dashy:ask:modal")
+                m.add_item(discord.ui.TextInput(
+                    label="Question or Roblox game link",
+                    custom_id="question",
+                    style=discord.TextStyle.paragraph,
+                    placeholder="Paste a Roblox game link or ask anything...",
+                ))
+                await i.response.send_modal(m)
             else:
                 c._connection._view_store.dispatch_view(data.get("component_type", 2), cid, i)
         elif t == 5:     # modal submit
@@ -254,6 +263,17 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 m = discord_hub.CodeModal()
                 m.code._value = _modal_text(payload)
                 await m.on_submit(i)
+            elif cid == "dashy:ask:modal":
+                import discord_ai
+                import wa_scout
+                from engine import rbx
+                await i.response.defer(thinking=True)
+                q = _modal_text(payload)
+                reply = await wa_scout.ask(rbx, f"discord:{i.user.id}", q, [], analyze_now=True)
+                chunks = discord_ai._chunks(discord_ai._discord_format(reply or "No response."))
+                await i.followup.send(f"**Q:** {q[:300]}\n\n{chunks[0]}", allowed_mentions=discord.AllowedMentions.none())
+                for extra in chunks[1:]:
+                    await i.followup.send(extra, allowed_mentions=discord.AllowedMentions.none())
         # wait for view/modal callbacks discord.py runs as background tasks
         ui = [x for x in asyncio.all_tasks() if (x.get_name() or "").startswith("discord-ui-")]
         if ui:
@@ -322,7 +342,19 @@ async def handle_cron_scan(request: web.Request):
     import picker
     import pipeline
 
-    found = await run_scan(limit=6, only_new=True)
+    # 1. Answer #ask-the-bot and DM messages FIRST so chat replies are never delayed by chart scanning.
+    poll_res = None
+    try:
+        import discord_poll
+        poll_res = await discord_poll.poll(rbx)
+    except Exception as e:
+        print("cron discord_poll error:", repr(e))
+
+    # 2. Scan Roblox charts for new games (only if ?poll_only=1 wasn't passed).
+    if request.query.get("poll_only") == "1":
+        return web.json_response({"found": 0, "sent": 0, "poll": poll_res})
+
+    found = await run_scan(limit=4, only_new=True)
     sent = 0
     ch = bot.client.get_partial_messageable(int(config.SCOUT_CHANNEL_ID)) if config.SCOUT_CHANNEL_ID else None
     for r in found:
@@ -362,13 +394,6 @@ async def handle_cron_scan(request: web.Request):
             except Exception as e:
                 print("cron send error:", repr(e))
         sent += delivered
-
-    poll_res = None
-    try:
-        import discord_poll
-        poll_res = await discord_poll.poll(rbx)
-    except Exception as e:
-        print("cron discord_poll error:", repr(e))
 
     try:
         import shared

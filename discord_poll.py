@@ -20,11 +20,12 @@ import re
 import time
 
 import aiohttp
+import config  # ensures .env / Turso app_kv AI keys (GEMINI_API_KEY, etc.) are loaded
 
 API = "https://discord.com/api/v10"
 GUILD = os.getenv("DISCORD_GUILD_ID", "1493334704554774558")
 ASK = os.getenv("DISCORD_ASK_CHANNEL", "1573287832976494642")
-QUIET_S = 6            # a message this fresh is left for the next poll, so a burst is one question
+QUIET_S = 0            # answer immediately on the very first poll
 BUDGET_S = 50          # stop starting new answers after this long (the function has a time limit)
 LOCK_S = 120
 _IMAGE_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
@@ -182,9 +183,8 @@ async def poll(rbx) -> dict:
                     if author == "skip":
                         _put(s, f"cur:{cid}", last_id)
                         continue
-                    age = time.time() - ((int(last_id) >> 22) + 1420070400000) / 1000
-                    if age < QUIET_S or time.monotonic() - started > BUDGET_S:
-                        break   # too fresh (maybe more coming) or out of time: next poll
+                    if time.monotonic() - started > BUDGET_S:
+                        break   # out of time: next poll
                     text = "\n".join(m["content"].strip() for m in group if m["content"].strip())
                     imgs = await _images(http, group)
                     if not text and not imgs:
