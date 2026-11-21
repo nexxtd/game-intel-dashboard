@@ -553,13 +553,25 @@ async def refresh(cfg: dict) -> dict:
         c = card_from(g, votes.get(uid), p.get("passes"), g3, p.get("ai"))
         if not stage and not c["tier"]:
             stage, why = "num", "no longer meets any tier"
+        if stage == "num":
+            # Soft failure (a CCU dip, weak ratio, slightly low likes): only drop after 3 refreshes in a row
+            p["strikes"] = int(p.get("strikes") or 0) + 1
+            if p["strikes"] < 3:
+                p["watch"] = why
+                c["tier"] = c["tier"] or p.get("tier")
+                stage = None
         if stage:
-            removed.append((p, why))
+            removed.append((p, why + (f" ({p.get('strikes')} checks in a row)" if p.get("strikes") else "")))
             continue
         concept = p.get("concept") or (p.get("why") or "").split(". ")[0].rstrip(".")
         p.update({"ccu": c["ccu"], "visits": c["visits"], "per_m": c["per_m"], "like": c["like"] or p.get("like"),
                   "age": c["age"], "tier": c["tier"], "nite": c["tier"] == "C", "concept": concept,
                   "g3": g3 if g3 is not None else p.get("g3"), "name": c["name"] or p["name"]})
+        if why and p.get("watch") == why and p.get("strikes"):
+            pass                      # still on watch this refresh
+        else:
+            p.pop("strikes", None)
+            p.pop("watch", None)
         c["passes"] = p.get("passes")
         p["why"] = f"{concept}. {numbers_line({**c, 'g3': p['g3'], 'ai': p.get('ai')})}"
         # Only refresh the stored CCU every 2+ days so growth is measured over days, not minutes
