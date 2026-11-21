@@ -1,14 +1,14 @@
 {
- "generated": 1795279485,
+ "generated": 1795279719,
  "method": [
   "Elephant-Goldfish review (google/elephant-goldfish-model): the elephant knows your 200+ AI labels, 128 verdicts, 1,000+ leads and the partner playbook and drafts each pick; fresh goldfish reviewers that see only the scouting standard and the live numbers must both agree (partner fit + numbers) before a game is added.",
   "Claude effort: max. Switch with `python egm_scout.py effort low` (or high).",
-  "Every game is scanned once: 9,461 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
-  "Last scan: 3,915 games found, 3,471 already scanned or handled, 227 failed a hard rule, 203 failed the numbers, 12 reviewed.",
+  "Every game is scanned once: 9,765 games are in the scan ledger (egm/scanned.json). Rejected games never come back; games that were only too small get one more look after 14 days.",
+  "Last scan: 3,804 games found, 3,497 already scanned or handled, 223 failed a hard rule, 76 failed the numbers, 6 reviewed.",
   "Must have: 5K-999,999 visits, 40+ CCU, CCU per 1M visits above the dead line, updated in the last 30 days, gamepasses, 75%+ likes on 20+ votes, not uncopylocked or blocked, not down 40%+ vs 3 days ago.",
   "Top picks need 250+ CCU, 100K+ visits, 80%+ likes and an update in the last 2 weeks; backups 150+ CCU and 75%+ likes; early gems 40+ CCU, 5K-100K visits, 1,500+ CCU per 1M and 80%+ likes.",
   "Every refresh re-checks the whole list live and removes games that went bad or that you handled (1 removed last time). The list is capped at 160.",
-  "84 picks now: 43 top picks, 37 backups, 4 early gems. Check the owner is reachable before you DM."
+  "86 picks now: 44 top picks, 38 backups, 4 early gems. Check the owner is reachable before you DM."
  ],
  "picks": [
   {
@@ -302,6 +302,29 @@
   },
   {
    "rank": 16,
+   "uid": 10774653410,
+   "place_id": 112820137255929,
+   "name": "[UPD 1] +1 Ski Jump⛷️",
+   "creator": "+1 Ski Jump",
+   "ccu": 1516,
+   "visits": 397073,
+   "per_m": 3817,
+   "like": 0.947,
+   "g3": null,
+   "ai": 69,
+   "tier": "A",
+   "partner": "Locked In / Misfits",
+   "why": "+1 ski jumping: train ski power and fly further off giant ramps. 1,516 CCU on 397K visits (3,817/1M). 95% likes. Updated 2d ago. 14 gamepasses. Your AI: 69/100, XGBoost 65/100.",
+   "concept": "+1 ski jumping: train ski power and fly further off giant ramps",
+   "age": 17,
+   "nite": false,
+   "passes": 14,
+   "xgb": 65,
+   "added": 1795279717,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 17,
    "uid": 10771047820,
    "place_id": 103772428409661,
    "name": "[W2] Clean THE Stars",
@@ -320,7 +343,7 @@
    "concept": "Dig through a mountain of dirty stars and clean them to find the hidden North Star"
   },
   {
-   "rank": 17,
+   "rank": 18,
    "uid": 10100225810,
    "place_id": 107370957737937,
    "name": "Grave Without A Stone [alpha 0.1.1]",
@@ -339,7 +362,7 @@
    "concept": "Survive a procedural open world full of zombies in a roguelite sandbox"
   },
   {
-   "rank": 18,
+   "rank": 19,
    "uid": 10769930803,
    "place_id": 87463108635616,
    "name": "🚀 Fly to all the Planets!",
@@ -358,7 +381,7 @@
    "concept": "Build better rockets and fly across the solar system planet by planet"
   },
   {
-   "rank": 19,
+   "rank": 20,
    "uid": 10772180062,
    "place_id": 140720602551153,
    "name": "Blink 🧣",
@@ -377,7 +400,7 @@
    "concept": "Solve puzzles in a 2D platformer by blinking between worlds and walking on light"
   },
   {
-   "rank": 20,
+   "rank": 21,
    "uid": 10773865420,
    "place_id": 133149990985484,
    "name": "Throw Food For Dragons",
@@ -396,7 +419,7 @@
    "concept": "Throw food as far as you can to attract and collect dragons that earn money"
   },
   {
-   "rank": 21,
+   "rank": 22,
    "uid": 10774078998,
    "place_id": 103747377171548,
    "name": "Throw Traps for Animals",
@@ -415,7 +438,7 @@
    "concept": "Bait and throw traps to catch animals and collect rarer ones as your throw gets stronger"
   },
   {
-   "rank": 22,
+   "rank": 23,
    "uid": 10771298299,
    "place_id": 119677249947365,
    "name": "Grow a Snowman ❄️",
@@ -434,7 +457,7 @@
    "concept": "Roll snowballs to build the biggest snowman you can and sell it for coins"
   },
   {
-   "rank": 23,
+   "rank": 24,
    "uid": 10772985378,
    "place_id": 134135989047078,
    "name": "My Pet Salon! 🐶",
@@ -453,7 +476,7 @@
    "concept": "Run a pet salon where you wash, brush, de-flea and blow-dry customer pets"
   },
   {
-   "rank": 24,
+   "rank": 25,
    "uid": 10773193963,
    "place_id": 126331286301728,
    "name": "Fix and Sell Cars 🔧 [BETA]",
@@ -472,7 +495,7 @@
    "concept": "Buy wrecked cars, replace parts, wash and paint them, then sell them on your lot"
   },
   {
-   "rank": 25,
+   "rank": 26,
    "uid": 10771055462,
    "place_id": 78981023213470,
    "name": "[🥕] Grow and Pack",
@@ -491,7 +514,7 @@
    "concept": "Grow crops, pack them into boxes and load trucks to build a farming business"
   },
   {
-   "rank": 26,
+   "rank": 27,
    "uid": 10773353519,
    "place_id": 74991411879273,
    "name": "[🌲] Catch Big Bass",
@@ -510,7 +533,7 @@
    "concept": "Realistic bass fishing where you work lures, set the hook and fight fish at real-world lakes"
   },
   {
-   "rank": 27,
+   "rank": 28,
    "uid": 10422350362,
    "place_id": 99188076970486,
    "name": "[🚇] My Hotel!",
@@ -529,7 +552,7 @@
    "concept": "Run a hotel by checking in guests, carrying luggage, cleaning rooms and serving food"
   },
   {
-   "rank": 28,
+   "rank": 29,
    "uid": 10767707681,
    "place_id": 113274196737825,
    "name": "Underwater Luxury Mansion Tycoon",
@@ -552,7 +575,7 @@
    "egm": "elephant + 2 goldfish (max)"
   },
   {
-   "rank": 29,
+   "rank": 30,
    "uid": 10747304833,
    "place_id": 103350183731471,
    "name": "[⏳] Merge a Navy",
@@ -571,7 +594,7 @@
    "concept": "Merge matching ships into stronger tiers and conquer islands against other players"
   },
   {
-   "rank": 30,
+   "rank": 31,
    "uid": 10770687264,
    "place_id": 107182627165540,
    "name": "School Canteen",
@@ -590,7 +613,7 @@
    "concept": "Run a school snack stall and serve crowds of student customers during break time"
   },
   {
-   "rank": 31,
+   "rank": 32,
    "uid": 10768056941,
    "place_id": 96821134045043,
    "name": "Throw A Frisbee",
@@ -609,7 +632,7 @@
    "concept": "Throw a frisbee as far as possible and train strength to beat your distance record"
   },
   {
-   "rank": 32,
+   "rank": 33,
    "uid": 10770342219,
    "place_id": 75425776951700,
    "name": "Make a Restaurant!",
@@ -628,7 +651,7 @@
    "concept": "Build and decorate your own restaurant, cook dishes yourself and hire staff"
   },
   {
-   "rank": 33,
+   "rank": 34,
    "uid": 10769574099,
    "place_id": 88044105083846,
    "name": "[🎣] Bloom",
@@ -647,7 +670,7 @@
    "concept": "Catch forest spirits, grow and fuse flower creatures and build your grove"
   },
   {
-   "rank": 34,
+   "rank": 35,
    "uid": 10773024064,
    "place_id": 79563303634440,
    "name": "My Squishy Shop!",
@@ -666,7 +689,7 @@
    "concept": "Make custom squishies with goo and glitter and sell them in your shop"
   },
   {
-   "rank": 35,
+   "rank": 36,
    "uid": 10774903300,
    "place_id": 88601475571919,
    "name": "[PURSUITS] Patrol Compton",
@@ -685,7 +708,7 @@
    "concept": "Work a full patrol shift as a sheriff deputy answering calls in a roleplay city"
   },
   {
-   "rank": 36,
+   "rank": 37,
    "uid": 10770356639,
    "place_id": 73636068030701,
    "name": "[BOARD 2✨] Board Game Incremental",
@@ -704,7 +727,7 @@
    "concept": "Roll dice on an upgradable board game to earn money and unlock new pieces and modes"
   },
   {
-   "rank": 37,
+   "rank": 38,
    "uid": 10771809582,
    "place_id": 104758078457134,
    "name": "[Realistic Reptiles] Hatch and Habitats",
@@ -723,7 +746,7 @@
    "concept": "Build a reptile store, care for animals and design habitats for them"
   },
   {
-   "rank": 38,
+   "rank": 39,
    "uid": 10771808354,
    "place_id": 76079246337648,
    "name": "Little Pixel Cafe! ☕ [🐱CATS]",
@@ -742,7 +765,7 @@
    "concept": "Make cosy drinks and treats and serve customers in a little pixel cafe"
   },
   {
-   "rank": 39,
+   "rank": 40,
    "uid": 10772756666,
    "place_id": 103901010825040,
    "name": "Build a Flying Egg Stealer 🚁",
@@ -761,7 +784,7 @@
    "concept": "Build a block plane, dodge obstacles and steal eggs to hatch money-making pets"
   },
   {
-   "rank": 40,
+   "rank": 41,
    "uid": 10766153255,
    "place_id": 96438513269603,
    "name": "Cozy study cafe",
@@ -780,7 +803,7 @@
    "concept": "Sit and study in a cozy shared cafe space with other players"
   },
   {
-   "rank": 41,
+   "rank": 42,
    "uid": 10769662041,
    "place_id": 122068029220420,
    "name": "Ashford Point 🏥 Hospital Simulator",
@@ -799,7 +822,7 @@
    "concept": "Work as a hospital doctor diagnosing patients, ordering scans and operating with friends"
   },
   {
-   "rank": 42,
+   "rank": 43,
    "uid": 10772837025,
    "place_id": 80849965849467,
    "name": "[UPD] Clear the Avalanche: Dig & Rescue ❄️",
@@ -818,7 +841,7 @@
    "concept": "Dig out a village buried by an avalanche with friends, shoveling snow and breaking ice"
   },
   {
-   "rank": 43,
+   "rank": 44,
    "uid": 10495351928,
    "place_id": 133905378029565,
    "name": "My Cinema",
@@ -837,7 +860,7 @@
    "concept": "Run a cinema by serving customers and unlocking new movies"
   },
   {
-   "rank": 44,
+   "rank": 45,
    "uid": 10773324203,
    "place_id": 113090452631406,
    "name": "[✨] Wizard Academy Tycoon",
@@ -856,7 +879,7 @@
    "concept": "Build a magic school tower by tower and hire professors to teach students"
   },
   {
-   "rank": 45,
+   "rank": 46,
    "uid": 10769728018,
    "place_id": 132364744970372,
    "name": "💸Build A Rich Empire",
@@ -875,7 +898,7 @@
    "concept": "Build a business tower floor by floor and run different businesses inside it"
   },
   {
-   "rank": 46,
+   "rank": 47,
    "uid": 10776200249,
    "place_id": 108046432046865,
    "name": "Ragdoll Destruction 💥",
@@ -894,7 +917,7 @@
    "concept": "Physics sandbox where you smash, launch and blow up ragdoll test dummies around a destructible town"
   },
   {
-   "rank": 47,
+   "rank": 48,
    "uid": 10772459222,
    "place_id": 128223803884544,
    "name": "[🔄UPD] My KPOP Shop!",
@@ -913,7 +936,7 @@
    "concept": "Run a KPOP merch shop, open photocard packs, stock shelves and serve fans"
   },
   {
-   "rank": 48,
+   "rank": 49,
    "uid": 10774210002,
    "place_id": 119941017334024,
    "name": "Slime Studio [SANDBOX]",
@@ -932,7 +955,7 @@
    "concept": "Mix and stretch custom slimes with different colours, textures and ingredients"
   },
   {
-   "rank": 49,
+   "rank": 50,
    "uid": 10768598226,
    "place_id": 130027983564740,
    "name": "Clean The Backrooms! [Anomaly]",
@@ -951,7 +974,7 @@
    "concept": "Clean rooms of the Backrooms for cash while avoiding a creature when the lights go out"
   },
   {
-   "rank": 50,
+   "rank": 51,
    "uid": 10776342404,
    "place_id": 132307073778878,
    "name": "[UPD1🎉] Eternal Mining Incremental",
@@ -970,7 +993,7 @@
    "concept": "Mine deep for rare ores, sell them and buy upgrades in an incremental"
   },
   {
-   "rank": 51,
+   "rank": 52,
    "uid": 10770854672,
    "place_id": 112696236849315,
    "name": "[GALAXY🌌] Cosmic Incremental",
@@ -989,7 +1012,7 @@
    "concept": "Grow from a dust cloud into a galaxy by collecting cosmic dust and unlocking stages"
   },
   {
-   "rank": 52,
+   "rank": 53,
    "uid": 10770483558,
    "place_id": 113270775045959,
    "name": "Internet Cafe Tycoon",
@@ -1008,7 +1031,7 @@
    "concept": "Build an internet cafe, seat gamers, serve snacks and hire staff"
   },
   {
-   "rank": 53,
+   "rank": 54,
    "uid": 10774497765,
    "place_id": 135753683017288,
    "name": "[🏴‍☠️UPD] Throw a Friend for Monsters",
@@ -1027,7 +1050,7 @@
    "concept": "Throw your friend as far as you can to lure out and collect monsters that earn money"
   },
   {
-   "rank": 54,
+   "rank": 55,
    "uid": 10773924379,
    "place_id": 73746937711668,
    "name": "🧹 Clean Games! (GAME RESTORATION TYCOON)",
@@ -1046,7 +1069,7 @@
    "concept": "Find dusty old consoles and games, clean and restore them, and build a retro collection"
   },
   {
-   "rank": 55,
+   "rank": 56,
    "uid": 10773295735,
    "place_id": 116517168170959,
    "name": "Drive Only Up! 🚗 [VICE UPDATE🚨] Car Obby",
@@ -1065,7 +1088,7 @@
    "concept": "Race friends and bots up a car obby full of jumps, loops and moving platforms"
   },
   {
-   "rank": 56,
+   "rank": 57,
    "uid": 10775610608,
    "place_id": 132077119050686,
    "name": "Snipe a Monster",
@@ -1084,7 +1107,7 @@
    "concept": "Snipe monsters down a lane to catch and collect them for your yard"
   },
   {
-   "rank": 57,
+   "rank": 58,
    "uid": 10770567598,
    "place_id": 104528875441661,
    "name": "Run a Laundry Shop",
@@ -1103,7 +1126,7 @@
    "concept": "Wash, dry and fold clothes for customers to grow a laundry shop"
   },
   {
-   "rank": 58,
+   "rank": 59,
    "uid": 8487578383,
    "place_id": 125125037758280,
    "name": "[DEMO] Algorithmic Liminality",
@@ -1122,7 +1145,7 @@
    "concept": "Uncover a strange algorithm on a used computer in a co-op psychological horror story"
   },
   {
-   "rank": 59,
+   "rank": 60,
    "uid": 10775685374,
    "place_id": 120472670995857,
    "name": "Realistic Plane Crashing [NEW]",
@@ -1141,7 +1164,7 @@
    "concept": "Fly planes and crash them into destructible buildings with soft-body damage physics"
   },
   {
-   "rank": 60,
+   "rank": 61,
    "uid": 4026600107,
    "place_id": 11301231636,
    "name": "[Update 0.5] Universe Trigger [Beta]",
@@ -1160,7 +1183,7 @@
    "concept": "Fight monsters across dangerous planets in an RPG with many skills to build a character"
   },
   {
-   "rank": 61,
+   "rank": 62,
    "uid": 9962232179,
    "place_id": 74928469639643,
    "name": "🍭 My Candy Business",
@@ -1179,7 +1202,7 @@
    "concept": "Pack and post candy orders from a bedroom online candy shop"
   },
   {
-   "rank": 62,
+   "rank": 63,
    "uid": 10774542255,
    "place_id": 123668748577166,
    "name": "World Simulation: Sandbox 🌍",
@@ -1198,7 +1221,7 @@
    "concept": "God sandbox where you control a simulated world with tools that shape its fate"
   },
   {
-   "rank": 63,
+   "rank": 64,
    "uid": 10773435105,
    "place_id": 91738884460589,
    "name": "Roll a Dough for Animals",
@@ -1217,7 +1240,7 @@
    "concept": "Roll a ball of dough as far as you can and train power to collect better animal pets"
   },
   {
-   "rank": 64,
+   "rank": 65,
    "uid": 10774464152,
    "place_id": 88452215181406,
    "name": "[🔫🔔2 NEW JOBS] Pet Hunt Party 🐾 RPG",
@@ -1236,7 +1259,7 @@
    "concept": "Hunt pets across islands, level a class and slot dropped cards into your gear"
   },
   {
-   "rank": 65,
+   "rank": 66,
    "uid": 10767987434,
    "place_id": 77445365142741,
    "name": "[RELEASE] War Commander",
@@ -1255,7 +1278,7 @@
    "concept": "Command a squad in large World War 1 battles as commander, tank, artillery or pilot"
   },
   {
-   "rank": 66,
+   "rank": 67,
    "uid": 10272180175,
    "place_id": 94472687538001,
    "name": "[ARRIVALS 🛂] Airport Architect ✈️",
@@ -1274,7 +1297,7 @@
    "concept": "Build and expand your own airport terminal with gates, security and shops"
   },
   {
-   "rank": 67,
+   "rank": 68,
    "uid": 10773045202,
    "place_id": 78052435188846,
    "name": "Tiny Rooms: Design And Decorate",
@@ -1293,7 +1316,7 @@
    "concept": "Decorate a small room to a themed prompt each round and vote on the cosiest room"
   },
   {
-   "rank": 68,
+   "rank": 69,
    "uid": 10772172563,
    "place_id": 126662559612165,
    "name": "[OCEAN 🌊] Pixel Garden",
@@ -1316,7 +1339,7 @@
    "egm": "elephant + 2 goldfish (max)"
   },
   {
-   "rank": 69,
+   "rank": 70,
    "uid": 6339290883,
    "place_id": 18708308607,
    "name": "[🚘 UPD] 🦾 Steel Zone",
@@ -1335,7 +1358,7 @@
    "concept": "Build custom robots, fight players and monsters, and sell your designs to others"
   },
   {
-   "rank": 70,
+   "rank": 71,
    "uid": 10776176370,
    "place_id": 72746154142907,
    "name": "RO-CAM [6v6 Tactical Shooter] (NEW MAPS)",
@@ -1354,7 +1377,7 @@
    "concept": "Team tactical shooter played through shaky helmet-cam view with one gun and one life"
   },
   {
-   "rank": 71,
+   "rank": 72,
    "uid": 10775092853,
    "place_id": 125688046049749,
    "name": "PRIMAL: Evolved (PLAYTEST 0.01)",
@@ -1373,7 +1396,7 @@
    "concept": "Playtest an evolution survival game as a prehistoric creature"
   },
   {
-   "rank": 72,
+   "rank": 73,
    "uid": 10582147954,
    "place_id": 120594999737552,
    "name": "Itz's Upgrade Tree Z (0.1α)",
@@ -1392,7 +1415,7 @@
    "concept": "Buy upgrades across reset layers in a branching incremental upgrade tree"
   },
   {
-   "rank": 73,
+   "rank": 74,
    "uid": 10773801168,
    "place_id": 92217196997060,
    "name": "[🐟] Fish For Sea Monsters!",
@@ -1411,7 +1434,7 @@
    "concept": "Throw food into the ocean to reel in sea creatures that get rarer the farther you throw"
   },
   {
-   "rank": 74,
+   "rank": 75,
    "uid": 10775841267,
    "place_id": 108451619957185,
    "name": "My Keyboard Shop!",
@@ -1430,7 +1453,7 @@
    "concept": "Build custom mechanical keyboards and sell them to customers in your shop"
   },
   {
-   "rank": 75,
+   "rank": 76,
    "uid": 10775859168,
    "place_id": 100258184273005,
    "name": "Throw Food To Fight Animals",
@@ -1449,7 +1472,7 @@
    "concept": "Throw food to lure animals, then fight and capture them to ride"
   },
   {
-   "rank": 76,
+   "rank": 77,
    "uid": 10772650019,
    "place_id": 98715554431542,
    "name": "[MINIGAMES] Feed A Flytrap",
@@ -1468,7 +1491,30 @@
    "concept": "Defeat wild flytraps for seeds, then grow and feed your own flytraps for money"
   },
   {
-   "rank": 77,
+   "rank": 78,
+   "uid": 10774449394,
+   "place_id": 70480209804886,
+   "name": "Save Animals",
+   "creator": "Save and Rescue Animals",
+   "ccu": 225,
+   "visits": 311821,
+   "per_m": 721,
+   "like": 0.884,
+   "g3": null,
+   "ai": 53,
+   "tier": "B",
+   "partner": "Looped / Increates",
+   "why": "Rescue injured animals across the map and carry them home before time runs out. 225 CCU on 312K visits (721/1M). 88% likes. Updated 9d ago. 3 gamepasses. Your AI: 53/100, XGBoost 52/100.",
+   "concept": "Rescue injured animals across the map and carry them home before time runs out",
+   "age": 18,
+   "nite": false,
+   "passes": 3,
+   "xgb": 52,
+   "added": 1795279717,
+   "egm": "elephant + 2 goldfish (max)"
+  },
+  {
+   "rank": 79,
    "uid": 10775218094,
    "place_id": 79185341010457,
    "name": "Throw Food For Clowns",
@@ -1487,7 +1533,7 @@
    "concept": "Throw food with a power meter and collect the clowns that come to eat it"
   },
   {
-   "rank": 78,
+   "rank": 80,
    "uid": 10769282286,
    "place_id": 107530975115769,
    "name": "RAPTOR HUNT (BETA!)",
@@ -1506,7 +1552,7 @@
    "concept": "Survive as trapped employees hunted by raptors in an asymmetric horror game"
   },
   {
-   "rank": 79,
+   "rank": 81,
    "uid": 9623100123,
    "place_id": 75639939089052,
    "name": "[UPDATE] Streets Of Dhaka [ALPHA]",
@@ -1525,7 +1571,7 @@
    "concept": "Explore and live in an open-world city roleplay set in Dhaka"
   },
   {
-   "rank": 80,
+   "rank": 82,
    "uid": 10773003569,
    "place_id": 74141928635831,
    "name": "Magnet Car! [1-2 Player Obby]",
@@ -1544,7 +1590,7 @@
    "concept": "Two players use car magnets to pull and push each other through an obby"
   },
   {
-   "rank": 81,
+   "rank": 83,
    "uid": 10769895332,
    "place_id": 115706237665543,
    "name": "Grow A Valley",
@@ -1563,7 +1609,7 @@
    "concept": "Plant crops, tame pets and build a home to grow your own valley"
   },
   {
-   "rank": 82,
+   "rank": 84,
    "uid": 10775055095,
    "place_id": 73434445766755,
    "name": "Catch A Sandworm",
@@ -1582,7 +1628,7 @@
    "concept": "Seed: Sling across the desert, slam down a thumper and catch the giant worms that burst out"
   },
   {
-   "rank": 83,
+   "rank": 85,
    "uid": 10773471393,
    "place_id": 98603855081309,
    "name": "Throw Meat For Dinosaurs",
@@ -1601,7 +1647,7 @@
    "concept": "Seed: Throw meat as far as you can to find and collect dinosaurs"
   },
   {
-   "rank": 84,
+   "rank": 86,
    "uid": 10774293359,
    "place_id": 102315087356516,
    "name": "[⌚] Sell Watches!",
@@ -1629,21 +1675,21 @@
     "why": "34 CCU"
    }
   ],
-  "last_apply": 1795276073,
+  "last_apply": 1795279719,
   "effort": "max",
   "added_last_run": [
-   "[🐾PETS + ZENITH] Pimple Pop Clinic 💥",
-   "[OCEAN 🌊] Pixel Garden"
+   "[UPD 1] +1 Ski Jump⛷️",
+   "Save Animals"
   ],
-  "rejected_last_run": 10,
+  "rejected_last_run": 4,
   "last_scan": {
-   "found": 3915,
-   "already": 3471,
-   "fetched": 442,
-   "rule": 227,
-   "num": 203,
-   "review": 12,
-   "fed": 65
+   "found": 3804,
+   "already": 3497,
+   "fetched": 305,
+   "rule": 223,
+   "num": 76,
+   "review": 6,
+   "fed": 32
   }
  }
 }
