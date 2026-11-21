@@ -120,3 +120,14 @@ connection Vercel can't hold) but answers within about a minute.
    Free alternative: cron-job.org, GET `https://<your-site>/api/discord/poll?key=<N8N_KEY>` every minute.
    (On Pro, add `"crons": [{"path": "/api/discord/poll", "schedule": "* * * * *"}]` to vercel.json and set `CRON_SECRET`.)
 3. Stop any other copy answering (the Claude Code session watcher, `bot.py`) or messages get answered twice.
+
+## Keep the Discord bot online
+Buttons, slash commands and auto-scan posts only work while `bot.py` runs. When it stops (PC asleep or off, a
+crash, a network drop that kills the process) the bot goes offline and old cards say "This interaction failed".
+Run `python run_forever.py` instead of `python bot.py`: it restarts the bot whenever it exits.
+Start it at boot so a reboot doesn't leave it off:
+- **Windows:** Task Scheduler, trigger "At log on" (or "At startup"), action `python run_forever.py`, start in the
+  project folder, tick "Run whether user is logged on or not", and in Power Options turn off sleep.
+- **Linux server:** a systemd service with `Restart=always`, `ExecStart=/usr/bin/python3 /path/run_forever.py`.
+- **Docker / Railway / Fly / any VPS:** `CMD ["python", "run_forever.py"]` with restart policy "always".
+A laptop that sleeps is the usual cause: a small always-on server is the real fix.
