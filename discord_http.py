@@ -24,22 +24,29 @@ _ready_lock = asyncio.Lock()
 _bot = None
 
 
-async def get_bot():
-    """Import bot.py once and log its HTTP client in (REST only, no gateway)."""
+async def get_bot(app_id: int | None = None):
+    """Import bot.py once and give its HTTP client the token (REST only, no gateway).
+    No network calls here, so a cold start stays under Discord's 3-second limit."""
     global _bot
     if _bot is not None:
         return _bot
     async with _ready_lock:
         if _bot is not None:
             return _bot
+        import aiohttp
         import bot
         import web as web_mod
         c = bot.client
         if not c.http.token:
-            data = await c.http.static_login(config.DISCORD_TOKEN)
-            c._connection.user = discord.ClientUser(state=c._connection, data=data)
-            app = await c.http.application_info()
-            c._connection.application_id = int(app["id"])
+            c.http.token = config.DISCORD_TOKEN
+            c.http._HTTPClient__session = aiohttp.ClientSession()
+            if app_id:
+                c._connection.application_id = int(app_id)
+            else:
+                data = await c.http.request(discord.http.Route("GET", "/users/@me"))
+                c._connection.user = discord.ClientUser(state=c._connection, data=data)
+                app = await c.http.application_info()
+                c._connection.application_id = int(app["id"])
         web_mod.set_bot(bot)
         _bot = bot
         return bot
@@ -89,7 +96,7 @@ async def handle_interactions(request: web.Request):
     payload = json.loads(body)
     if payload.get("type") == 1:  # PING from Discord when saving the endpoint URL
         return web.json_response({"type": 1})
-    bot = await get_bot()
+    bot = await get_bot(payload.get("application_id"))
     try:
         # Handlers acknowledge via Discord's callback API (defer within 3s), then keep working
         # in this same invocation until the embed is sent (up to Vercel maxDuration).
