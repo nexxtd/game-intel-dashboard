@@ -102,14 +102,11 @@ async def _notify(row: dict, g: dict, reason: str, score: int) -> None:
         bot = web.get_bot()
         if not bot or not getattr(bot, "client", None) or not config.SCOUT_CHANNEL_ID:
             return
-        ch = bot.client.get_channel(config.SCOUT_CHANNEL_ID)
-        if not ch:
-            return
-        tag = db.get_setting("discord_tag_user", config.DISCORD_TAG_USER)
+        import discord_hub   # only people who picked "Watchlist breakouts", in their private thread
         url = f"https://www.roblox.com/games/{g.get('rootPlaceId') or row['place_id']}"
-        await ch.send(f"📈 **WATCHLIST BREAKOUT** {f'<@{tag}>' if tag else ''}\n"
-                      f"**{g.get('name')}** by {row['creator'] or '?'}: {reason}. AI score {score}/100.\n{url}\n"
-                      f"It's in your outreach queue now. Be first to the owner.")
+        await discord_hub.deliver(bot.client, "watch", f"📈 **WATCHLIST BREAKOUT**\n"
+                                  f"**{g.get('name')}** by {row['creator'] or '?'}: {reason}. AI score {score}/100.\n{url}\n"
+                                  f"It's in your outreach queue now. Be first to the owner.")
     except Exception as e:
         print("watch notify error:", e)
 

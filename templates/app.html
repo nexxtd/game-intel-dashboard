@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashy · M&amp;A Scouting Suite</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23818cf8' stop-opacity='0'/><stop offset='1' stop-color='%23a5b4fc' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%236366f1' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%236366f1' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%236366f1' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23e0e7ff' stroke-width='2.2' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -756,7 +757,11 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 #qs-back { backdrop-filter: none; background: rgba(0,0,0,.6); }
 #topbar { background: var(--accent) !important; box-shadow: none !important; }
 #splash { background: var(--bg) !important; }
-#splash .lg { background: var(--accent) !important; box-shadow: none !important; }
+#splash .lg { background: none !important; box-shadow: none !important; width: 72px !important; height: 72px !important; margin: 0 auto; border-radius: 0 !important; }
+#splash > div { display: flex; flex-direction: column; align-items: center; }
+#splash .lg svg.mark { width: 100% !important; height: 100% !important; stroke: none !important; animation: none !important; }
+#splash .lg .sweep { transform-origin: 21px 23px; animation: spin 2s linear infinite; }
+#splash .t { font-size: 20px !important; margin-top: 16px !important; }
 .badge[style*="green"] { animation: none !important; }
 #gd .gd-kv:hover { transform: none; }
 ::-webkit-scrollbar-thumb { background: #2a2a2f; border-radius: 8px; }
@@ -773,6 +778,184 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
   .focus-prog .bar { flex-basis: 100%; }
 }
 /* ===================== REDESIGN v3: clean pro dark (end) ===================== */
+
+/* In-conversation deal card: 3 clear steps */
+.deal { display: grid; gap: 16px; }
+.deal-next { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid rgba(99,102,241,.28); }
+.deal-next.warn { background: var(--amber-soft); border-color: rgba(229,163,58,.3); }
+.deal-next.done { background: var(--green-soft); border-color: rgba(63,178,127,.3); }
+.deal-next .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; }
+.deal-next .txt { font-weight: 600; }
+.deal-next .grow { flex: 1; min-width: 0; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); color: var(--text-3); font-size: 12.5px; font-weight: 600; }
+.stp .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; border: 1px solid var(--line-2); flex: none; }
+.stp.on { color: var(--text); border-color: rgba(99,102,241,.5); background: var(--accent-soft); }
+.stp.on .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stp.ok { color: var(--green); }
+.stp.ok .n { background: var(--green-soft); border-color: rgba(63,178,127,.4); color: var(--green); }
+.stp .sub { margin-left: auto; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.deal-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dbox { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; align-content: start; background: var(--panel-2); }
+.dbox h4 { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.dbox h4 .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--hover); border: 1px solid var(--line-2); }
+.dbox h4 .r { margin-left: auto; font-weight: 500; color: var(--text-3); font-size: 12px; }
+.pbar { height: 6px; border-radius: 99px; background: var(--hover); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+.pbar.full i { background: var(--green); }
+.sitem { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: pointer; font-size: 13px; user-select: none; }
+.sitem:hover { background: var(--hover); }
+.sitem input { accent-color: var(--green); margin: 0; width: 16px !important; height: 16px; flex: none; padding: 0; }
+.sitem { justify-content: flex-start; text-align: left; line-height: 1.35; cursor: default; padding: 6px 8px 6px 10px; }
+.sitem .sl { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.sitem.drop { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+.pics { display: flex; align-items: center; gap: 6px; flex: none; }
+.pic { position: relative; width: 34px; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line-2); flex: none; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.pic:hover img { transform: scale(1.15); }
+.pic button { position: absolute; top: 0; right: 0; width: 15px; height: 15px; border: 0; padding: 0; line-height: 13px; font-size: 13px;
+  background: rgba(0,0,0,.75); color: #fff; border-radius: 0 0 0 5px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.pic:hover button { opacity: 1; }
+.pic-add { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px dashed var(--line-2);
+  color: var(--text-3); font-size: 12px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.pic-add:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.sitem.got .pic-add { border-color: rgba(63,178,127,.35); }
+.sitem.got { border-color: rgba(63,178,127,.35); color: var(--text); background: var(--green-soft); }
+.best { border: 1px solid rgba(99,102,241,.45); background: var(--accent-soft); border-radius: var(--r); padding: 12px; display: grid; gap: 8px; }
+.best .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #a5b4fc; font-weight: 700; }
+.best .nm { font-size: 15px; font-weight: 700; }
+.studio-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); font-size: 13px; }
+.studio-row .nm { font-weight: 600; flex: 1; min-width: 0; }
+.studio-row .why { color: var(--text-3); font-size: 11.5px; font-weight: 400; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-row.sent { border-color: rgba(63,178,127,.35); background: var(--green-soft); }
+.sent-tag { color: var(--green); font-size: 12px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.sent-tag:hover { text-decoration: line-through; }
+.deal-more { border-top: 1px solid var(--line); padding-top: 12px; }
+.deal-more > summary { cursor: pointer; list-style: none; color: var(--text-2); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.deal-more > summary::-webkit-details-marker { display: none; }
+.deal-more > summary::before { content: '▸'; transition: transform .15s; display: inline-block; }
+.deal-more[open] > summary::before { transform: rotate(90deg); }
+.deal-more .inner { padding-top: 12px; display: grid; gap: 10px; }
+.ohead .del-btn { margin-left: 4px; color: var(--text-3); padding: 0 8px; }
+.ohead .del-btn:hover { color: var(--red); background: var(--red-soft); border-color: rgba(229,72,77,.3); }
+.deal-end { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 860px) { .deal-cols, .steps { grid-template-columns: 1fr; } }
+
+/* ===================== MOTION v4 ===================== */
+/* All of this obeys the Settings → Animations switch: the global data-motion / reduced-motion rules kill it. */
+:root { --ease-out: cubic-bezier(.16,1,.3,1); --ease-spring: cubic-bezier(.34,1.56,.64,1); }
+
+/* ---- loading screen: logo draws itself, letters rise, bar fills, then the app zooms in ---- */
+#splash { overflow: hidden; }
+#splash .glow { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -300px 0 0 -260px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(99,102,241,.32), rgba(99,102,241,.08) 55%, transparent 72%); filter: blur(10px);
+  animation: spGlow 2.6s ease-in-out infinite; pointer-events: none; }
+#splash .ring2 { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -96px 0 0 -60px; border-radius: 50%;
+  border: 1.5px solid rgba(129,140,248,.5); opacity: 0; animation: spRing 2.2s var(--ease-out) .55s infinite; pointer-events: none; }
+#splash .ring2.b { animation-delay: 1.3s; }
+#splash > div { position: relative; z-index: 1; }
+#splash .lg { animation: spLogo .9s var(--ease-spring) both; }
+#splash .lg .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: spDraw .8s var(--ease-out) forwards; }
+#splash .lg .draw.d2 { animation-delay: .25s; }
+#splash .lg .draw.d3 { animation-delay: .45s; }
+#splash .lg .sweep { opacity: 0; animation: spFade .4s ease .55s forwards, spin 1.6s linear .55s infinite !important; }
+#splash .t { display: flex; gap: 1px; }
+#splash .t span { display: inline-block; opacity: 0; transform: translateY(12px); filter: blur(6px); animation: spLetter .55s var(--ease-out) forwards; }
+#splash .bar { width: 180px !important; position: relative; }
+body:has(#splash) #dmb-btn, body:has(#splash) #dmb { visibility: hidden; }
+#splash .bar i { animation: spFill 1.15s var(--ease-out) .35s both !important; width: 0; transform: none !important;
+  background: linear-gradient(90deg, #6366f1, #a5b4fc) !important; box-shadow: 0 0 12px rgba(129,140,248,.8); }
+#splash .tag { margin-top: 12px; font-size: 12px; color: var(--text-3); opacity: 0; animation: spFade .5s ease .7s forwards; letter-spacing: .02em; }
+#splash.gone { opacity: 0 !important; visibility: hidden; transition: opacity .55s ease .05s, visibility .6s !important; }
+#splash.gone > div { transform: scale(1.12); filter: blur(8px); opacity: 0; transition: transform .6s var(--ease-out), filter .6s, opacity .45s; }
+#splash.gone .glow { transform: scale(1.8); opacity: 0; transition: transform .7s var(--ease-out), opacity .6s; }
+body.revealing .shell { animation: appIn .8s var(--ease-out) both; }
+@keyframes spGlow { 50% { transform: scale(1.12); opacity: .75; } }
+@keyframes spRing { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes spLogo { from { transform: scale(.4) rotate(-18deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spDraw { to { stroke-dashoffset: 0; } }
+@keyframes spFade { to { opacity: 1; } }
+@keyframes spLetter { to { opacity: 1; transform: none; filter: none; } }
+@keyframes spFill { 0% { width: 0; } 60% { width: 72%; } 100% { width: 100%; } }
+@keyframes appIn { from { opacity: 0; transform: scale(.975); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---- page + content entrances: softer, blur-in, staggered ---- */
+#page.anim-in { animation: pageIn4 .45s var(--ease-out) both !important; }
+.enter { animation: riseBlur .6s var(--ease-out) both !important; animation-delay: calc(var(--i, 0) * 50ms) !important; }
+@keyframes pageIn4 { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes riseBlur { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+#page.fresh .page-h h1 { animation: titleIn .6s var(--ease-out) both; }
+#page.fresh .page-h p { animation: titleIn .6s var(--ease-out) .08s both; }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-10px); letter-spacing: .02em; } to { opacity: 1; transform: none; } }
+
+/* ---- cursor spotlight on cards ---- */
+.card, .ocard, .dbox, .todo-card, .stat { --mx: 50%; --my: 50%; }
+.spot { position: relative; isolation: isolate; }
+.spot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(129,140,248,.15), transparent 45%); }
+.spot::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s; padding: 1px;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(165,180,252,.55), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.spot:hover::after, .spot:hover::before { opacity: 1; }
+.card:hover, .ocard:hover, .todo-card:hover { transform: translateY(-2px); }
+.card, .ocard, .todo-card { transition: transform .35s var(--ease-out), border-color .25s !important; }
+
+/* ---- buttons ---- */
+.btn { transition: transform .18s var(--ease-out), background .2s, border-color .2s, color .2s, box-shadow .25s !important; }
+.btn:active:not(:disabled) { transform: scale(.955); }
+.btn-p, .btn-g { position: relative; overflow: hidden; }
+.btn-p::after, .btn-g::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-20deg); }
+.btn-p:hover::after, .btn-g:hover::after { animation: shine .75s var(--ease-out); }
+.btn-p:hover { box-shadow: 0 6px 22px -6px rgba(99,102,241,.7); }
+.btn-g:hover { box-shadow: 0 6px 22px -6px rgba(63,178,127,.6); }
+@keyframes shine { to { left: 130%; } }
+.ripple { display: block !important; background: rgba(255,255,255,.22) !important; }
+
+/* ---- sidebar: sliding active indicator ---- */
+#nav { position: relative; }
+.nav-glider { position: absolute; left: 0; right: 0; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid rgba(99,102,241,.3);
+  pointer-events: none; z-index: 0; transition: transform .45s var(--ease-spring), height .3s var(--ease-out), opacity .2s; opacity: 0; }
+.nav-glider::before { content: ''; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+#nav.glide .nav { position: relative; z-index: 1; }
+#nav.glide .nav.on { background: transparent !important; box-shadow: none !important; }
+#nav .nav .i { transition: transform .3s var(--ease-spring); }
+#nav .nav:hover .i { transform: scale(1.15) rotate(-6deg); }
+
+/* ---- small delights ---- */
+input[type=checkbox]:checked { animation: tick .35s var(--ease-spring); }
+@keyframes tick { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.sitem { transition: background .25s, border-color .25s, transform .2s var(--ease-out); }
+.sitem:active { transform: scale(.985); }
+.pbar i { transition: width .7s var(--ease-out) !important; position: relative; overflow: hidden; }
+.pbar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: barShine 2.2s ease-in-out infinite; transform: translateX(-100%); }
+@keyframes barShine { 60%, 100% { transform: translateX(100%); } }
+.stp.on { animation: stepPulse 2.4s ease-in-out infinite; }
+#page.fresh .stp.on .n { animation: popIn .5s var(--ease-spring) both; }
+@keyframes stepPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } 50% { box-shadow: 0 0 0 4px rgba(99,102,241,.16); } }
+#page.fresh .deal-next { animation: riseBlur .55s var(--ease-out) .12s both; }
+.deal-next .btn-p, .best .btn-p { animation: nudge 3.5s ease-in-out 1.2s infinite; }
+@keyframes nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateX(3px); } 96% { transform: translateX(-2px); } }
+.pill { transition: transform .25s var(--ease-spring); }
+.pill:hover { transform: scale(1.06); }
+.thumb img, .ohead img { transition: transform .5s var(--ease-out); }
+.ohead:hover img, .trow:hover .thumb img { transform: scale(1.08); }
+#toast.show { animation: toast4 .5s var(--ease-spring) both !important; }
+@keyframes toast4 { from { opacity: 0; transform: translate(-50%, 30px) scale(.85); filter: blur(4px); } to { opacity: 1; transform: translate(-50%, 0); filter: none; } }
+details.deal-more[open] > .inner { animation: riseBlur .4s var(--ease-out) both; }
+#topbar.on { box-shadow: 0 0 12px rgba(129,140,248,.9); }
+
+/* ---- ambient aurora (very faint, behind everything) ---- */
+#aurora { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#aurora i { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; filter: blur(90px); opacity: .07; }
+#aurora i:nth-child(1) { background: #6366f1; top: -18vw; left: 10vw; animation: au1 26s ease-in-out infinite alternate; }
+#aurora i:nth-child(2) { background: #22d3ee; bottom: -22vw; right: -8vw; opacity: .05; animation: au2 32s ease-in-out infinite alternate; }
+#aurora i:nth-child(3) { background: #a855f7; top: 30vh; left: -16vw; opacity: .045; animation: au3 38s ease-in-out infinite alternate; }
+@keyframes au1 { to { transform: translate(30vw, 12vh) scale(1.2); } }
+@keyframes au2 { to { transform: translate(-28vw, -10vh) scale(1.15); } }
+@keyframes au3 { to { transform: translate(24vw, -14vh) scale(1.25); } }
+html[data-motion="off"] #aurora { display: none; }
+@media (prefers-reduced-motion: reduce) { html[data-motion="auto"] #aurora { display: none; } }
 </style>
 </head>
 <body>
@@ -802,12 +985,13 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 </div>
 
 <div id="topbar"></div>
-<div id="splash"><div><div class="lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
-<div class="t">Dashy</div><div class="bar"><i></i></div></div></div>
+<div id="splash"><div><div class="lg"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw-sp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect class="draw" pathLength="1" x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><g class="sweep"><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw-sp)"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></g><circle class="draw d2" pathLength="1" cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path class="draw d3" pathLength="1" d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/></svg></div>
+<div class="t"><span style="animation-delay:.42s">D</span><span style="animation-delay:.48s">a</span><span style="animation-delay:.54s">s</span><span style="animation-delay:.60s">h</span><span style="animation-delay:.66s">y</span></div><div class="bar"><i></i></div><div class="tag">Scouting the next big game…</div></div><span class="glow"></span><span class="ring2"></span><span class="ring2 b"></span></div>
+<div id="aurora"><i></i><i></i><i></i></div>
 <div class="shell">
   <aside class="side">
     <div class="brand">
-      <div class="logo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+      <div class="logo"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw)"/><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></svg></div>
       <div class="brand-text">
         <div class="brand-top">Dashy <span class="brand-pro">PRO</span></div>
         <div class="brand-sub">M&amp;A Scouting Suite</div>
@@ -833,7 +1017,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 
   <div class="main">
     <div class="mobile-top">
-      <div class="brand" style="padding:0"><div class="logo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div><span style="font-weight:800">Dashy</span></div>
+      <div class="brand" style="padding:0"><div class="logo"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw)"/><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></svg></div><span style="font-weight:800">Dashy</span></div>
       <span id="pace-mini" class="pill"></span>
     </div>
     <div class="wrap" id="page"></div>
@@ -865,6 +1049,7 @@ const IC = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
 };
 const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
 
@@ -1937,7 +2122,46 @@ function head(g, right='') {
   return `<div class="ohead">${thumb(g.uid, 1)}<div class="meta">
       <a href="${esc(g.url)}" target="_blank" class="tname">${esc(g.name)}</a>
       <div class="tsub num">${fmt(g.ccu)} CCU · ${short(g.visits)} visits · ${esc(g.creator || 'unknown owner')}${g.creator_type === 'Group' ? ' (group)' : ''}</div>
-    </div>${right}</div>`;
+    </div>${right}${g.status && g.status !== 'new' ? `<button class="btn btn-q btn-sm del-btn" title="Delete from my pipeline" onclick="forgetGame(${g.uid})">${ic('trash', 14)}</button>` : ''}</div>`;
+}
+// Analytics pictures per stat on the pipeline card
+async function picUpload(uid, stat, files) {
+  files = [...(files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) return toast('Pick image files', true);
+  const fd = new FormData(); fd.append('uid', uid); fd.append('stat', stat);
+  files.forEach(f => fd.append('file', f, f.name || 'screenshot.png'));
+  toast(`Uploading ${files.length} picture${files.length > 1 ? 's' : ''}…`);
+  try {
+    const r = await fetch('/api/desk/pics', {method: 'POST', body: fd}), j = await r.json();
+    if (!r.ok || j.error) return toast(j.error || `Upload failed (${r.status})`, true);
+    toast(`${j.files.length} picture${j.files.length > 1 ? 's' : ''} added`);
+  } catch (e) { return toast('Upload failed: ' + e.message, true); }
+  loadBoard(true);
+}
+function picDrag(e, el) { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('drop'); } }
+function picDrop(e, el, uid, stat) { e.preventDefault(); el.classList.remove('drop'); picUpload(uid, stat, e.dataTransfer.files); }
+async function picDel(fid) {
+  if (!confirm('Remove this picture from the game\'s analytics?')) return;
+  await api('/api/analytics/pack', {action: 'delete_file', file_id: fid}); loadBoard(true);
+}
+// Ctrl+V a screenshot while the mouse is over a stat row
+document.addEventListener('paste', e => {
+  if (typing()) return;
+  const row = document.querySelector('.sitem:hover'); if (!row) return;
+  const files = [...(e.clipboardData?.files || [])]; if (!files.length) return;
+  const m = (row.getAttribute('ondrop') || '').match(/picDrop\(event, this, (\d+), '(\w+)'\)/); if (!m) return;
+  e.preventDefault(); picUpload(+m[1], m[2], files);
+});
+async function forgetGame(uid) {
+  const g = [...S.board.followups, ...S.board.waiting, ...S.board.talking].find(x => x.uid === uid);
+  if (!confirm(`Delete ${g ? g.name : 'this game'} from your pipeline?\n\nIts stats, studio submissions and notes are wiped and it won't come back in scans. This can't be undone.`)) return;
+  await desk({action: 'forget', uid}); toast('Deleted from your pipeline'); loadBoard(true);
+}
+async function forgetAll(btn) {
+  const n = S.board ? S.board.followups.length + S.board.waiting.length + S.board.talking.length : 0;
+  if (!confirm(`Reset ALL your games?\n\nThis deletes ${n ? n + ' games' : 'every game'} from your pipeline (waiting, follow-ups and conversations): their stats, submissions and notes. Your deals and DM history stay. This can't be undone.`)) return;
+  if (prompt('Type RESET to confirm') !== 'RESET') return toast('Cancelled');
+  await busy(btn, async () => { const r = await desk({action: 'forget_all'}); toast(`Reset done: ${r.removed} game${r.removed === 1 ? '' : 's'} removed`); S.board = null; loadBoard(true); });
 }
 const scorePill = s => `<span class="pill ${s >= 70 ? 'g' : s >= 40 ? 'a' : ''}">Score ${s ?? '–'}</span>`;
 function oQueue() {
@@ -2032,40 +2256,105 @@ function oReply() {
 function oTalking() {
   const B = S.board;
   if (!B.talking.length) return empty('No conversations yet', 'When an owner replies, click "They replied" and the game moves here.');
-  return B.talking.map(g => {
+  const isSub = g => Object.keys(g.outreach.submissions || {}).length > 0;
+  const nSub = B.talking.filter(isSub).length, nTodo = B.talking.length - nSub, tf = S.talkF || 'todo';
+  const list = B.talking.filter(g => tf === 'all' || (tf === 'done') === isSub(g));
+  const chip = (k, label) => `<button class="btn ${tf === k ? 'btn-p' : 'btn-s'} btn-sm" onclick="S.talkF='${k}';render()">${label}</button>`;
+  const bar = `<div class="row-gap" style="margin-bottom:10px">${chip('todo', `Not submitted (${nTodo})`)}${chip('done', `Already submitted (${nSub})`)}${chip('all', `All (${B.talking.length})`)}</div>`;
+  if (!list.length) return bar + empty(tf === 'todo' ? 'Everything is submitted' : 'Nothing submitted yet', tf === 'todo' ? 'Every game you\'re talking to already went to at least one studio.' : 'Copy a ticket and it gets marked here automatically.');
+  return bar + list.map(g => {
     const o = g.outreach, total = B.stat_items.length;
-    const stats = B.stat_items.map(([k, label]) => `<label class="check"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)">${esc(label)}</label>`).join('');
+    const subNames = Object.entries(o.submissions || {}).sort((a, b) => a[1] - b[1]);
+    const subPill = subNames.length ? `<span class="pill g" title="${esc(subNames.map(([n, t]) => `${n}: ${ago(t)}`).join('\n'))}">Submitted to ${esc(subNames.map(([n]) => n).join(', '))}</span>` : `<span class="pill v">Not submitted</span>`;
+    const done = g.stats_done, statsOk = done === total, subCount = subNames.length, hot = g.status === 'interested';
+    // Studios: best fit first, the rest below
     const fit = Object.fromEntries((g.studio_fit || []).map((f, n) => [f.name, {...f, n}]));
-    const studios = B.studios.map((s, i) => ({s, i, f: fit[s.name]})).sort((a, b) => (a.f ? a.f.n : 99) - (b.f ? b.f.n : 99)).map(({s, i, f}, n) => `<div><div class="row-gap" style="justify-content:space-between">
-      <button class="btn ${f && n === 0 ? 'btn-p' : 'btn-s'} btn-sm" title="${f ? esc(f.note) : ''}" onclick="copyTicket(${g.uid}, ${i})">${ic('file', 13)}${esc(s.name)}</button>
-      <label class="check small"><input type="checkbox" ${o.submissions[s.name] ? 'checked' : ''} onchange="submitted(${g.uid}, ${i}, this.checked)">Submitted</label></div>
-      ${f && n < 3 ? `<div class="small faint" style="margin-top:2px">${n === 0 ? 'Best fit: ' : ''}${esc(f.why)}</div>` : ''}</div>`).join('');
-    return `<div class="card ocard">
-      ${g.idle_days >= 1 ? `<div class="small" style="color:var(--amber)">No activity for ${g.idle_days} days. Reply or nudge them today, deals go cold fast.</div>` : ''}
-      ${head(g, `<span class="pill ${g.stats_done === total ? 'g' : 'v'}">${g.status === 'interested' ? 'Studio interested · ' : ''}Stats ${g.stats_done}/${total}</span>`)}
-      <div class="row-gap">
-        <button class="btn btn-s" onclick="copyScript('partners')">${ic('copy', 14)}Partner links</button>
-        <button class="btn btn-p" onclick="copyScript('go_to')">${ic('copy', 14)}Ask for stats</button>
-        <button class="btn btn-s" onclick="copyScript('studios_q')">${ic('copy', 14)}Which studios reached out?</button>
-        <button class="btn btn-s" onclick="copyScript('stats')">${ic('copy', 14)}Full stats list</button>
-        <span style="flex:1"></span>
-        ${g.status !== 'interested' ? `<button class="btn btn-q" onclick="setStatus(${g.uid}, 'interested')">Studio interested</button>` : ''}
-        <button class="btn btn-g" onclick="closeDeal(${g.uid})">Deal closed</button>
-        <button class="btn btn-q" onclick="setStatus(${g.uid}, 'bad', 'Not selling')">Dead end</button>
+    const ranked = B.studios.map((s, i) => ({s, i, f: fit[s.name]})).sort((a, b) => (a.f ? a.f.n : 99) - (b.f ? b.f.n : 99));
+    const best = ranked[0], rest = ranked.slice(1);
+    const sentTag = (s, i) => `<span class="sent-tag" title="Click to undo" onclick="submitted(${g.uid}, ${i}, false)">${ic('check', 13)}Sent ${ago(o.submissions[s.name])}</span>`;
+    const markBtn = i => `<button class="btn btn-q btn-sm" title="Already posted it yourself? Mark it sent" onclick="submitted(${g.uid}, ${i}, true)">Mark sent</button>`;
+    const bestHtml = best ? `<div class="best">
+        <div class="tag">Best fit</div>
+        <div class="row-gap" style="justify-content:space-between"><div class="nm">${esc(best.s.name)}</div>
+          ${o.submissions[best.s.name] ? sentTag(best.s, best.i) : markBtn(best.i)}</div>
+        ${best.f ? `<div class="small muted">${esc(best.f.why)}</div>` : ''}
+        ${o.submissions[best.s.name] ? '' : `<button class="btn btn-p" onclick="copyTicket(${g.uid}, ${best.i})">${ic('copy', 14)}Copy ${esc(best.s.name)} ticket</button>`}
+      </div>` : '<span class="small faint">Add studios in Settings.</span>';
+    const restHtml = rest.map(({s, i, f}) => `<div class="studio-row ${o.submissions[s.name] ? 'sent' : ''}">
+        <div class="nm">${esc(s.name)}${f ? `<span class="why">${esc(f.why)}</span>` : ''}</div>
+        ${o.submissions[s.name] ? sentTag(s, i) : `${markBtn(i)}<button class="btn btn-s btn-sm" onclick="copyTicket(${g.uid}, ${i})">${ic('copy', 13)}Ticket</button>`}
+      </div>`).join('');
+    // What to do next, in one line
+    const bestName = best ? best.s.name : 'a studio';
+    const next = !done ? {t: 'Ask the owner for their game stats', b: `<button class="btn btn-p btn-sm" onclick="copyScript('go_to')">${ic('copy', 13)}Copy stats request</button>`}
+      : !statsOk ? {t: `Get the last ${total - done} stat${total - done > 1 ? 's' : ''} from the owner`, b: `<button class="btn btn-p btn-sm" onclick="copyScript('stats')">${ic('copy', 13)}Copy full stats list</button>`}
+      : !subCount ? {t: `Submit it to ${bestName}`, b: best ? `<button class="btn btn-p btn-sm" onclick="copyTicket(${g.uid}, ${best.i})">${ic('copy', 13)}Copy ${esc(bestName)} ticket</button>` : ''}
+      : !hot ? {t: 'Wait for a studio to reply. Submit to more studios to get more offers.', b: `<button class="btn btn-s btn-sm" onclick="setStatus(${g.uid}, 'interested')">A studio is interested</button>`, c: 'done'}
+      : {t: 'A studio is interested. Negotiate and close it.', b: `<button class="btn btn-g btn-sm" onclick="closeDeal(${g.uid})">Deal closed</button>`, c: 'done'};
+    const idle = g.idle_days >= 1;
+    const step = (n, label, state, sub) => `<div class="stp ${state}"><span class="n">${state === 'ok' ? '✓' : n}</span>${label}<span class="sub">${sub}</span></div>`;
+    const cur = !statsOk && !subCount ? 1 : !hot ? 2 : 3;
+    return `<div class="card ocard deal">
+      ${head(g, `${hot ? '<span class="pill g">Studio interested</span>' : ''}${subPill}`)}
+      <div class="deal-next ${idle ? 'warn' : next.c || ''}">
+        <div class="grow"><div class="lbl">${idle ? `Quiet for ${Math.floor(g.idle_days)} day${g.idle_days >= 2 ? 's' : ''}: reply today, deals go cold fast` : 'Next step'}</div><div class="txt">${next.t}</div></div>
+        ${next.b}
       </div>
-      <div class="grid3" style="border-top:1px solid var(--line);padding-top:14px">
-        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Owner</div>
-          <label class="check"><input type="checkbox" ${o.friended ? 'checked' : ''} onchange="upd(${g.uid}, {friended: this.checked})">Friended on Roblox</label>
-          <label class="check"><input type="checkbox" ${o.analytics_role ? 'checked' : ''} onchange="upd(${g.uid}, {analytics_role: this.checked})">Got the analytics role</label>
-          <input placeholder="Studios already in touch" value="${esc(o.other_studios)}" onchange="upd(${g.uid}, {other_studios: this.value})">
-          <input placeholder="Current offer or evaluation" value="${esc(o.offer)}" onchange="upd(${g.uid}, {offer: this.value})">
-          <textarea rows="2" placeholder="Notes" onchange="upd(${g.uid}, {notes: this.value})">${esc(o.notes)}</textarea></div>
-        <div style="align-content:start"><div class="sec-t">Stats received</div>${stats}</div>
-        <div style="display:grid;gap:8px;align-content:start"><div class="sec-t">Submit tickets</div>
-          ${studios || '<span class="small faint">Add studios in Settings.</span>'}
-          <p class="small faint">Never name a price first. No group chat with the owner unless a studio asks.</p></div>
+      <div class="steps">
+        ${step(1, 'Get stats', statsOk ? 'ok' : cur === 1 ? 'on' : '', `${done}/${total}`)}
+        ${step(2, 'Submit to studios', subCount ? 'ok' : cur === 2 ? 'on' : '', subCount ? `${subCount} sent` : '')}
+        ${step(3, 'Close the deal', cur === 3 ? 'on' : '', '')}
       </div>
-      <div style="border-top:1px solid var(--line);padding-top:14px"><div class="sec-t">Reply helper</div>${replyBox(String(g.uid), g.name, o.owner || g.creator)}</div>
+      <div class="deal-cols">
+        <div class="dbox">
+          <h4><span class="n">1</span>Stats from the owner<span class="r">${done} of ${total}</span></h4>
+          <div class="pbar ${statsOk ? 'full' : ''}"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>
+          ${B.stat_items.map(([k, label]) => { const pics = (g.pics || {})[k] || []; return `<div class="sitem ${o.stats[k] ? 'got' : ''}" ondragover="picDrag(event, this)" ondragleave="this.classList.remove('drop')" ondrop="picDrop(event, this, ${g.uid}, '${k}')">
+            <label class="sl"><input type="checkbox" ${o.stats[k] ? 'checked' : ''} onchange="toggleStat(${g.uid}, '${k}', this.checked)"><span>${esc(label)}</span></label>
+            <div class="pics">${pics.map(p => `<span class="pic"><a href="/api/analytics/file/${p.id}" target="_blank" title="${esc(p.filename)}"><img src="/api/analytics/file/${p.id}" loading="lazy" alt=""></a><button title="Remove picture" onclick="picDel(${p.id})">×</button></span>`).join('')}
+              <label class="pic-add" title="Add analytics pictures (or drop / paste them here)">${ic('image', 13)}${pics.length ? '' : '<span>Add</span>'}<input type="file" accept="image/*" multiple hidden onchange="picUpload(${g.uid}, '${k}', this.files)"></label></div>
+          </div>`; }).join('')}
+          <div class="small faint">Add analytics pictures to each stat: they tick it off and are saved to the game's analytics pack (for tickets and /sendgame). Tip: hover a row and press Ctrl+V to paste a screenshot.</div>
+          <div class="row-gap">
+            <button class="btn btn-s btn-sm" onclick="copyScript('go_to')">${ic('copy', 13)}Stats request</button>
+            <button class="btn btn-s btn-sm" onclick="copyScript('stats')">${ic('copy', 13)}Full stats list</button>
+          </div>
+        </div>
+        <div class="dbox">
+          <h4><span class="n">2</span>Submit to studios<span class="r">${subCount ? `${subCount} of ${B.studios.length} sent` : 'none sent yet'}</span></h4>
+          ${bestHtml}
+          ${rest.length ? `<div class="small faint" style="margin-top:2px">Other studios</div>${restHtml}` : ''}
+          <div class="small faint">Copying a ticket marks it sent. Never name a price first.</div>
+        </div>
+      </div>
+      <details class="deal-more">
+        <summary>Owner details &amp; notes${o.offer ? ` · offer: ${esc(o.offer)}` : ''}</summary>
+        <div class="inner">
+          <div class="row-gap">
+            <label class="check"><input type="checkbox" ${o.friended ? 'checked' : ''} onchange="upd(${g.uid}, {friended: this.checked})">Friended on Roblox</label>
+            <label class="check"><input type="checkbox" ${o.analytics_role ? 'checked' : ''} onchange="upd(${g.uid}, {analytics_role: this.checked})">Got the analytics role</label>
+          </div>
+          <div class="deal-cols">
+            <input placeholder="Studios already in touch with them" value="${esc(o.other_studios)}" onchange="upd(${g.uid}, {other_studios: this.value})">
+            <input placeholder="Current offer or evaluation" value="${esc(o.offer)}" onchange="upd(${g.uid}, {offer: this.value})">
+          </div>
+          <textarea rows="2" placeholder="Notes" onchange="upd(${g.uid}, {notes: this.value})">${esc(o.notes)}</textarea>
+          <div class="row-gap">
+            <button class="btn btn-s btn-sm" onclick="copyScript('partners')">${ic('copy', 13)}Partner links</button>
+            <button class="btn btn-s btn-sm" onclick="copyScript('studios_q')">${ic('copy', 13)}Ask which studios reached out</button>
+          </div>
+        </div>
+      </details>
+      <details class="deal-more">
+        <summary>Write a reply to the owner</summary>
+        <div class="inner">${replyBox(String(g.uid), g.name, o.owner || g.creator)}</div>
+      </details>
+      <div class="deal-end">
+        <span class="small faint" style="flex:1">Finished with this game?</span>
+        ${hot ? '' : `<button class="btn btn-q btn-sm" onclick="setStatus(${g.uid}, 'interested')">Studio interested</button>`}
+        <button class="btn btn-g btn-sm" onclick="closeDeal(${g.uid})">Deal closed</button>
+        <button class="btn btn-q btn-sm" onclick="setStatus(${g.uid}, 'bad', 'Not selling')">Dead end</button>
+      </div>
       </div>`;
   }).join('');
 }
@@ -2108,8 +2397,16 @@ async function setStatus(uid, status, notes) { await desk({action: 'status', uid
 async function skip(uid) { if (!confirm('Skip this game? Scans won\'t add it back.')) return; await api('/api/leads/delete', {uid}); loadBoard(); }
 const upd = (uid, fields) => desk({action: 'update', uid, fields});
 async function toggleStat(uid, k, on) { const g = S.board.talking.find(x => x.uid === uid); g.outreach.stats[k] = on; await upd(uid, {stats: g.outreach.stats}); loadBoard(); }
-async function copyTicket(uid, i) { const s = S.board.studios[i].name; const r = await desk({action: 'ticket', uid, studio: s}); copy(r.text, `${s} ticket copied. Attach screenshots and post in 💵partners.`); }
-const submitted = (uid, i, on) => desk({action: 'submitted', uid, studio: S.board.studios[i].name, on});
+async function copyTicket(uid, i) {
+  const s = S.board.studios[i].name, g = S.board.talking.find(x => x.uid === uid), subs = g ? g.outreach.submissions : {};
+  if (subs[s] && !confirm(`STOP: you already submitted ${g.name} to ${s} (${ago(subs[s])}).\n\nCopy the ticket again anyway?`)) return;
+  const others = Object.keys(subs).filter(k => k !== s);
+  if (!subs[s] && others.length && !confirm(`${g.name} was already submitted to ${others.join(', ')}.\n\nSubmit it to ${s} too?`)) return;
+  const r = await desk({action: 'ticket', uid, studio: s});
+  copy(r.text, `${s} ticket copied and marked Submitted. Untick it if you don't post it.`);
+  if (!subs[s]) { await desk({action: 'submitted', uid, studio: s, on: true}); loadBoard(); }
+}
+async function submitted(uid, i, on) { await desk({action: 'submitted', uid, studio: S.board.studios[i].name, on}); loadBoard(); }
 async function copyScript(k) { const r = await desk({action: 'scripts'}); copy(r[k]); }
 async function closeDeal(uid) { const g = S.board.talking.find(x => x.uid === uid); S.dealPrefill = g ? g.name : ''; await setStatus(uid, 'deal'); go('deals'); }
 
@@ -2428,6 +2725,65 @@ function countUp(root) {
 }
 
 
+// ===================== MOTION v4 =====================
+// Cursor spotlight on cards, sliding sidebar indicator, loading bar while the site talks to the server.
+const SPOT_SEL = '.card, .ocard, .dbox, .todo-card, .stat';
+function spotify(root) { root.querySelectorAll(SPOT_SEL).forEach(el => el.classList.add('spot')); }
+let _spotEl = null;
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest && e.target.closest('.spot');
+  if (!el) return;
+  _spotEl = el;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  el.style.setProperty('--my', `${e.clientY - r.top}px`);
+}, {passive: true});
+function glide() {
+  const nav = $('#nav'); if (!nav) return;
+  let g = nav.querySelector('.nav-glider');
+  const on = nav.querySelector('.nav.on');
+  if (!g) { g = document.createElement('div'); g.className = 'nav-glider'; nav.prepend(g); }
+  nav.classList.add('glide');
+  if (!on) { g.style.opacity = 0; return; }
+  const y = on.offsetTop, h = on.offsetHeight;
+  const first = !g.dataset.y;
+  if (first || calm()) { g.style.transition = 'none'; requestAnimationFrame(() => (g.style.transition = '')); }
+  g.style.transform = `translateY(${y}px)`; g.style.height = `${h}px`; g.style.opacity = 1; g.dataset.y = y;
+}
+const _render4 = render;
+render = function () {
+  // keep the glider across the nav re-render so it slides from the old spot to the new one
+  const old = $('#nav')?.querySelector('.nav-glider');
+  _render4();
+  const nav = $('#nav');
+  if (old && nav && !nav.querySelector('.nav-glider')) nav.prepend(old);
+  requestAnimationFrame(glide);
+  const pg = $('#page');
+  spotify(pg);
+  // "fresh" = first real render of a page: headings and hints animate in once, not on every 60s refresh
+  const real = !pg.querySelector('.sk');
+  pg.classList.toggle('fresh', real && S.freshPage !== S.page);
+  if (real) S.freshPage = S.page;
+};
+// Finished entrance animations hand control back (so hover lift works)
+document.addEventListener('animationend', e => { if (e.animationName === 'riseBlur' && e.target.classList.contains('enter')) e.target.classList.remove('enter'); });
+window.addEventListener('resize', () => requestAnimationFrame(glide));
+// Thin glowing bar at the top while any /api request is in flight
+{
+  let inflight = 0, t = null;
+  const bar = () => document.getElementById('topbar');
+  const _f = window.fetch.bind(window);
+  window.fetch = async (...a) => {
+    const u = String(a[0] && a[0].url || a[0] || '');
+    const track = u.includes('/api/');
+    if (track && ++inflight === 1) { clearTimeout(t); t = setTimeout(() => bar()?.classList.add('on'), 120); }
+    try { return await _f(...a); }
+    finally { if (track && --inflight === 0) { clearTimeout(t); setTimeout(() => bar()?.classList.remove('on'), 180); } }
+  };
+}
+
+
 // ===================== ANIMATIONS, ROUND 2 =====================
 function motionPref() { try { return localStorage.getItem('motion') || 'on'; } catch (e) { return 'on'; } }
 document.documentElement.dataset.motion = motionPref();
@@ -2565,7 +2921,7 @@ navHtml = function (full = true) {
 // Confetti only for a closed deal; everyday clicks stay quiet.
 { const _cf = confetti; confetti = function (x, y, n = 60) { if (n >= 100) _cf(x, y, n); }; }
 // The old dashboard link now lives at the bottom of Settings.
-{ const _ps3 = pSettings; pSettings = function () { return accountCard() + adminCard() + _ps3() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
+{ const _ps3 = pSettings; pSettings = function () { return accountCard() + tasteCard() + adminCard() + _ps3() + resetCard() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
@@ -2659,6 +3015,110 @@ async function claudeDone(uid, btn, kind) {
 window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'claude' && S.page !== 'claude') go('claude'); });
 // ===================== Claude AI picks (end) =====================
 
+// ===================== Guided tour (start) =====================
+// Spotlights each part of the app in order. Opens once on first visit; replay from Settings or the Today tip.
+const TOUR_KEY = 'tourDone';
+const TOUR = [
+  {t: 'Welcome to Dashy', d: 'A quick tour of where everything lives. It takes about a minute. Use the arrow keys or the buttons, and press Esc to leave any time.'},
+  {nav: 'home', t: 'Today', d: 'Your daily to-do list: DMs left, follow-ups due, new breakouts and open conversations. Click a card to jump straight to that job.'},
+  {nav: 'discover', t: 'Discover', d: 'Where new games come from. <b>AI Picks</b> ranks games; press <span class="kbd">G</span> good or <span class="kbd">B</span> bad to train it (it needs 2 of each). <b>Watchlist</b> flags new games that suddenly take off. <b>Browse & check</b> lets you look up any game.'},
+  {nav: 'claude', t: 'Claude AI', d: 'A hand-reviewed shortlist built from live Roblox stats and your training labels. Mark a game as contacted or skip it to clear it from the list.'},
+  {nav: 'focus', t: 'Scout now', d: 'Work one game at a time. The owner and a DM script load for you. Keys: <span class="kbd">C</span> copy DM, <span class="kbd">S</span> I sent it, <span class="kbd">L</span> no contact yet, <span class="kbd">K</span> skip, <span class="kbd">←</span><span class="kbd">→</span> move.'},
+  {nav: 'outreach', t: 'Pipeline', d: 'Everyone you have messaged. Follow-ups show up here when an owner goes quiet, and conversations wait here until you close them. The red badge counts follow-ups due.'},
+  {nav: 'deals', t: 'Deals', d: 'Games you closed and the commission they earned.'},
+  {sel: '#nav .search-btn', t: 'Search', d: 'Press <span class="kbd">Ctrl</span><span class="kbd">K</span> anywhere to find a game by name. Click any game to open its full stats.'},
+  {sel: '#pace, #pace-mini', t: 'DM pacing', d: 'Discord bans accounts that DM too fast. Wait for <b>Ready to DM</b> before sending the next one, and keep within your daily limit.'},
+  {nav: 'settings', t: 'Settings', d: 'Your name, DM limits, scripts and account. You can replay this tour from here any time.'},
+  {t: 'You are set', d: 'Start on <b>Today</b> and work the cards top to bottom. Good luck sniping.'},
+];
+let tourI = -1;
+function tourTarget(s) {
+  if (!s) return null;
+  const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  if (s.nav) {
+    for (const root of ['#nav', '#mnav']) {
+      const el = document.querySelector(`${root} [onclick="go('${s.nav}')"]`);
+      if (vis(el)) return el;
+    }
+    return null;
+  }
+  return [...document.querySelectorAll(s.sel)].find(vis) || null;
+}
+function tourOpen() {
+  if (!document.getElementById('tour')) {
+    document.body.insertAdjacentHTML('beforeend', `<div id="tour"><div class="tour-dim"></div><div class="tour-hole"></div>
+      <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t"><div class="tour-step"></div><div class="tour-t" id="tour-t"></div><div class="tour-d"></div>
+      <div class="tour-foot"><button class="btn btn-q btn-sm" onclick="tourEnd()">Skip tour</button><span style="flex:1"></span>
+      <button class="btn btn-s btn-sm tour-back" onclick="tourGo(tourI-1)">Back</button><button class="btn btn-p btn-sm tour-next" onclick="tourGo(tourI+1)">Next</button></div></div></div>`);
+    document.querySelector('#tour .tour-dim').onclick = tourEnd;
+  }
+  document.getElementById('tour').classList.add('open');
+  tourGo(0);
+}
+function tourEnd() {
+  tourI = -1;
+  document.getElementById('tour')?.classList.remove('open');
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+}
+function tourGo(i) {
+  if (i < 0) return;
+  if (i >= TOUR.length) return tourEnd();
+  tourI = i;
+  const s = TOUR[i];
+  if (s.nav && S.page !== s.nav && !(s.nav === 'discover' && DISCOVER.includes(S.page))) go(s.nav);
+  const box = document.getElementById('tour');
+  box.querySelector('.tour-step').textContent = `${i + 1} of ${TOUR.length}`;
+  box.querySelector('.tour-t').textContent = s.t;
+  box.querySelector('.tour-d').innerHTML = s.d;
+  box.querySelector('.tour-back').style.visibility = i ? 'visible' : 'hidden';
+  box.querySelector('.tour-next').textContent = i === TOUR.length - 1 ? 'Finish' : i ? 'Next' : 'Start tour';
+  requestAnimationFrame(tourPlace);
+}
+function tourPlace() {
+  if (tourI < 0) return;
+  const box = document.getElementById('tour'), hole = box.querySelector('.tour-hole'), card = box.querySelector('.tour-card');
+  const el = tourTarget(TOUR[tourI]);
+  const W = innerWidth, H = innerHeight, cw = Math.min(340, W - 32), pad = 6;
+  card.style.width = cw + 'px';
+  if (!el) {
+    hole.style.display = 'none'; box.querySelector('.tour-dim').style.clipPath = '';
+    card.style.left = (W - cw) / 2 + 'px'; card.style.top = Math.max(16, (H - card.offsetHeight) / 2) + 'px';
+    return;
+  }
+  hole.style.display = 'block';
+  el.scrollIntoView({block: 'nearest'});
+  const r = el.getBoundingClientRect();
+  const hx = r.left - pad, hy = r.top - pad, hw = r.width + pad * 2, hh = r.height + pad * 2;
+  Object.assign(hole.style, {left: hx + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px'});
+  box.querySelector('.tour-dim').style.clipPath = `path(evenodd, 'M0 0H${W}V${H}H0Z M${hx} ${hy}h${hw}v${hh}h${-hw}Z')`;
+  const ch = card.offsetHeight, gap = 14;
+  let x, y;
+  if (r.right + gap + cw + 16 <= W) { x = r.right + gap; y = r.top + r.height / 2 - ch / 2; }      // right of sidebar items
+  else if (r.top - gap - ch >= 16) { x = r.left + r.width / 2 - cw / 2; y = r.top - gap - ch; }     // above (mobile bottom nav)
+  else { x = r.left + r.width / 2 - cw / 2; y = r.bottom + gap; }                                  // below
+  card.style.left = Math.max(16, Math.min(x, W - cw - 16)) + 'px';
+  card.style.top = Math.max(16, Math.min(y, H - ch - 16)) + 'px';
+}
+addEventListener('resize', tourPlace);
+// While the tour is open it owns the keyboard, so Scout now / AI Picks shortcuts don't fire underneath it.
+addEventListener('keydown', e => {
+  if (tourI < 0) return;
+  if (e.key === 'Escape') tourEnd();
+  else if (e.key === 'ArrowRight' || e.key === 'Enter') tourGo(tourI + 1);
+  else if (e.key === 'ArrowLeft') tourGo(tourI - 1);
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+{ const _ps = pSettings; pSettings = function () {
+    return `<div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px">
+      <div style="font-weight:600">App tour</div><div class="small faint">A one-minute walkthrough of every page and the keyboard shortcuts.</div></div>
+      <button class="btn btn-s btn-sm" onclick="tourOpen()">Take the tour</button></div>` + _ps();
+  }; }
+{ const _ph = pHome; pHome = function () {
+    return _ph().replace('Click any game to see everything about it.</div>', 'Click any game to see everything about it. New here? <a class="link" href="javascript:tourOpen()">Take the tour</a>.</div>');
+  }; }
+// ===================== Guided tour (end) =====================
+
 // ===================== Account & Session =====================
 function renderUserCard() {
   const el = document.getElementById('user-card');
@@ -2705,7 +3165,60 @@ function accountCard() {
       <div class="field"><label>New password</label><input id="acc-pw-new" type="password" placeholder="Min 8 characters"></div>
       <div><button class="btn btn-s btn-sm" onclick="changeAccountPassword(this)">Change password</button></div>
     </div>
+    <div id="discord-link" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">${discordLinkHtml()}</div>
   </div>`;
+}
+
+// Personalise the AI: a free-text prompt about the games you love, read by the AI scout when it answers you
+function tasteCard() {
+  if (!S.user) return '';
+  if (S.taste === undefined) { S.taste = null; api('/api/auth/ai_taste').then(r => { S.taste = r.text || ''; const t = $('#taste-in'); if (t && !t.value) { t.value = S.taste; tasteCount(); } }).catch(() => {}); }
+  return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
+    <div style="margin-bottom:10px"><b>${ic('spark', 15)} Personalise the AI</b>
+      <div class="small muted">Tell the AI what games you love, like a prompt. It reads this every time it judges a game or answers you (Discord, ask-the-bot, WhatsApp).</div></div>
+    <textarea id="taste-in" rows="5" maxlength="1500" oninput="tasteCount()" placeholder="e.g. I love simulators and tycoons with strong retention, 100-1,000 CCU, made by small studios. I like cute or cozy art styles. Not into horror, shooters or anime clones.">${esc(S.taste || '')}</textarea>
+    <div class="row-gap" style="margin-top:10px;justify-content:space-between">
+      <span class="small faint" id="taste-count">${(S.taste || '').length} / 1500</span>
+      <button class="btn btn-p btn-sm" onclick="saveTaste(this)">Save</button>
+    </div>
+  </div>`;
+}
+function tasteCount() { const t = $('#taste-in'), c = $('#taste-count'); if (t && c) c.textContent = `${t.value.length} / 1500`; }
+async function saveTaste(btn) {
+  await busy(btn, async () => { const r = await api('/api/auth/ai_taste', {text: $('#taste-in').value}); S.taste = r.text; toast('Saved. The AI will use it from now on.'); });
+}
+function resetCard() {
+  if (!S.user) return '';
+  return `<div class="card" style="padding:18px 22px;margin-top:16px;border-color:rgba(229,72,77,.35)">
+    <div class="row-gap" style="justify-content:space-between">
+      <div><b style="color:var(--red)">Reset all my games</b>
+        <div class="small muted">Deletes every game in <b>your</b> pipeline (waiting, follow-ups, conversations) with its stats, submissions and notes. Teammates' games, your deals and DM history are kept.</div></div>
+      <button class="btn btn-sm" style="background:var(--red);color:#fff;border-color:var(--red)" onclick="forgetAll(this)">${ic('trash', 13)}Reset all my games</button>
+    </div>
+  </div>`;
+}
+
+// Discord link: get a one-time code here, type it in the Dashy server's "Connect account" button
+function discordLinkHtml() {
+  const d = S.discord;
+  if (d === undefined) { loadDiscordLink(); return '<span class="small faint">Loading Discord link…</span>'; }
+  if (d && d.linked) return `<div class="row-gap" style="justify-content:space-between"><div><b>Discord connected</b><div class="small muted">Linked to <b>${esc(d.linked.name || d.linked.id)}</b>. You have the Verified role and the AI features in the Dashy server.</div></div>
+    <button class="btn btn-q btn-sm" onclick="discordLink('unlink')">Disconnect</button></div>`;
+  const code = d && d.code ? `<div style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="num" style="font-size:22px;font-weight:800;letter-spacing:4px;padding:6px 14px;border:1px dashed var(--line);border-radius:10px">${esc(d.code)}</span>
+      <button class="btn btn-s btn-sm" onclick="copy('${esc(d.code)}', 'Code copied')">Copy</button>
+      <span class="small faint">Works once, for 15 minutes. In Discord: #welcome → <b>Connect account</b> → paste it.</span></div>` : '';
+  return `<div class="row-gap" style="justify-content:space-between"><div><b>Connect Discord</b><div class="small muted">Link your Dashy Discord account to get the Verified role and the AI features (alerts, ask-the-bot).</div></div>
+    <button class="btn btn-p btn-sm" onclick="discordLink('code')">${d && d.code ? 'New code' : 'Get link code'}</button></div>${code}`;
+}
+async function loadDiscordLink() {
+  try { S.discord = await api('/api/auth/discord'); } catch (e) { S.discord = null; }
+  const el = document.getElementById('discord-link'); if (el) el.innerHTML = discordLinkHtml();
+}
+async function discordLink(action) {
+  if (action === 'unlink' && !confirm('Disconnect Discord? You lose the Verified role next time the bot checks.')) return;
+  S.discord = await api('/api/auth/discord', {action});
+  const el = document.getElementById('discord-link'); if (el) el.innerHTML = discordLinkHtml();
 }
 
 // Admins: the sign-up invite code and who has an account
@@ -2809,8 +3322,14 @@ loadUser();
   const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude'];
   go(valid.includes(h) ? h : 'home');
   const sp = document.getElementById('splash');
-  setTimeout(() => sp && sp.classList.add('gone'), 650);
-  setTimeout(() => sp && sp.remove(), 1200);
+  // Full intro once per browser session, a quick one after that, none with animations off
+  let first = true; try { first = !sessionStorage.getItem('introSeen'); sessionStorage.setItem('introSeen', '1'); } catch (e) {}
+  const hold = calm() ? 0 : first ? 1550 : 700;
+  if (!first && sp) sp.querySelectorAll('*').forEach(el => { el.style.animationDuration = '.35s'; el.style.animationDelay = '0s'; });
+  setTimeout(() => { if (sp) sp.classList.add('gone'); if (!calm()) { document.body.classList.add('revealing'); setTimeout(() => document.body.classList.remove('revealing'), 900); } }, hold);
+  setTimeout(() => sp && sp.remove(), hold + 650);
+  let seen = '1'; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
+  if (!seen) setTimeout(tourOpen, hold + 700);
 })();
 
 </script>
@@ -2900,6 +3419,22 @@ html body #dmb .h { border-top-color: var(--line); }
 .cl-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
 @media (max-width: 1100px){.cl-row{grid-template-columns:28px minmax(0,1fr)}.cl-stats,.cl-act{grid-column:2}.cl-stats{justify-content:start;grid-template-columns:repeat(5,auto)}.cl-stats div{align-items:flex-start}.cl-act{justify-content:flex-start;max-width:none}}
 @media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{display:flex;flex-wrap:wrap;gap:10px 14px}}
+
+/* Guided tour */
+#tour{display:none;position:fixed;inset:0;z-index:2147483000}
+#tour.open{display:block}
+#tour .tour-dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#tour .tour-hole{position:absolute;border-radius:10px;outline:2px solid var(--accent);pointer-events:none;transition:all .2s ease}
+#tour .tour-card{position:absolute;background:var(--panel);border:1px solid var(--line-2,var(--line));border-radius:12px;padding:16px 16px 12px;box-shadow:0 24px 60px rgba(0,0,0,.5);transition:left .2s ease,top .2s ease}
+#tour .tour-step{font-size:11.5px;color:var(--text-3);margin-bottom:4px}
+#tour .tour-t{font-size:15px;font-weight:600;margin-bottom:6px}
+#tour .tour-d{font-size:13px;line-height:1.6;color:var(--text-2)}
+#tour .tour-d .kbd{margin:0 2px}
+#tour .tour-foot{display:flex;gap:8px;align-items:center;margin-top:14px}
+html[data-motion="off"] #tour .tour-hole,html[data-motion="off"] #tour .tour-card{transition:none}
+
+.logo{background:none!important;box-shadow:none!important;border-radius:0!important;}
+.logo svg.mark{width:100%!important;height:100%!important;stroke:none!important;}
 </style>
 </body>
 </html>

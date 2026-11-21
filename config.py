@@ -6,6 +6,11 @@ load_dotenv()
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
 SCOUT_CHANNEL_ID = int(os.getenv("SCOUT_CHANNEL_ID") or 0)
 DEALS_CHANNEL_ID = int(os.getenv("DEALS_CHANNEL_ID") or 1569080383457464472)
+HELP_CHANNEL_ID = int(os.getenv("HELP_CHANNEL_ID") or 1573287832976494642)  # #ask-the-bot: questions get a thread + AI answer
+HELP_ROLES = {r.strip().lower() for r in (os.getenv("HELP_ROLES") or "Admin,Verified").split(",") if r.strip()}
+WELCOME_CHANNEL_ID = int(os.getenv("WELCOME_CHANNEL_ID") or 1573285726924308520)  # "Connect account" panel
+VERIFIED_ROLE = os.getenv("VERIFIED_ROLE", "Verified")   # given after linking a site account; unlocks AI features
+SITE_URL = os.getenv("SITE_URL", "https://game-intel-dashboard.vercel.app")
 DISCORD_TAG_USER = os.getenv("DISCORD_TAG_USER", "1382710069459812432")  # User to tag in Discord for section alerts
 SCOUT_NAME = os.getenv("SCOUT_NAME", "Your Name")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")

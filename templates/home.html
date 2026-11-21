@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashy · Roblox Game Scouts</title>
+<meta name="description" content="Dashy finds breakout Roblox games early, connects their developers with studios that want to buy, and handles the deal from first message to close.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23818cf8' stop-opacity='0'/><stop offset='1' stop-color='%23a5b4fc' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%236366f1' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%236366f1' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%236366f1' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23e0e7ff' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07080d; --panel: rgba(17,19,28,.72); --panel-2: #12141c; --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.13);
+  --text: #eef0f6; --text-2: #a3a8b8; --text-3: #6b7185;
+  --accent: #6366f1; --accent-2: #818cf8; --accent-3: #a5b4fc; --cyan: #22d3ee; --green: #34d399; --amber: #fbbf24; --pink: #f472b6;
+  --ease: cubic-bezier(.16,1,.3,1); --spring: cubic-bezier(.34,1.56,.64,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 15px/1.6 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+h1, h2, h3, .display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -.03em; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+/* ---------- background ---------- */
+.bg { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
+.bg .grid { position: absolute; inset: -2px; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 64px 64px; mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%); }
+.bg .orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .5; }
+.bg .o1 { width: 620px; height: 620px; background: #4f46e5; top: -260px; left: 50%; margin-left: -310px; opacity: .38; animation: orb1 18s ease-in-out infinite alternate; }
+.bg .o2 { width: 420px; height: 420px; background: #0891b2; top: 40vh; right: -160px; opacity: .16; animation: orb2 22s ease-in-out infinite alternate; }
+.bg .o3 { width: 460px; height: 460px; background: #9333ea; top: 120vh; left: -200px; opacity: .14; animation: orb2 26s ease-in-out infinite alternate-reverse; }
+@keyframes orb1 { to { transform: translate(120px, 60px) scale(1.15); } }
+@keyframes orb2 { to { transform: translate(-90px, -70px) scale(1.2); } }
+.noise { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ---------- nav ---------- */
+nav.top { position: sticky; top: 0; z-index: 50; transition: background .3s, border-color .3s, backdrop-filter .3s; border-bottom: 1px solid transparent; }
+nav.top.scrolled { background: rgba(7,8,13,.72); backdrop-filter: blur(16px); border-color: var(--line); }
+nav.top .wrap { display: flex; align-items: center; height: 68px; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -.02em; }
+.brand svg { width: 32px; height: 32px; }
+.brand .sweep { transform-origin: 21px 23px; animation: spin 4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+nav .links { display: flex; gap: 26px; margin-left: 16px; }
+nav .links a { color: var(--text-2); font-size: 14px; font-weight: 500; position: relative; transition: color .2s; }
+nav .links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--accent-2); transform: scaleX(0); transition: transform .35s var(--ease); }
+nav .links a:hover { color: var(--text); }
+nav .links a:hover::after { transform: scaleX(1); }
+nav .sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 11px; font-weight: 600; font-size: 14px; border: 1px solid var(--line-2);
+  transition: transform .2s var(--ease), box-shadow .3s, background .2s, border-color .2s; position: relative; overflow: hidden; cursor: pointer; white-space: nowrap; }
+.btn:active { transform: scale(.96); }
+.btn-p { background: linear-gradient(135deg, #6d6ff5, #4f46e5); border-color: rgba(165,180,252,.35); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 30px -10px rgba(99,102,241,.9); }
+.btn-p::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); }
+.btn-p:hover { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 16px 40px -10px rgba(99,102,241,1); transform: translateY(-1px); }
+.btn-p:hover::after { animation: shine .8s var(--ease); }
+@keyframes shine { to { left: 130%; } }
+.btn-g { background: rgba(255,255,255,.03); color: var(--text); }
+.btn-g:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.22); }
+.btn-lg { height: 52px; padding: 0 24px; font-size: 15px; border-radius: 13px; }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
+.btn:hover svg.arr { transform: translateX(3px); }
+
+/* ---------- hero ---------- */
+.hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.02fr 1fr; gap: 40px; align-items: center; min-height: calc(100vh - 68px); }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 99px; border: 1px solid rgba(129,140,248,.3); background: rgba(99,102,241,.08); color: var(--accent-3); font-size: 13px; font-weight: 600; }
+.eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(52,211,153,.7); animation: live 1.8s infinite; margin-left: 4px; }
+@keyframes live { 70% { box-shadow: 0 0 0 9px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+.hero h1 { font-size: clamp(42px, 5.6vw, 72px); line-height: 1.02; font-weight: 800; margin: 22px 0 22px; }
+.hero h1 .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.hero h1 .line > span { display: inline-block; transform: translateY(105%); animation: lineUp 1s var(--ease) forwards; }
+.hero h1 .line:nth-child(2) > span { animation-delay: .12s; }
+.hero h1 .line:nth-child(3) > span { animation-delay: .24s; }
+@keyframes lineUp { to { transform: none; } }
+.grad { background: linear-gradient(100deg, #a5b4fc 0%, #818cf8 25%, #22d3ee 50%, #a78bfa 75%, #a5b4fc 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradMove 6s linear infinite; }
+@keyframes gradMove { to { background-position: 200% center; } }
+.hero p.lead { font-size: 18px; color: var(--text-2); max-width: 52ch; opacity: 0; animation: fadeUp .9s var(--ease) .45s forwards; }
+.hero .ctas { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; opacity: 0; animation: fadeUp .9s var(--ease) .6s forwards; }
+.hero .trust { display: flex; gap: 22px; margin-top: 36px; color: var(--text-3); font-size: 13px; flex-wrap: wrap; opacity: 0; animation: fadeUp .9s var(--ease) .75s forwards; }
+.hero .trust span { display: inline-flex; align-items: center; gap: 7px; }
+.hero .trust svg { width: 15px; height: 15px; stroke: var(--green); fill: none; stroke-width: 2.4; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* hero scene */
+.scene { position: relative; height: 560px; perspective: 1200px; opacity: 0; animation: sceneIn 1.2s var(--ease) .3s forwards; }
+@keyframes sceneIn { from { opacity: 0; transform: scale(.92) translateY(30px); } to { opacity: 1; transform: none; } }
+.layer { position: absolute; transition: transform .25s ease-out; will-change: transform; }
+.radar { left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(99,102,241,.12), rgba(99,102,241,.02) 60%, transparent 70%); }
+.radar .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(129,140,248,.18); }
+.radar .ring:nth-child(2) { inset: 50px; } .radar .ring:nth-child(3) { inset: 100px; } .radar .ring:nth-child(4) { inset: 150px; border-color: rgba(129,140,248,.3); }
+.radar .cross { position: absolute; inset: 0; background: linear-gradient(rgba(129,140,248,.12), rgba(129,140,248,.12)) center/1px 100% no-repeat, linear-gradient(90deg, rgba(129,140,248,.12), rgba(129,140,248,.12)) center/100% 1px no-repeat; border-radius: 50%; }
+.radar .beam { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, transparent 250deg, rgba(129,140,248,.06) 290deg, rgba(129,140,248,.28) 345deg, rgba(165,180,252,.7) 359deg, transparent 360deg); animation: spin 4s linear infinite; }
+.radar .blip { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--accent-3); box-shadow: 0 0 14px var(--accent-2); opacity: 0; animation: blip 4s linear infinite; }
+.radar .blip.g { background: var(--green); box-shadow: 0 0 14px var(--green); }
+.radar .blip.c { background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+@keyframes blip { 0%, 100% { opacity: 0; transform: scale(.4); } 4% { opacity: 1; transform: scale(1.4); } 12% { transform: scale(1); } 60% { opacity: .9; } 85% { opacity: 0; } }
+.radar .core { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px; border-radius: 22px; background: rgba(10,12,20,.9); border: 1px solid rgba(129,140,248,.4); display: grid; place-items: center; box-shadow: 0 0 40px -6px rgba(99,102,241,.8); }
+.radar .core svg { width: 44px; height: 44px; }
+
+.gcard { width: 250px; padding: 14px; border-radius: 16px; background: rgba(16,18,27,.88); backdrop-filter: blur(14px); border: 1px solid var(--line-2);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.06) inset; }
+.gcard .row { display: flex; gap: 11px; align-items: center; }
+.thumb { width: 46px; height: 46px; border-radius: 11px; flex: none; position: relative; overflow: hidden; }
+.thumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.35), transparent 50%); }
+.t1 { background: linear-gradient(135deg, #f59e0b, #ef4444); } .t2 { background: linear-gradient(135deg, #22d3ee, #6366f1); } .t3 { background: linear-gradient(135deg, #34d399, #0ea5e9); }
+.gcard b { display: block; font-size: 14px; } .gcard small { color: var(--text-3); font-size: 12px; }
+.gcard .stats { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--text-3); }
+.gcard .stats b { font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.spark { width: 100%; height: 44px; margin-top: 10px; }
+.spark path.l { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 2s var(--ease) 1.2s forwards; }
+.spark path.a { opacity: 0; animation: fadeIn 1s ease 2.2s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadeIn { to { opacity: 1; } }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; background: rgba(16,18,27,.9); backdrop-filter: blur(12px); border: 1px solid var(--line-2); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); }
+.chip .ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; }
+.chip.up .ic { background: rgba(52,211,153,.15); color: var(--green); }
+.chip.ai .ic { background: rgba(99,102,241,.18); color: var(--accent-3); }
+.chip.ok .ic { background: rgba(34,211,238,.15); color: var(--cyan); }
+.float1 { animation: float 6s ease-in-out infinite; } .float2 { animation: float 7s ease-in-out -2s infinite; } .float3 { animation: float 8s ease-in-out -4s infinite; }
+@keyframes float { 50% { translate: 0 -12px; } }
+.pop { opacity: 0; animation: popIn .8s var(--spring) forwards; }
+@keyframes popIn { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* ---------- marquee ---------- */
+.marquee { border-block: 1px solid var(--line); padding: 18px 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.marquee .track { display: flex; gap: 44px; width: max-content; animation: scroll 38s linear infinite; }
+.marquee span { color: var(--text-3); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 44px; white-space: nowrap; }
+.marquee span::after { content: '✦'; color: rgba(129,140,248,.5); font-size: 12px; }
+@keyframes scroll { to { transform: translateX(-50%); } }
+
+/* ---------- sections ---------- */
+section.s { padding: 120px 0; position: relative; }
+.kicker { color: var(--accent-3); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.s h2 { font-size: clamp(32px, 4vw, 50px); line-height: 1.08; font-weight: 800; margin: 14px 0 18px; }
+.s .intro { color: var(--text-2); font-size: 17px; max-width: 60ch; }
+.center { text-align: center; } .center .intro { margin: 0 auto; }
+
+/* who we are */
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.who .big { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.35; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -.02em; }
+.who .big .w { opacity: .18; transition: opacity .4s; }
+.who .big .w.on { opacity: 1; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fact { padding: 24px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+.fact .n { font-size: 44px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -.04em; line-height: 1; }
+.fact .n small { font-size: 22px; color: var(--accent-3); }
+.fact p { color: var(--text-2); font-size: 14px; margin-top: 10px; }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 60px; position: relative; }
+.steps::before { content: ''; position: absolute; top: 46px; left: 16%; right: 16%; height: 2px; background: linear-gradient(90deg, transparent, rgba(129,140,248,.5), rgba(34,211,238,.5), transparent); transform: scaleX(0); transform-origin: left; transition: transform 1.4s var(--ease) .3s; }
+.steps.in::before { transform: scaleX(1); }
+.step { padding: 30px 26px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); position: relative; }
+.step .num { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 18px; margin-bottom: 22px; position: relative; z-index: 1;
+  background: linear-gradient(135deg, rgba(99,102,241,.25), rgba(99,102,241,.05)); border: 1px solid rgba(129,140,248,.35); color: var(--accent-3); font-family: 'Plus Jakarta Sans', sans-serif; }
+.step h3 { font-size: 21px; margin-bottom: 10px; }
+.step p { color: var(--text-2); font-size: 14.5px; }
+.step ul { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+.step li { font-size: 13.5px; color: var(--text-2); display: flex; gap: 9px; align-items: flex-start; }
+.step li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); margin-top: 8px; flex: none; box-shadow: 0 0 8px var(--accent-2); }
+
+/* bento */
+.bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 56px; }
+.tile { grid-column: span 2; padding: 26px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); position: relative; overflow: hidden; min-height: 260px; display: flex; flex-direction: column; }
+.tile.w3 { grid-column: span 3; } .tile.w4 { grid-column: span 4; }
+.tile h3 { font-size: 19px; margin-bottom: 8px; } .tile p { color: var(--text-2); font-size: 14px; max-width: 46ch; }
+.tile .viz { margin-top: auto; padding-top: 22px; }
+.tile .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-3); margin-bottom: 12px; }
+/* spotlight */
+.spot { --mx: 50%; --my: 50%; }
+.spot::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(500px circle at var(--mx) var(--my), rgba(129,140,248,.12), transparent 40%); }
+.spot::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; padding: 1px;
+  background: radial-gradient(300px circle at var(--mx) var(--my), rgba(165,180,252,.6), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.spot:hover::before, .spot:hover::after { opacity: 1; }
+.spot { transition: transform .4s var(--ease), border-color .3s; }
+.spot:hover { transform: translateY(-4px); }
+
+/* viz: picks list */
+.picks { display: grid; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,.03); border: 1px solid var(--line); font-size: 13px; }
+.pick .thumb { width: 30px; height: 30px; border-radius: 8px; }
+.pick .bar { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.06); overflow: hidden; }
+.pick .bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #6366f1, #22d3ee); width: 0; transition: width 1.4s var(--ease); }
+.in .pick .bar i { width: var(--w); }
+.pick .sc { font-weight: 700; font-variant-numeric: tabular-nums; width: 28px; text-align: right; color: var(--accent-3); }
+/* viz: chat */
+.chat { display: grid; gap: 8px; }
+.msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 13px; opacity: 0; transform: translateY(10px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.in .msg { opacity: 1; transform: none; }
+.msg.me { background: linear-gradient(135deg, #5b5ef0, #4f46e5); margin-left: auto; border-bottom-right-radius: 4px; }
+.msg.them { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.in .msg:nth-child(2) { transition-delay: .5s; } .in .msg:nth-child(3) { transition-delay: 1s; } .in .msg:nth-child(4) { transition-delay: 1.5s; }
+.typing { display: inline-flex; gap: 4px; padding: 11px 13px; border-radius: 14px; background: rgba(255,255,255,.06); width: fit-content; opacity: 0; transition: opacity .4s 2s; }
+.in .typing { opacity: 1; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); animation: bounce 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+/* viz: checklist */
+.checks { display: grid; gap: 7px; }
+.ck { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); transition: background .4s, border-color .4s, color .4s; }
+.ck .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--line-2); display: grid; place-items: center; transition: background .3s, border-color .3s; flex: none; }
+.ck .box svg { width: 12px; height: 12px; stroke: #fff; fill: none; stroke-width: 3; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .4s var(--ease) .1s; }
+.ck.done { background: rgba(52,211,153,.07); border-color: rgba(52,211,153,.3); color: var(--text); }
+.ck.done .box { background: var(--green); border-color: var(--green); }
+.ck.done .box svg { stroke-dashoffset: 0; }
+/* viz: studios */
+.studios { display: flex; flex-wrap: wrap; gap: 8px; }
+.st { padding: 8px 13px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 13px; font-weight: 600; background: rgba(255,255,255,.03); transition: all .4s var(--ease); }
+.st.best { border-color: rgba(129,140,248,.6); background: rgba(99,102,241,.15); color: var(--accent-3); box-shadow: 0 0 24px -6px rgba(99,102,241,.8); }
+/* viz: alert */
+.alerts { display: grid; gap: 8px; }
+.alert { padding: 11px 12px; border-radius: 13px; background: rgba(255,255,255,.03); border: 1px solid var(--line); display: flex; gap: 11px; align-items: center; min-width: 0; }
+.alert .av { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.alert .ab { flex: 1; min-width: 0; }
+.alert .ah { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.alert b { font-size: 12.5px; white-space: nowrap; } .alert .tm { font-size: 11px; color: var(--text-3, #6b7280); flex: none; }
+.alert .t { font-size: 12.5px; color: var(--text-2); margin-top: 2px; display: flex; gap: 6px; min-width: 0; }
+.alert .t .gn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.alert .t em { color: var(--green); font-style: normal; font-weight: 600; flex: none; }
+.alert .t em.ai { color: var(--accent-3); }
+.pick .pn { flex: 0 1 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ping { position: absolute; top: 22px; right: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); animation: live 1.6s infinite; box-shadow: 0 0 0 0 rgba(244,114,182,.7); }
+
+/* devs band */
+.devs { border-radius: 28px; padding: 64px; position: relative; overflow: hidden; background: linear-gradient(135deg, rgba(99,102,241,.18), rgba(34,211,238,.06) 60%, rgba(168,85,247,.1)); border: 1px solid rgba(129,140,248,.25); display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+.devs::before { content: ''; position: absolute; width: 600px; height: 600px; right: -200px; top: -250px; border-radius: 50%; background: radial-gradient(closest-side, rgba(129,140,248,.25), transparent); animation: orb1 12s ease-in-out infinite alternate; }
+.devs h2 { margin-top: 10px; }
+.devs .list { display: grid; gap: 12px; position: relative; }
+.devs .li { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 16px; background: rgba(7,8,13,.5); border: 1px solid var(--line); }
+.devs .li .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(99,102,241,.2); color: var(--accent-3); flex: none; font-weight: 800; }
+.devs .li b { display: block; font-size: 15px; } .devs .li span { color: var(--text-2); font-size: 13.5px; }
+
+/* final cta */
+.final { text-align: center; padding: 140px 0 120px; position: relative; }
+.final h2 { font-size: clamp(36px, 5vw, 64px); }
+.final .ctas { display: flex; gap: 12px; justify-content: center; margin-top: 34px; flex-wrap: wrap; }
+.final .halo { position: absolute; left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px; border-radius: 50%; border: 1px solid rgba(129,140,248,.12); pointer-events: none; animation: haloPulse 6s ease-in-out infinite; }
+.final .halo.b { width: 500px; height: 500px; margin: -250px; animation-delay: -2s; }
+.final .halo.c { width: 900px; height: 900px; margin: -450px; animation-delay: -4s; }
+@keyframes haloPulse { 50% { transform: scale(1.06); border-color: rgba(129,140,248,.25); } }
+footer { border-top: 1px solid var(--line); padding: 34px 0; color: var(--text-3); font-size: 13px; }
+footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+/* reveal on scroll */
+.rv { opacity: 0; transform: translateY(36px); filter: blur(6px); transition: opacity 1s var(--ease), transform 1s var(--ease), filter 1s var(--ease); transition-delay: calc(var(--d, 0) * 90ms); }
+.rv.in { opacity: 1; transform: none; filter: none; }
+
+/* cursor glow */
+.cursor-glow { position: fixed; width: 500px; height: 500px; margin: -250px; border-radius: 50%; pointer-events: none; z-index: -1; background: radial-gradient(closest-side, rgba(99,102,241,.09), transparent); transition: opacity .3s; left: -999px; top: -999px; }
+
+/* ---------- extra motion ---------- */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; transform-origin: left; transform: scaleX(0);
+  background: linear-gradient(90deg, #6366f1, #22d3ee, #a78bfa); box-shadow: 0 0 12px rgba(129,140,248,.9); }
+#stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.hero { position: relative; }
+/* rotating word in the headline */
+.rot { display: inline-grid; vertical-align: bottom; }
+.rot > span { grid-area: 1 / 1; white-space: nowrap; }
+.rot .ch { display: inline-block; transform-origin: 50% 100%; background: linear-gradient(100deg, #a5b4fc, #818cf8, #22d3ee, #a78bfa); background-size: 400% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rot .ch:nth-child(3n+1) { background-position: 0% 0; } .rot .ch:nth-child(3n+2) { background-position: 50% 0; } .rot .ch:nth-child(3n) { background-position: 100% 0; }
+.rot .ch.in { animation: chIn .6s var(--spring) both; }
+.rot .ch.out { animation: chOut .35s ease both; }
+@keyframes chIn { from { opacity: 0; transform: translateY(70%) rotateX(-90deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes chOut { to { opacity: 0; transform: translateY(-60%) rotateX(80deg); filter: blur(6px); } }
+/* section headings: words rise one by one */
+.split .wd { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; }
+.split .wd > span { display: inline-block; transform: translateY(110%) rotate(4deg); transition: transform .9s var(--ease); transition-delay: calc(var(--k) * 55ms); }
+.split.in .wd > span { transform: none; }
+/* 3D tilt */
+.tilt { transform-style: preserve-3d; will-change: transform; }
+.tilt > * { transform: translateZ(0); }
+/* live number flash */
+.flash-up { animation: flashUp .9s ease; }
+@keyframes flashUp { 0% { color: #34d399; text-shadow: 0 0 12px rgba(52,211,153,.8); } 100% { color: inherit; text-shadow: none; } }
+/* marquee row 2 */
+.marquee .track.rev { animation-direction: reverse; animation-duration: 46s; margin-top: 14px; }
+.marquee .track.rev span { color: rgba(165,180,252,.45); }
+/* glowing hero blob that breathes behind the scene */
+.scene::before { content: ''; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(99,102,241,.25), transparent); filter: blur(20px); animation: breathe 5s ease-in-out infinite; z-index: -1; }
+@keyframes breathe { 50% { transform: scale(1.15); opacity: .7; } }
+/* shooting stars */
+.shoot { position: fixed; height: 1.5px; width: 140px; border-radius: 2px; pointer-events: none; z-index: -1;
+  background: linear-gradient(90deg, rgba(165,180,252,0), rgba(165,180,252,.9)); transform: rotate(-24deg); opacity: 0; animation: shoot 1.4s ease-out forwards; }
+@keyframes shoot { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: -520px 230px; } }
+/* step numbers spin in */
+.step.in .num { animation: numIn .9s var(--spring) both; animation-delay: calc(var(--d, 0) * 120ms + .2s); }
+@keyframes numIn { from { transform: rotate(-120deg) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+/* kicker scramble cursor */
+.kicker.scr::after { content: '_'; animation: blink .8s steps(1) infinite; margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+/* fact cards: animated gradient border on hover */
+.fact { position: relative; overflow: hidden; }
+.fact .n { transition: transform .5s var(--spring); }
+.fact:hover .n { transform: scale(1.08) translateX(4px); }
+/* final CTA: orbiting dots */
+.orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.orbit i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 14px var(--accent-2); }
+.orbit.o1 { animation: orbit 14s linear infinite; } .orbit.o1 i { transform: translateX(250px); }
+.orbit.o2 { animation: orbit 20s linear infinite reverse; } .orbit.o2 i { transform: translateX(350px); background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+.orbit.o3 { animation: orbit 26s linear infinite; } .orbit.o3 i { transform: translateX(450px); background: var(--pink); box-shadow: 0 0 14px var(--pink); width: 6px; height: 6px; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+/* ---------- live games ---------- */
+.thumb.real { background-size: cover !important; background-position: center !important; }
+.live-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.live-badge { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px; border-radius: 99px; background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.3); color: var(--green); font-size: 13px; font-weight: 600; }
+.live-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: live 1.8s infinite; box-shadow: 0 0 0 0 rgba(52,211,153,.7); }
+.lgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+.lg { padding: 16px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.lg .top { display: flex; gap: 12px; align-items: center; }
+.lg .ico { width: 54px; height: 54px; border-radius: 14px; flex: none; background: linear-gradient(135deg, #312e81, #0e7490); background-size: cover; background-position: center; box-shadow: 0 10px 24px -10px rgba(0,0,0,.9);
+  transition: transform .5s var(--spring); }
+.lg:hover .ico { transform: scale(1.08) rotate(-4deg); }
+.lg .nm { font-weight: 700; font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lg .by { color: var(--text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lg .row3 div { padding: 8px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.lg .row3 small { display: block; color: var(--text-3); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
+.lg .row3 b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.lg .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lg .grow { font-size: 12.5px; font-weight: 700; color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
+.lg .grow.flat { color: var(--text-3); }
+.aring { width: 44px; height: 44px; position: relative; flex: none; }
+.aring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.aring circle { fill: none; stroke-width: 4; }
+.aring .bgc { stroke: rgba(255,255,255,.08); }
+.aring .fg { stroke: url(#ringGrad); stroke-linecap: round; stroke-dasharray: 113; stroke-dashoffset: 113; transition: stroke-dashoffset 1.6s var(--ease); }
+.lg.in .aring .fg { stroke-dashoffset: var(--off); }
+.aring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--accent-3); }
+.lg .open { position: absolute; inset: 0; z-index: 2; }
+.disclaim { margin-top: 22px; font-size: 12.5px; color: var(--text-3); max-width: 80ch; line-height: 1.6; }
+@media (max-width: 980px) { .lgrid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .lgrid { grid-template-columns: 1fr; } }
+
+/* responsive */
+@media (max-width: 980px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 40px; }
+  .scene { height: 480px; transform: scale(.9); }
+  .who, .devs { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; } .steps::before { display: none; }
+  .bento { grid-template-columns: 1fr 1fr; } .tile, .tile.w3, .tile.w4 { grid-column: span 2; }
+  nav .links { display: none; }
+  .devs { padding: 36px 26px; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  .scene { height: 420px; margin: 0 -40px; transform: scale(.78); }
+  .facts { grid-template-columns: 1fr; }
+  section.s { padding: 80px 0; }
+  nav .btn-g { display: none; }
+}
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }
+html.calm .rv { opacity: 1; transform: none; filter: none; }
+</style>
+</head>
+<body>
+<div class="bg"><div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="noise"></div>
+<div class="cursor-glow" id="cglow"></div>
+<div class="progress" id="progress"></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+
+<nav class="top" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/home">
+      <svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="bsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><g class="sweep"><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#bsw)"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></g><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/></svg>
+      Dashy
+    </a>
+    <div class="links">
+      <a href="#who">Who we are</a>
+      <a href="#how">How it works</a>
+      <a href="#tools">Our tools</a>
+      <a href="#devs">For developers</a>
+    </div>
+    <div class="sp"></div>
+    <a class="btn btn-g" href="/login">Sign in</a>
+    <a class="btn btn-p" href="/register">Join the team <svg class="arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</nav>
+
+<header class="wrap hero">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Scanning Roblox right now</span>
+    <h1>
+      <span class="line"><span>We find Roblox's</span></span>
+      <span class="line"><span><span class="grad rot" id="rot"><span>next big hit</span></span></span></span>
+      <span class="line"><span>before it trends.</span></span>
+    </h1>
+    <p class="lead">Dashy is a team of Roblox game scouts. We spot games that are taking off, talk to the developers who made them, and connect them with studios that want to buy, all powered by our own AI scout.</p>
+    <div class="ctas">
+      <a class="btn btn-p btn-lg" href="/login">Open the dashboard <svg class="arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-g btn-lg" href="#how">See how it works</a>
+    </div>
+    <div class="trust">
+      <span><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>New scan every 45 seconds</span>
+      <span><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>7 partner studios</span>
+      <span><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>AI scout on 24/7</span>
+    </div>
+  </div>
+
+  <div class="scene" id="scene" aria-hidden="true">
+    <div class="layer radar" data-depth="10">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="cross"></div><div class="beam"></div>
+      <span class="blip" style="left:72%;top:28%;animation-delay:.55s"></span>
+      <span class="blip g" style="left:80%;top:62%;animation-delay:1.25s"></span>
+      <span class="blip c" style="left:38%;top:80%;animation-delay:2.2s"></span>
+      <span class="blip" style="left:20%;top:44%;animation-delay:3s"></span>
+      <span class="blip g" style="left:34%;top:20%;animation-delay:3.6s"></span>
+      <div class="core"><svg viewBox="0 0 48 48" fill="none"><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><circle cx="21" cy="23" r="7.5" stroke="#818cf8" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#818cf8" stroke-width="4.5" stroke-linecap="round"/></svg></div>
+    </div>
+
+    <div class="layer" data-depth="28" style="right:0;top:24px">
+      <div class="gcard float1 pop" style="animation-delay:.9s">
+        <div class="row"><div class="thumb t1" id="g1icon"></div><div style="min-width:0"><b id="g1name">Sky Tycoon Rush</b><small id="g1by">by a 3-person studio</small></div></div>
+        <svg class="spark" viewBox="0 0 220 44" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".35"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+          <path class="a" d="M0 38 L30 36 L55 37 L80 31 L105 33 L130 24 L155 20 L180 10 L220 4 L220 44 L0 44Z" fill="url(#sg)"/>
+          <path class="l" d="M0 38 L30 36 L55 37 L80 31 L105 33 L130 24 L155 20 L180 10 L220 4" stroke="#34d399" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="stats"><span>Playing<br><b data-count="1240" id="liveccu">0</b></span><span>Visits<br><b id="g1visits">380K</b></span><span>AI score<br><b style="color:#a5b4fc" id="g1ai">91</b></span></div>
+      </div>
+    </div>
+
+    <div class="layer" data-depth="40" style="left:0;top:70px">
+      <div class="chip up float2 pop" style="animation-delay:1.3s"><span class="ic">▲</span><span id="g1grow">+164% players in 24h</span></div>
+    </div>
+    <div class="layer" data-depth="34" style="left:10px;bottom:120px">
+      <div class="gcard float3 pop" style="width:230px;animation-delay:1.6s">
+        <div class="row"><div class="thumb t2" id="g2icon"></div><div style="min-width:0"><b id="g2name">Boba Obby</b><small id="g2by">Owner found on Discord</small></div></div>
+        <div class="stats"><span>Playing<br><b id="g2ccu">530</b></span><span>Per 1M visits<br><b id="g2pm">4,100</b></span><span>AI<br><b style="color:#a5b4fc" id="g2ai">84</b></span></div>
+      </div>
+    </div>
+    <div class="layer" data-depth="48" style="right:30px;bottom:70px">
+      <div class="chip ai float1 pop" style="animation-delay:1.9s"><span class="ic">✦</span>AI: "Strong retention. Submit."</div>
+    </div>
+    <div class="layer" data-depth="22" style="right:60px;bottom:170px">
+      <div class="chip ok float2 pop" style="animation-delay:2.2s"><span class="ic">✓</span>Ticket sent to 2 studios</div>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span>Simulators</span><span>Tycoons</span><span>Obbies</span><span>Pet games</span><span>Fighting</span><span>Horror-free</span><span>Tower defense</span><span>Roleplay</span><span>Racing</span><span>Sports</span><span>Idle</span><span>Social hangouts</span>
+    <span>Simulators</span><span>Tycoons</span><span>Obbies</span><span>Pet games</span><span>Fighting</span><span>Horror-free</span><span>Tower defense</span><span>Roleplay</span><span>Racing</span><span>Sports</span><span>Idle</span><span>Social hangouts</span>
+  </div>
+  <div class="track rev">
+    <span>Rising fast</span><span>Hidden gems</span><span>Brand new</span><span>Strong retention</span><span>Small studios</span><span>Watchlist breakouts</span><span>High players per visit</span><span>Early gems</span>
+    <span>Rising fast</span><span>Hidden gems</span><span>Brand new</span><span>Strong retention</span><span>Small studios</span><span>Watchlist breakouts</span><span>High players per visit</span><span>Early gems</span>
+  </div>
+</div>
+
+<section class="s" id="live" style="padding-bottom:20px" hidden>
+  <div class="wrap">
+    <div class="live-head">
+      <div><div class="kicker rv">Live from the scanner</div>
+        <h2 class="rv" style="--d:1">Fresh off the radar.</h2>
+        <p class="intro rv" style="--d:2">Real games our AI scout is watching right now, with their public Roblox stats. Updated every couple of hours.</p></div>
+      <span class="live-badge rv" style="--d:3"><span class="dot"></span><span id="live-n">Live</span></span>
+    </div>
+    <div class="lgrid" id="lgrid"></div>
+    <p class="disclaim rv">Games shown are public Roblox games our scanner is tracking. Names and images belong to their creators. Shown for information only, no partnership implied. Made one of these games and want it removed? Message the Dashy team and we'll take it down.</p>
+  </div>
+</section>
+
+<section class="s" id="who">
+  <div class="wrap who">
+    <div>
+      <div class="kicker rv">Who we are</div>
+      <h2 class="rv" style="--d:1">Scouts, not spectators.</h2>
+      <p class="big rv" style="--d:2" id="words">We're a small crew that lives on Roblox charts. When a game starts climbing, we're usually the first to message its developer, and we stay with them until a studio makes an offer they're happy with.</p>
+    </div>
+    <div class="facts">
+      <div class="fact spot rv" style="--d:1"><div class="n"><span data-count="45">0</span><small>s</small></div><p>between scans. Thousands of games are checked every day.</p></div>
+      <div class="fact spot rv" style="--d:2"><div class="n"><span data-count="7">0</span></div><p>partner studios we submit games to, each with its own taste.</p></div>
+      <div class="fact spot rv" style="--d:3"><div class="n"><span data-count="5">0</span></div><p>core stats in every package: benchmarks, revenue, acquisition, demographics, retention.</p></div>
+      <div class="fact spot rv" style="--d:4"><div class="n">24<small>/7</small></div><p>AI scout watching for breakouts, even while we sleep.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="how" style="padding-top:40px">
+  <div class="wrap center">
+    <div class="kicker rv">How it works</div>
+    <h2 class="rv" style="--d:1">From first spark to signed deal.</h2>
+    <p class="intro rv" style="--d:2">Three steps, done properly every time. No spam, no guessing, no game left behind.</p>
+    <div class="steps" id="steps">
+      <div class="step spot rv" style="--d:1;text-align:left">
+        <div class="num">01</div><h3>Spot</h3>
+        <p>Our scanner and AI read the whole of Roblox and flag games with real momentum.</p>
+        <ul><li>Players-per-visit, growth and age</li><li>AI trained on every call we've made</li><li>Watchlist alerts the moment one breaks out</li></ul>
+      </div>
+      <div class="step spot rv" style="--d:2;text-align:left">
+        <div class="num">02</div><h3>Connect</h3>
+        <p>We find the developer, start a real conversation and collect the numbers studios need.</p>
+        <ul><li>Owner contacts found automatically</li><li>Friendly, paced outreach</li><li>Full analytics package per game</li></ul>
+      </div>
+      <div class="step spot rv" style="--d:3;text-align:left">
+        <div class="num">03</div><h3>Close</h3>
+        <p>We match the game with the studios most likely to want it and push it over the line.</p>
+        <ul><li>Best-fit studio ranking</li><li>Clean tickets, sent once</li><li>We stay until the deal closes</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="tools">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker rv">Our tools</div>
+      <h2 class="rv" style="--d:1">Built in-house, built to move first.</h2>
+      <p class="intro rv" style="--d:2">Every scout on the team gets the same toolkit: a live dashboard, an AI that knows our playbook, and a Discord bot that pings them first.</p>
+    </div>
+    <div class="bento">
+      <div class="tile w4 spot rv" data-viz>
+        <span class="tag">AI picks</span><h3>An AI scout that learns our taste</h3>
+        <p>It ranks every new game by how well it fits what our studios buy, and gets sharper with every game we mark good or bad.</p>
+        <div class="viz picks" id="picks">
+          <div class="pick"><div class="thumb t1"></div><span class="pn">Sky Tycoon Rush</span><div class="bar"><i style="--w:91%"></i></div><span class="sc">91</span></div>
+          <div class="pick"><div class="thumb t3"></div><span class="pn">Pet Arena Legends</span><div class="bar"><i style="--w:84%;transition-delay:.15s"></i></div><span class="sc">84</span></div>
+          <div class="pick"><div class="thumb t2"></div><span class="pn">Boba Obby</span><div class="bar"><i style="--w:77%;transition-delay:.3s"></i></div><span class="sc">77</span></div>
+        </div>
+      </div>
+      <div class="tile spot rv" style="--d:1" data-viz>
+        <span class="ping"></span><span class="tag">Alerts</span><h3>First to know</h3>
+        <p>Personal alert threads in Discord, only for the types you pick.</p>
+        <div class="viz alerts" id="alerts">
+          <div class="alert"><div class="av thumb t1"></div><div class="ab"><div class="ah"><b>Watchlist breakout</b><span class="tm">now</span></div><div class="t"><span class="gn">Sky Tycoon Rush</span> <em>+164%</em></div></div></div>
+          <div class="alert"><div class="av thumb t3"></div><div class="ab"><div class="ah"><b>New AI pick</b><span class="tm">12m</span></div><div class="t"><span class="gn">Pet Arena Legends</span> <em class="ai">AI 84</em></div></div></div>
+        </div>
+      </div>
+      <div class="tile w3 spot rv" data-viz>
+        <span class="tag">Outreach</span><h3>Conversations that go somewhere</h3>
+        <p>Paced openers, follow-up reminders and a reply helper trained on our negotiation guide.</p>
+        <div class="viz chat">
+          <div class="msg me">Hey! Love what you built with Sky Tycoon 👋</div>
+          <div class="msg them">thanks!! it blew up this week lol</div>
+          <div class="msg me">A few studios would want a look. Could you share your stats?</div>
+          <div class="typing"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="tile w3 spot rv" style="--d:1" data-viz id="checktile">
+        <span class="tag">Analytics packs</span><h3>The full picture, in one place</h3>
+        <p>Every stat a buyer asks for, collected once with screenshots and ready to send.</p>
+        <div class="viz checks">
+          <div class="ck"><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Overview benchmarks</div>
+          <div class="ck"><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Hourly revenue &amp; rewards</div>
+          <div class="ck"><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Acquisition &amp; home recs</div>
+          <div class="ck"><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Retention</div>
+        </div>
+      </div>
+      <div class="tile w3 spot rv" data-viz id="studiotile">
+        <span class="tag">Studio matching</span><h3>The right buyer, first time</h3>
+        <p>We rank our partner studios by what each one actually holds, so every game goes where it fits best.</p>
+        <div class="viz studios">
+          <span class="st">Studio A</span><span class="st">Studio B</span><span class="st">Studio C</span><span class="st">Studio D</span><span class="st">Studio E</span><span class="st">Studio F</span><span class="st">Studio G</span>
+        </div>
+      </div>
+      <div class="tile w3 spot rv" style="--d:1" data-viz>
+        <span class="tag">Ask the bot</span><h3>An expert in every chat</h3>
+        <p>Drop a game link or analytics screenshots in Discord and get a straight verdict in seconds.</p>
+        <div class="viz chat">
+          <div class="msg me">worth it? 📎 retention.png</div>
+          <div class="msg them"><b>Submit.</b> Day-1 retention is well above the genre. Send to your best-fit studio first.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="devs" style="padding-top:20px">
+  <div class="wrap">
+    <div class="devs rv">
+      <div style="position:relative">
+        <div class="kicker">For game developers</div>
+        <h2>Made something that's taking off?</h2>
+        <p class="intro">Studios are actively looking for games like yours. If one of our scouts messages you, here's what to expect.</p>
+      </div>
+      <div class="list">
+        <div class="li"><span class="ic">1</span><div><b>A real person, not a bot</b><span>One scout, one conversation, no spam.</span></div></div>
+        <div class="li"><span class="ic">2</span><div><b>You stay in control</b><span>Share only the stats you're comfortable with. Nothing moves without your OK.</span></div></div>
+        <div class="li"><span class="ic">3</span><div><b>The right studios</b><span>Your game goes to buyers that already own games like it.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <span class="halo"></span><span class="halo b"></span><span class="halo c"></span>
+  <span class="orbit o1"><i></i></span><span class="orbit o2"><i></i></span><span class="orbit o3"><i></i></span>
+  <div class="wrap" style="position:relative">
+    <h2 class="rv">Ready to <span class="grad">scout</span>?</h2>
+    <p class="intro rv" style="--d:1;margin:16px auto 0;color:var(--text-2);font-size:17px;max-width:48ch">Team members sign in to the dashboard. Got an invite code? Create your scout account in seconds.</p>
+    <div class="ctas rv" style="--d:2">
+      <a class="btn btn-p btn-lg" href="/login">Sign in <svg class="arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-g btn-lg" href="/register">I have an invite</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> Dashy. Roblox game scouting.</span>
+    <span>Not affiliated with Roblox Corporation. · <a href="/privacy">Privacy &amp; Terms</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Same switch as the app (Settings → Animations): on by default, off / follow-system respected
+  let pref = 'on'; try { pref = localStorage.getItem('motion') || 'on'; } catch (e) {}
+  const calm = pref === 'off' || (pref === 'auto' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (calm) document.documentElement.classList.add('calm');
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  // nav background once you scroll
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', scrollY > 10);
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+
+  // count numbers up when they appear
+  const countUp = el => {
+    const target = +el.dataset.count; if (calm) { el.textContent = target.toLocaleString(); return; }
+    const t0 = performance.now(), dur = 1400;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(target * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  // reveal on scroll + run each tile's mini animation
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    const el = en.target; el.classList.add('in'); io.unobserve(el);
+    el.querySelectorAll('[data-count]').forEach(countUp);
+    if (el.id === 'checktile') el.querySelectorAll('.ck').forEach((c, i) => setTimeout(() => c.classList.add('done'), 500 + i * 450));
+    if (el.id === 'studiotile') { const s = el.querySelectorAll('.st'); let i = 0; const tick = () => { s.forEach(x => x.classList.remove('best')); s[i % s.length].classList.add('best'); i++; }; tick(); if (!calm) setInterval(tick, 1300); }
+  }), {threshold: .18, rootMargin: '0px 0px -40px 0px'});
+  document.querySelectorAll('.rv, [data-viz], #steps').forEach(el => io.observe(el));
+  setTimeout(() => document.querySelectorAll('.hero [data-count]').forEach(countUp), 1600);
+
+  // "who we are" words light up as you scroll past
+  const words = document.getElementById('words');
+  words.innerHTML = words.textContent.split(' ').map(w => `<span class="w">${w}</span>`).join(' ');
+  const ws = [...words.querySelectorAll('.w')];
+  const lightWords = () => {
+    const r = words.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, (vh * .85 - r.top) / (r.height + vh * .35)));
+    const n = calm ? ws.length : Math.round(p * ws.length);
+    ws.forEach((w, i) => w.classList.toggle('on', i < n));
+  };
+  addEventListener('scroll', lightWords, {passive: true}); lightWords();
+
+  // ---- real games from the scanner (public Roblox stats only) ----
+  const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const growTxt = g => g == null ? '' : g >= 0.05 ? `+${Math.round(g * 100).toLocaleString()}%` : g <= -0.05 ? `${Math.round(g * 100)}%` : 'steady';
+  const setIcon = (el, url) => { if (el && url) { el.style.backgroundImage = `url("${url}")`; el.classList.add('real'); } };
+  fetch('/api/public/showcase').then(r => r.json()).then(({games, scanned}) => {
+    if (!games || !games.length) return;
+    const [a, b] = games;
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
+    set('g1name', a.name); set('g1by', a.creator ? `by ${a.creator}` : 'on Roblox'); set('g1visits', short(a.visits)); set('g1ai', a.ai);
+    const lc = document.getElementById('liveccu'); lc.dataset.count = a.ccu; lc.textContent = a.ccu.toLocaleString();
+    if (a.growth != null && a.growth >= .05) set('g1grow', `${growTxt(a.growth)} players in 3 days`); else set('g1grow', `${a.per_m.toLocaleString()} players per 1M visits`);
+    setIcon(document.getElementById('g1icon'), a.icon);
+    if (b) { set('g2name', b.name); set('g2by', b.creator ? `by ${b.creator}` : 'on Roblox'); set('g2ccu', b.ccu.toLocaleString()); set('g2pm', b.per_m.toLocaleString()); set('g2ai', b.ai); setIcon(document.getElementById('g2icon'), b.icon); }
+    // AI picks + alerts tiles use real games too
+    const top = [...games].sort((x, y) => (y.ai || 0) - (x.ai || 0));
+    document.querySelectorAll('#picks .pick').forEach((p, i) => { const g = top[i]; if (!g) return;
+      p.querySelector('.pn').textContent = g.name; p.querySelector('.sc').textContent = g.ai ?? '–';
+      p.querySelector('.bar i').style.setProperty('--w', (g.ai || 0) + '%'); setIcon(p.querySelector('.thumb'), g.icon); });
+    const grower = [...games].filter(g => g.growth != null).sort((x, y) => y.growth - x.growth)[0] || a;
+    const pickG = top.find(g => g !== grower) || b;
+    const al = document.querySelectorAll('#alerts .alert');
+    const fillAlert = (el, g, title, badge, cls) => { if (!el || !g) return;
+      el.querySelector('b').textContent = title; el.querySelector('.gn').textContent = g.name;
+      const em = el.querySelector('em'); em.textContent = badge; em.className = cls; setIcon(el.querySelector('.av'), g.icon); };
+    if (grower.growth != null && grower.growth >= .05) fillAlert(al[0], grower, 'Watchlist breakout', growTxt(grower.growth), '');
+    else fillAlert(al[0], grower, 'Rising fast', `${short(grower.ccu)} playing`, '');
+    fillAlert(al[1], pickG, 'New AI pick', `AI ${pickG?.ai ?? '–'}`, 'ai');
+    // the live grid
+    const sec = document.getElementById('live'), grid = document.getElementById('lgrid');
+    grid.innerHTML = games.map((g, i) => `<div class="lg spot rv" style="--d:${i % 4}">
+        <a class="open" href="https://www.roblox.com/games/${g.place_id || ''}" target="_blank" rel="noopener" aria-label="Open ${esc(g.name)} on Roblox"></a>
+        <div class="top"><div class="ico" ${g.icon ? `style="background-image:url('${esc(g.icon)}')"` : ''}></div><div style="min-width:0"><div class="nm">${esc(g.name)}</div><div class="by">${g.creator ? 'by ' + esc(g.creator) : 'Roblox game'}</div></div></div>
+        <div class="row3"><div><small>Playing</small><b>${g.ccu.toLocaleString()}</b></div><div><small>Visits</small><b>${short(g.visits)}</b></div><div><small>Per 1M</small><b>${short(g.per_m)}</b></div></div>
+        <div class="foot"><span class="grow ${g.growth != null && g.growth >= .05 ? '' : 'flat'}">${g.growth != null && g.growth >= .05 ? '▲ ' + growTxt(g.growth) + ' in 3 days' : (g.like ? Math.round(g.like * 100) + '% likes' : 'Steady')}</span>
+          <span class="aring" title="AI score"><svg viewBox="0 0 44 44"><circle class="bgc" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" style="--off:${113 - 113 * (g.ai || 0) / 100}"/></svg><span>${g.ai ?? '–'}</span></span></div>
+      </div>`).join('');
+    sec.hidden = false;
+    document.getElementById('live-n').textContent = `${scanned} games on the radar`;
+    grid.querySelectorAll('.lg').forEach(el => { io.observe(el); });
+    sec.querySelectorAll('.rv').forEach(el => io.observe(el));
+    if (!calm) grid.querySelectorAll('.lg').forEach(c => { c.classList.add('tilt');
+      c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.transform = `perspective(800px) rotateY(${x * 9}deg) rotateX(${-y * 9}deg) translateY(-4px)`; });
+      c.addEventListener('pointerleave', () => { c.style.transform = ''; }); });
+  }).catch(() => {});
+
+  // section headings: split into words that rise one by one when revealed
+  document.querySelectorAll('.s h2').forEach(h => {
+    if (h.querySelector('*')) return;
+    h.classList.add('split');
+    h.innerHTML = h.textContent.trim().split(/\s+/).map((w, k) => `<span class="wd"><span style="--k:${k}">${w}</span></span>`).join(' ');
+  });
+
+  if (calm) return;
+
+  // scroll progress bar
+  const prog = document.getElementById('progress');
+  const onProg = () => { const h = document.documentElement; prog.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - innerHeight)})`; };
+  addEventListener('scroll', onProg, {passive: true}); onProg();
+
+  // rotating word in the headline, letter by letter
+  const rot = document.getElementById('rot');
+  const ROT = ['next big hit', 'next obsession', 'next breakout', 'next #1 game'];
+  let wi = 0;
+  const spell = (txt, cls) => txt.split('').map((c, k) => `<span class="ch ${cls}" style="animation-delay:${k * 28}ms">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  setTimeout(function cycle() {
+    const old = rot.firstElementChild;
+    old.innerHTML = spell(old.textContent.replace(/ /g, ' '), 'out');
+    wi = (wi + 1) % ROT.length;
+    const nw = document.createElement('span'); nw.innerHTML = spell(ROT[wi], 'in'); rot.appendChild(nw);
+    setTimeout(() => old.remove(), 700);
+    setTimeout(() => { nw.textContent = ROT[(wi)]; }, 650 + ROT[wi].length * 28);   // back to one gradient word
+    setTimeout(cycle, 3200);
+  }, 3400);
+
+  // star field + constellation lines that reach toward the mouse
+  const cv = document.getElementById('stars'), cx2 = cv.getContext('2d');
+  let W = 0, H = 0, stars = [], mouse = {x: -999, y: -999};
+  const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx2.setTransform(d, 0, 0, d, 0, 0);
+    stars = Array.from({length: Math.round(W * H / 9000)}, () => ({x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .15, vy: (Math.random() - .5) * .15, r: Math.random() * 1.3 + .3, tw: Math.random() * 6.28})); };
+  size(); addEventListener('resize', size);
+  cv.parentElement.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+  cv.parentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+  let heroVisible = true;
+  new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(cv);
+  const draw = t => {
+    if (heroVisible) {
+      cx2.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        s.x += s.vx; s.y += s.vy; if (s.x < 0) s.x = W; if (s.x > W) s.x = 0; if (s.y < 0) s.y = H; if (s.y > H) s.y = 0;
+        const dm = Math.hypot(s.x - mouse.x, s.y - mouse.y);
+        if (dm < 140) { s.x += (s.x - mouse.x) / dm * .4; s.y += (s.y - mouse.y) / dm * .4;
+          cx2.strokeStyle = `rgba(129,140,248,${(1 - dm / 140) * .5})`; cx2.lineWidth = .7; cx2.beginPath(); cx2.moveTo(s.x, s.y); cx2.lineTo(mouse.x, mouse.y); cx2.stroke(); }
+        const a = .35 + Math.sin(t / 700 + s.tw) * .3;
+        cx2.fillStyle = `rgba(199,210,254,${a})`; cx2.beginPath(); cx2.arc(s.x, s.y, s.r, 0, 6.283); cx2.fill();
+      }
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+
+  // shooting stars every few seconds
+  setInterval(() => { if (document.hidden) return; const s = document.createElement('span'); s.className = 'shoot';
+    s.style.left = (40 + Math.random() * 60) + 'vw'; s.style.top = (Math.random() * 40) + 'vh'; document.body.appendChild(s); setTimeout(() => s.remove(), 1500); }, 4200);
+
+  // the hero player count pulses green every few seconds (the number itself is the real one)
+  const live = document.getElementById('liveccu');
+  setTimeout(() => setInterval(() => { live.classList.remove('flash-up'); void live.offsetWidth; live.classList.add('flash-up'); }, 2600), 3200);
+
+  // labels scramble into place when they appear
+  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&';
+  const scramble = el => { const final = el.textContent; let f = 0; el.classList.add('scr');
+    const id = setInterval(() => { el.textContent = final.split('').map((c, k) => k < f / 2 ? c : (c === ' ' ? ' ' : glyphs[Math.floor(Math.random() * glyphs.length)])).join(''); if (++f > final.length * 2) { clearInterval(id); el.textContent = final; el.classList.remove('scr'); } }, 28); };
+  const kio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scramble(e.target); kio.unobserve(e.target); } }), {threshold: 1});
+  document.querySelectorAll('.kicker, .tile .tag').forEach(k => kio.observe(k));
+
+  // 3D tilt on cards
+  document.querySelectorAll('.tile, .step, .fact, .devs .li').forEach(c => {
+    c.classList.add('tilt');
+    c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.transform = `perspective(900px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-4px)`; });
+    c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+  });
+
+  // magnetic buttons
+  document.querySelectorAll('.btn-p, .btn-lg').forEach(b => {
+    b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.translate = `${(e.clientX - r.left - r.width / 2) * .18}px ${(e.clientY - r.top - r.height / 2) * .3}px`; });
+    b.addEventListener('pointerleave', () => { b.style.translate = ''; });
+  });
+
+  // hero scene: layers follow the mouse at different depths
+  const scene = document.getElementById('scene'), layers = [...scene.querySelectorAll('.layer')];
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  addEventListener('pointermove', e => { tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2; }, {passive: true});
+  const loop = () => {
+    cx += (tx - cx) * .06; cy += (ty - cy) * .06;
+    layers.forEach(l => { const d = +l.dataset.depth || 10; l.style.transform = `translate3d(${cx * d}px, ${cy * d}px, 0)`; });
+    requestAnimationFrame(loop);
+  };
+  loop();
+
+  // soft glow that follows the cursor + spotlight on cards
+  const glow = document.getElementById('cglow');
+  addEventListener('pointermove', e => {
+    glow.style.left = e.clientX + 'px'; glow.style.top = e.clientY + 'px';
+    const card = e.target.closest && e.target.closest('.spot');
+    if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', `${e.clientX - r.left}px`); card.style.setProperty('--my', `${e.clientY - r.top}px`); }
+  }, {passive: true});
+})();
+</script>
+<!-- dashy-sfx: subtle UI sounds (synthesized, no files). Mute state remembered. -->
+<style>
+#sfx-toggle { position: fixed; left: 16px; bottom: 16px; z-index: 9999; width: 38px; height: 38px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.1); background: rgba(17,17,27,.75); backdrop-filter: blur(8px); color: #a5b4fc;
+  display: grid; place-items: center; cursor: pointer; opacity: .7; transition: opacity .2s, transform .2s; padding: 0; }
+#sfx-toggle:hover { opacity: 1; transform: translateY(-2px); }
+#sfx-toggle svg { width: 18px; height: 18px; }
+#sfx-toggle .x { display: none; } #sfx-toggle.off .x { display: inline; } #sfx-toggle.off .w { display: none; }
+#sfx-toggle.off { color: #6b7280; }
+</style>
+<button id="sfx-toggle" type="button" aria-label="Toggle sound effects" title="Sound effects">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" fill-opacity=".25"/>
+    <path class="w" d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/>
+    <path class="x" d="M17 9l5 6M22 9l-5 6"/>
+  </svg>
+</button>
+<script>
+(() => {
+  const KEY = 'dashy-sfx-muted';
+  let muted = localStorage.getItem(KEY) === '1', ctx = null, master = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ac = () => {
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+      ctx = new C(); master = ctx.createGain(); master.gain.value = .22; master.connect(ctx.destination); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  const tone = (freq, dur, {type = 'sine', vol = .5, at = 0, slide = 0} = {}) => {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  };
+  const S = {
+    hover: () => tone(1800, .035, {type: 'triangle', vol: .08}),
+    click: () => { tone(900, .05, {type: 'triangle', vol: .3, slide: .6}); tone(2400, .02, {vol: .08}); },
+    toggle: () => tone(660, .07, {type: 'triangle', vol: .25, slide: 1.3}),
+    success: () => { tone(660, .12, {vol: .3}); tone(880, .14, {vol: .3, at: .08}); tone(1320, .22, {vol: .22, at: .16}); },
+    error: () => { tone(330, .14, {type: 'square', vol: .12}); tone(247, .22, {type: 'square', vol: .12, at: .12}); },
+    pop: () => tone(520, .09, {vol: .25, slide: 1.8}),
+  };
+  const play = name => { if (!muted && S[name]) try { S[name](); } catch {} };
+  window.sfx = play;
+
+  const btn = document.getElementById('sfx-toggle');
+  const sync = () => { btn.classList.toggle('off', muted); btn.setAttribute('aria-pressed', String(!muted)); };
+  sync();
+  btn.addEventListener('click', e => { e.stopPropagation(); muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); sync(); play('toggle'); });
+
+  const CLICKABLE = 'button, a, [role="button"], input[type="checkbox"], input[type="radio"], select, summary, .tab, .chip-btn';
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest(CLICKABLE); if (!el || el === btn || el.closest('#sfx-toggle')) return;
+    if (el.disabled) return play('error');
+    play(el.matches('input[type="checkbox"], input[type="radio"]') ? 'toggle' : 'click');
+  }, true);
+
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let last = 0, lastEl = null;
+    document.addEventListener('pointerover', e => {
+      const el = e.target.closest('button, a, [role="button"], .tile, .lg, .step, .fact');
+      if (!el || el === lastEl) return; lastEl = el;
+      const now = performance.now(); if (now - last < 70) return; last = now; play('hover');
+    });
+  }
+
+  // success / error chimes on the existing feedback helpers
+  const wrap = (name, pick) => { const f = window[name]; if (typeof f !== 'function') return;
+    window[name] = function (...a) { play(pick(...a)); return f.apply(this, a); }; };
+  wrap('showAlert', (msg, ok) => ok ? 'success' : 'error');
+  wrap('toast', (msg, bad) => bad ? 'error' : 'pop');
+})();
+</script>
+
+</body>
+</html>

@@ -884,6 +884,12 @@ async def api_claude_picks(request: web.Request) -> web.Response:
     except FileNotFoundError:
         return web.json_response({"picks": [], "generated": None, "method": []})
     hidden = set(db.all_rejected_uids())
+    try:   # games the EGM scout removed since this file was deployed
+        import egm_feed
+        if egm_feed.enabled():
+            hidden |= await asyncio.to_thread(egm_feed.hidden)
+    except Exception as e:
+        print("egm_feed hidden:", e)
     out = []
     for p in data.get("picks", []):
         lead = db.get_lead(p["uid"])
@@ -1132,6 +1138,27 @@ async def handle_app(request: web.Request) -> web.Response:
     return _page("app.html", request)
 
 
+async def handle_home(request: web.Request) -> web.Response:
+    return _page("home.html", request)
+
+
+async def handle_legal(request: web.Request) -> web.Response:
+    fp = os.path.join(BASE_DIR, "templates", "legal.html")
+    with open(fp, encoding="utf-8") as f:
+        html = f.read().replace("__CONTACT__", os.environ.get("CONTACT_EMAIL", "the person who invited you"))
+    return web.Response(text=html, content_type="text/html", charset="utf-8")
+
+
+async def handle_google_verify(request: web.Request) -> web.Response:
+    fp = os.path.join(BASE_DIR, "templates", "google31d2af2799123e5f.html")
+    with open(fp, encoding="utf-8") as f:
+        return web.Response(text=f.read(), content_type="text/html", charset="utf-8")
+
+
+async def handle_robots(request: web.Request) -> web.Response:
+    return web.Response(text="User-agent: *\nAllow: /\nDisallow: /api/\n", content_type="text/plain")
+
+
 async def handle_desk(request: web.Request) -> web.Response:
     raise web.HTTPFound("/#outreach")
 
@@ -1154,6 +1181,52 @@ async def api_save_settings(request: web.Request) -> web.Response:
 
 
 _icon_cache: dict[int, str | None] = {}
+_SHOWCASE: dict = {"ts": 0, "data": None}
+
+
+async def api_public_showcase(request: web.Request) -> web.Response:
+    """Home page (public): a few real games from the AI scan pool with public Roblox stats only.
+    Games anyone on the team is already working on are left out, and nothing private (owners, contacts,
+    partner fit, notes) is ever included."""
+    now = time.time()
+    if _SHOWCASE["data"] and now - _SHOWCASE["ts"] < 600:
+        return web.json_response(_SHOWCASE["data"], headers={"Cache-Control": "public, max-age=300"})
+    try:
+        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
+            picks = json.load(f).get("picks", [])
+    except Exception:
+        picks = []
+    out = []
+    try:   # games their developers asked us to remove (auth.py showcase-hide)
+        hidden = await _in_thread(auth.showcase_hidden)
+    except Exception:
+        hidden = set()
+    for p in sorted(picks, key=lambda x: -(x.get("ai") or 0)):
+        if int(p.get("uid") or 0) in hidden or int(p.get("place_id") or 0) in hidden:
+            continue
+        lead = db.get_lead(p.get("uid"))
+        if lead and lead[3] not in ("new",):   # in someone's pipeline (or skipped): keep it private
+            continue
+        if not p.get("name") or not p.get("ccu"):
+            continue
+        out.append({"uid": p["uid"], "place_id": p.get("place_id"), "name": p["name"], "creator": p.get("creator") or "",
+                    "ccu": int(p.get("ccu") or 0), "visits": int(p.get("visits") or 0), "per_m": int(p.get("per_m") or 0),
+                    "like": p.get("like"), "growth": p.get("g3"), "ai": p.get("ai"), "age": p.get("age")})
+        if len(out) >= 8:
+            break
+    try:
+        ids = [g["uid"] for g in out if g["uid"] not in _icon_cache]
+        if ids:
+            d = await rbx.get("https://thumbnails.roblox.com/v1/games/icons", universeIds=",".join(map(str, ids)), size="150x150", format="Png")
+            for i in (d or {}).get("data", []):
+                _icon_cache[i["targetId"]] = i.get("imageUrl")
+    except Exception as e:
+        print("showcase icons:", e)
+    for g in out:
+        g["icon"] = _icon_cache.get(g["uid"])
+    data = {"games": out, "scanned": len(picks)}
+    _SHOWCASE.update(ts=now, data=data)
+    return web.json_response(data, headers={"Cache-Control": "public, max-age=300"})
 
 
 async def api_icons(request: web.Request) -> web.Response:
@@ -1200,6 +1273,11 @@ async def api_desk_action(request: web.Request) -> web.Response:
     if uid is not None and act in ("opener", "followup", "opener_all", "sent", "replied", "proof", "ticket") and not b.get("prefetch"):
         db.set_last_viewed_game(uid, owner=str(b.get("owner") or ""))
 
+    if act == "forget":       # remove one game from my pipeline
+        ok = pipeline.forget(uid, _user_id(request))
+        return web.json_response({"ok": ok} if ok else {"error": "That game is in a teammate's pipeline."}, status=200 if ok else 403)
+    if act == "forget_all":   # Settings: reset all my games
+        return web.json_response({"ok": True, "removed": pipeline.forget_all(_user_id(request))})
     if act == "opener":
         return web.json_response(pipeline.opener_for(uid))
     if act == "followup":
@@ -1341,6 +1419,42 @@ async def api_analytics_upload(request):
     return web.json_response({"ok": True, "files": saved})
 
 
+async def api_desk_pics(request):
+    """Pipeline card: add analytics screenshots for one stat of a game. They go into that game's analytics
+    pack (same place as the Analytics page and /sendgame), and the stat is ticked as received."""
+    import analytics
+    reader = await request.multipart()
+    uid, stat, saved = None, None, []
+    try:
+        while (part := await reader.next()) is not None:
+            if part.name == "uid":
+                uid = int(await part.text())
+            elif part.name == "stat":
+                stat = (await part.text()).strip()
+            elif part.name == "file" and uid and stat:
+                if stat not in pipeline.STAT_SECTION:
+                    return web.json_response({"error": f"Unknown stat {stat}"}, status=400)
+                if not _may_change(request, uid):
+                    return web.json_response({"error": "A teammate already contacted this game."}, status=403)
+                data = await part.read(decode=False)
+                if not data:
+                    continue
+                if len(data) > 15_000_000:
+                    return web.json_response({"error": f"{part.filename} is over 15 MB"}, status=400)
+                info = pipeline.game_info(uid)
+                place = re.search(r"/games/(\d+)", info.get("url") or "")
+                pack = analytics.pack_for_universe(uid, info.get("name") or f"Universe {uid}", int(place.group(1)) if place else None)
+                saved.append(analytics.add_file(pack["id"], pipeline.STAT_SECTION[stat], part.filename or "screenshot.png", bytes(data)))
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    if saved and uid:
+        o = pipeline._row(uid)
+        if not o["stats"].get(stat):
+            o["stats"][stat] = True
+            pipeline.update(uid, stats=o["stats"])
+    return web.json_response({"ok": True, "files": saved})
+
+
 async def api_analytics_file(request):
     import analytics
     fp = analytics.file_path(int(request.match_info["fid"]))
@@ -1350,6 +1464,12 @@ async def api_analytics_file(request):
 
 
 _PUBLIC_PATHS = {
+    "/home",
+    "/privacy",
+    "/terms",
+    "/robots.txt",
+    "/google31d2af2799123e5f.html",
+    "/api/public/showcase",   # home page: public Roblox stats of a few pool games, nothing private
     "/login",
     "/register",
     "/signup",
@@ -1657,6 +1777,8 @@ async def _auth_middleware(request: web.Request, handler):
         if path in _PUBLIC_PATHS:
             return await handler(request)
         if user is None:
+            if path == "/" and request.method in ("GET", "HEAD"):
+                return _page("home.html", request)   # visitors see who we are; members get the app
             if is_api:
                 return web.json_response({"error": "Authentication required", "login_url": "/login"},
                                          status=401, headers={"Cache-Control": "no-store"})
@@ -1896,6 +2018,39 @@ async def api_auth_logout(request: web.Request) -> web.Response:
     return resp
 
 
+async def api_auth_ai_taste(request: web.Request) -> web.Response:
+    """Settings → Personalise the AI. GET: your text. POST {text}: save it."""
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        return _no_store({"text": await _in_thread(auth.set_ai_taste, user["id"], str(body.get("text") or ""))})
+    return _no_store({"text": await _in_thread(auth.get_ai_taste, user["id"]), "max": auth.AI_TASTE_MAX})
+
+
+async def api_auth_discord(request: web.Request) -> web.Response:
+    """Link this account to Discord. GET: status. POST {action: 'code'} makes a one-time code, 'unlink' removes it."""
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        act = str(body.get("action") or "code")
+        if act == "unlink":
+            await _in_thread(auth.unlink_discord, user["id"])
+        elif act == "code":
+            c = await _in_thread(auth.discord_link_code, user["id"])
+            return _no_store({"linked": await _in_thread(auth.discord_link_of, user["id"]), **c})
+    return _no_store({"linked": await _in_thread(auth.discord_link_of, user["id"])})
+
+
 async def api_auth_profile(request: web.Request) -> web.Response:
     user = request.get("user")
     if not user:
@@ -1953,12 +2108,21 @@ def create_app() -> web.Application:
     shared.install()   # track changes to the team's shared tables (no-op without Turso)
     app = web.Application(middlewares=[_compress, _auth_middleware, _shared_reads], client_max_size=60 * 1024 * 1024)
     app.router.add_get("/login", handle_login)
+    app.router.add_get("/home", handle_home)
+    app.router.add_get("/privacy", handle_legal)
+    app.router.add_get("/terms", handle_legal)
+    app.router.add_get("/robots.txt", handle_robots)
+    app.router.add_get("/google31d2af2799123e5f.html", handle_google_verify)
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
     app.router.add_get("/api/auth/me", api_auth_me)
     app.router.add_post("/api/auth/register", api_auth_register)
     app.router.add_post("/api/auth/login", api_auth_login)
     app.router.add_post("/api/auth/logout", api_auth_logout)
+    app.router.add_get("/api/auth/ai_taste", api_auth_ai_taste)
+    app.router.add_post("/api/auth/ai_taste", api_auth_ai_taste)
+    app.router.add_get("/api/auth/discord", api_auth_discord)
+    app.router.add_post("/api/auth/discord", api_auth_discord)
     app.router.add_get("/api/auth/profile", api_auth_profile)
     app.router.add_post("/api/auth/profile", api_auth_profile)
     app.router.add_get("/api/admin/invite", api_admin_invite)
@@ -1971,6 +2135,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/analytics/pack", api_analytics_pack)
     app.router.add_post("/api/analytics/upload", api_analytics_upload)
     app.router.add_get("/api/analytics/file/{fid}", api_analytics_file)
+    app.router.add_post("/api/desk/pics", api_desk_pics)
     app.router.add_get("/api/dmbot", api_dmbot)
     app.router.add_post("/api/dmbot", api_dmbot_generate)
     app.router.add_get("/api/last_viewed", api_last_viewed)
@@ -1985,6 +2150,7 @@ def create_app() -> web.Application:
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
+    app.router.add_get("/api/public/showcase", api_public_showcase)
     app.router.add_get("/api/picks", api_picks)
     app.router.add_get("/api/picks/next", api_picks_next)
     app.router.add_get("/api/reasons", api_reasons)

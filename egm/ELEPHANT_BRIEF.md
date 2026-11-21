@@ -1,10 +1,15 @@
 # Elephant brief (generated from scout.db by egm_scout.py)
 
-Leads by status: {'bad': 287, 'contacted': 99, 'deal': 1, 'new': 777}. Your AI model: 313 labels, ROC AUC 0.819. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, CCU trend, active players. Pushes down: blocked keyword/symbol, anime/branded IP risk, modded/clone/reupload signal, like ratio, verified studio.
+Leads by status: {'bad': 317, 'contacted': 98, 'deal': 1, 'new': 823, 'replied': 1}. Your AI model: 322 labels, ROC AUC 0.814. Pushes up: CCU per 1M visits, tycoon, Golden Ratio margin, brainrot meme copy, active players. Pushes down: total visits, blocked keyword/symbol, anime/branded IP risk, modded/clone/reupload signal, verified studio.
 
 Patterns: tycoons of any size are almost always good; cozy making/selling/cleaning sims, build-and-drive physics, survival/horror with a hook, escape rooms and evolution games are good. Bad: anything over 1M visits, anime/IP, prison-run obbies, Steal-a clones with nothing new, roleplay, horse, driving/racing/flight sims, generic PvP, bare ragdoll engines, hatcher kits.
 
-## Games the scout marked GOOD (139)
+## Games the scout marked GOOD (144)
+- Drift N Drag [AI COPS] (18 CCU / 10,323 visits)
+- Dead Planet Robot [BETA] (20 CCU / 13,777 visits)
+- [🎩] Mafia Manager (50 CCU / 18,826 visits)
+- Hatch & Slash [🌲THE WILDS] (32 CCU / 21,058 visits)
+- Untitled Bakery (38 CCU / 11,091 visits)
 - [UPD] Roll a Ball (237 CCU / 126,009 visits)
 - Wash a Million Clothes (398 CCU / 795,651 visits)
 - Roll Army to Fight! (1,243 CCU / 363,776 visits)
@@ -120,13 +125,10 @@ Patterns: tycoons of any size are almost always good; cozy making/selling/cleani
 - Puzzle Game [150+] (872 CCU / 190,330 visits)
 - Stop The Tsunami! (6,127 CCU / 955,021 visits)
 - BloxNG [CRASH PHYSICS] 💥 (8,974 CCU / 836,031 visits)
-- Bobby's Daycare [HORROR] (4,553 CCU / 894,998 visits)
-- 🎣Mangingisda (943 CCU / 237,657 visits)
-- [UPD] Build an OP Army! (257 CCU / 218,898 visits)
-- Raise an Ant Colony 🐜 (246 CCU / 57,645 visits)
-- Skyships (1,289 CCU / 896,831 visits)
 
-## Games the scout marked BAD (60)
+## Games the scout marked BAD (62)
+- Run A Bakery! (2 CCU / 37,516 visits)
+- [Bearded Dragons!] Reptile Breeder Sim (293 CCU / 355,401 visits)
 - [RELEASE] Anomaly.rng (361 CCU / 272,806 visits)
 - [⚔️] BLADE ODYSSEY (361 CCU / 499,937 visits)
 - Build a Mob Farm (206 CCU / 495,929 visits)
@@ -189,6 +191,9 @@ Patterns: tycoons of any size are almost always good; cozy making/selling/cleani
 - [EARLY💨] Bikelife Miami 3 (114 CCU / 60,245 visits)
 
 ## Verdicts with the scout's own reasons
+- BAD: Run A Bakery! (2 CCU / 37,516 visits) - Too small / dead
+- BAD: [Bearded Dragons!] Reptile Breeder Sim (293 CCU / 355,401 visits) - too much visits
+- GOOD: Untitled Bakery (38 CCU / 11,091 visits) - I love the ccu to per visits
 - GOOD: [UPD] Roll a Ball (237 CCU / 126,009 visits) - Strong CCU per visits
 - GOOD: Corporate Empire: Office Tycoon (725 CCU / 523,628 visits) - Tycoon - good fit
 - GOOD: [🛡️ SEASON 1] DRONE STRIKE TYCOON (53 CCU / 75,530 visits) - Tycoon - good fit

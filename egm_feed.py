@@ -20,7 +20,7 @@ import cloud_db
 
 KEEP_H = 48            # rows older than this are ignored (numbers go stale)
 MERGE_EVERY_S = 600    # how often a running site pulls new rows
-_state = {"ready": False, "last_merge": 0.0, "extra": []}
+_state = {"ready": False, "last_merge": 0.0, "extra": [], "bad": set()}
 
 
 def _t():
@@ -29,7 +29,8 @@ def _t():
         t.executescript("""
         CREATE TABLE IF NOT EXISTS egm_feed(universe_id INTEGER PRIMARY KEY, kind TEXT NOT NULL, game TEXT NOT NULL,
             votes TEXT, ai INTEGER, xgb INTEGER, ts INTEGER NOT NULL);
-        CREATE INDEX IF NOT EXISTS egm_feed_ts ON egm_feed(ts)
+        CREATE INDEX IF NOT EXISTS egm_feed_ts ON egm_feed(ts);
+        CREATE TABLE IF NOT EXISTS egm_bad(universe_id INTEGER PRIMARY KEY, why TEXT, ts INTEGER NOT NULL)
         """)
         _state["ready"] = True
     return t
@@ -96,7 +97,23 @@ def _refresh_extra() -> None:
         watch.consider(young)
     except Exception as e:  # noqa: BLE001
         print("egm_feed: watchlist add failed:", e)
-    rejected = db.all_rejected_uids()
+    try:
+        _state["bad"] = bad_uids()
+    except Exception as e:  # noqa: BLE001
+        print("egm_feed: could not read removed games:", e)
+    bad = _state["bad"]
+    if bad:
+        try:   # remove them from this copy's caches so a restart doesn't bring them back
+            ids = list(bad)
+            for i in range(0, len(ids), 500):
+                chunk = ids[i:i + 500]
+                q = ",".join("?" * len(chunk))
+                db.DB.execute(f"DELETE FROM games_cache WHERE universe_id IN ({q})", chunk)
+                db.DB.execute(f"DELETE FROM watchlist WHERE universe_id IN ({q}) AND status='watching'", chunk)
+            db.DB.commit()
+        except Exception as e:  # noqa: BLE001
+            print("egm_feed: local purge failed:", e)
+    rejected = db.all_rejected_uids() | bad
     _state["extra"] = [g for g in fresh if not sniper.blocked(g, rejected_set=rejected)]
     print(f"egm_feed: {len(_state['extra'])} EGM-scanned games for the pool, {len(young)} young games offered to the watchlist")
 
@@ -107,6 +124,9 @@ def merge_into_pool(games: list[dict], force: bool = False) -> list[dict]:
     if force or time.time() - _state["last_merge"] >= MERGE_EVERY_S:
         _state["last_merge"] = time.time()
         _refresh_extra()
+    bad = _state["bad"]
+    if bad:
+        games = [g for g in games if g.get("id") not in bad]
     if not _state["extra"]:
         return games
     have = {g.get("id") for g in games}
@@ -114,13 +134,35 @@ def merge_into_pool(games: list[dict], force: bool = False) -> list[dict]:
     return games + add if add else games
 
 
-def delete(uids: list[int]) -> int:
+def delete(uids: list[int], why: str = "") -> int:
     """Remove games EGM rejected or dropped, so no AI page shows them again."""
     t = _t()
     uids = [int(u) for u in uids if u]
     if not t or not uids:
         return 0
+    now = int(time.time())
     for i in range(0, len(uids), 200):
         chunk = uids[i:i + 200]
         t.execute(f"DELETE FROM egm_feed WHERE universe_id IN ({','.join('?' * len(chunk))})", tuple(chunk))
+        t._run([cloud_db.stmt("INSERT OR REPLACE INTO egm_bad(universe_id, why, ts) VALUES(?, ?, ?)", (u, why, now))
+                for u in chunk])
     return len(uids)
+
+
+def bad_uids() -> set[int]:
+    """Games EGM removed (rejected, dropped, handled). Every copy of the site hides these."""
+    t = _t()
+    if not t:
+        return set()
+    return {r[0] for r in t.execute("SELECT universe_id FROM egm_bad").fetchall()}
+
+
+def hidden() -> set[int]:
+    """Removed games for pages that don't go through the pool (the Claude AI list). Cached 10 minutes."""
+    if time.time() - _state.get("bad_ts", 0) > MERGE_EVERY_S:
+        try:
+            _state["bad"] = bad_uids()
+        except Exception:
+            pass
+        _state["bad_ts"] = time.time()
+    return _state["bad"]

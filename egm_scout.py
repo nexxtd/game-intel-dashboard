@@ -392,6 +392,45 @@ def default_partner(c: dict) -> str:
 
 
 # ---------------- Roblox ----------------
+# Extra long-tail searches on top of roblox_api's own sweeps (they had mostly been scanned already).
+# Built from the genres your labels like; 20 rotate in each run.
+EXTRA_TERMS = [
+    "tycoon release", "shop tycoon", "factory tycoon", "mall tycoon", "zoo tycoon", "hotel tycoon", "cafe tycoon",
+    "pizza tycoon", "farm tycoon", "space tycoon", "museum tycoon", "theme park", "make and sell", "sell your",
+    "run a", "open a", "build a", "clean the", "wash", "repair", "fix the", "restore", "craft and sell",
+    "cozy", "chill", "relaxing", "satisfying", "asmr", "escape room", "puzzle escape", "survive the night",
+    "survive days", "horror new", "co-op horror", "2 player", "duo", "party game", "minigames", "obby new",
+    "tower climb", "evolution new", "merge", "incremental new", "idle new", "upgrade tree", "physics sandbox",
+    "build and fly", "stunt", "rocket", "launch", "dig", "mining new", "fishing new", "cooking", "bakery",
+    "restaurant new", "delivery", "lemonade", "farm new", "garden new", "pet shop", "animal rescue",
+    "dungeon new", "roguelike new", "card game new", "tower defense new", "strategy new", "simulator 2026",
+    "new game 2026", "just released", "beta release", "early access", "update 1", "season 1", "indie dev",
+]
+
+
+async def extra_search(rbx, cursor: int, n: int = 20) -> tuple[list[int], int]:
+    import uuid
+    terms = [EXTRA_TERMS[(cursor + i) % len(EXTRA_TERMS)] for i in range(n)]
+    sid, ids = str(uuid.uuid4()), []
+    for term in terms:
+        token = ""
+        for _ in range(2):
+            params = {"SearchQuery": term, "SessionId": sid, "PageType": "Game", "PageSize": 40}
+            if token:
+                params["PageToken"] = token
+            d = await rbx.get("https://apis.roblox.com/search-api/omni-search", **params)
+            if not d:
+                break
+            for sr in d.get("searchResults", []):
+                for c in sr.get("contents", []):
+                    if c.get("universeId"):
+                        ids.append(int(c["universeId"]))
+            token = d.get("nextPageToken") or ""
+            if not token:
+                break
+    return ids, (cursor + n) % len(EXTRA_TERMS)
+
+
 async def fetch_games(rbx, uids: list[int], checked: set | None = None) -> dict[int, dict]:
     """Live /v1/games data only (never the local cache: every number must come from this run).
     `checked` gets every uid whose request succeeded, so a failed request never reads as a deleted game."""
@@ -565,10 +604,12 @@ async def scan(cfg: dict, limit: int | None = None) -> dict:
     try:
         ids = await rbx.discover(force=True)
         ids += await rbx.discover_small(force=True)
+        more, led["cursor"]["extra"] = await extra_search(rbx, led["cursor"].get("extra", 0))
+        ids += more
         if db is not None:
             ids += [r[0] for r in db.DB.execute(
                 "SELECT universe_id FROM watchlist WHERE status IN ('watching','breakout')").fetchall()]
-        led["cursor"] = {"discover": Roblox._discover_cursor, "small": Roblox._small_cursor}
+        led["cursor"].update({"discover": Roblox._discover_cursor, "small": Roblox._small_cursor})
         ids = list(dict.fromkeys(int(i) for i in ids))
         stats["found"] = len(ids)
         fresh = [u for u in ids if u not in handled and not should_skip(led, u, cfg["retry_days"])]

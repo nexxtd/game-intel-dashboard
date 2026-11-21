@@ -105,6 +105,26 @@ STAT_ITEMS = [
     ("demographics", "Demographics"),
     ("retention", "Retention (full page)"),
 ]
+# Which analytics-pack section (analytics.SECTIONS) holds the screenshots for each stat
+STAT_SECTION = {"benchmarks": "overview", "revenue": "hourly_revenue", "acquisitions": "acquisition",
+                "demographics": "demographics", "retention": "retention"}
+_SECTION_STATS = {"overview": "benchmarks", "hourly_revenue": "revenue", "creator_rewards": "revenue",
+                  "acquisition": "acquisitions", "demographics": "demographics", "retention": "retention"}
+
+
+def stat_pics(uid: int) -> dict:
+    """{stat_key: [{id, filename}]} from the game's analytics pack (empty if it has none)."""
+    out: dict = {}
+    try:
+        rows = DB.execute("SELECT f.id, f.section, f.filename FROM analytics_files f JOIN analytics_packs p ON p.id=f.pack_id "
+                          "WHERE p.universe_id=? ORDER BY f.ts, f.rowid", (int(uid),)).fetchall()
+    except Exception:
+        return out
+    for fid, section, fn in rows:
+        k = _SECTION_STATS.get(section)
+        if k:
+            out.setdefault(k, []).append({"id": fid, "filename": fn})
+    return out
 
 DEFAULT_STUDIOS = [
     "Indigo", "Misfits", "Creator Exchange", "Xolbor", "Increates", "Locked In", "Looped",
@@ -193,6 +213,43 @@ def claim(uid: int, user_id: int | None) -> None:
     DB.commit()
     import cloud_sync
     cloud_sync.push(uid, contacted_by=int(user_id))
+
+
+_RESET_SQL = ("UPDATE outreach SET contacted_ts=NULL, replied_ts=NULL, followups=0, last_followup_ts=NULL, friended=0,"
+              " analytics_role=0, stats='{}', submissions='{}', other_studios='', offer='', notes='', owner='', contact='',"
+              " contacted_by=NULL WHERE universe_id=?")
+
+
+def forget(uid: int, user_id: int | None) -> bool:
+    """Remove a game from MY pipeline: wipe its outreach progress and my private notes, and take it off the
+    board (status 'declined', so scans don't put it back in the queue). The DM log stays, so the daily
+    DM limits still count those messages."""
+    uid = int(uid)
+    lead = db.get_lead(uid)
+    o = _row(uid)
+    if lead and lead[3] != "new" and not visible_to(o, user_id):
+        return False   # someone else's game
+    DB.execute(_RESET_SQL, (uid,))
+    if user_id:
+        DB.execute("DELETE FROM outreach_private WHERE universe_id=? AND user_id=?", (uid, int(user_id)))
+    DB.commit()
+    db.set_status(uid, "declined", "Removed from pipeline")
+    try:
+        import cloud_sync
+        cloud_sync.push(uid, contacted_by=None)
+    except Exception:
+        pass
+    return True
+
+
+def forget_all(user_id: int | None) -> int:
+    """'Reset all my games': forget every contacted / in-conversation game that is mine."""
+    rows = DB.execute("SELECT universe_id FROM leads WHERE status IN ('contacted','replied','interested')").fetchall()
+    n = 0
+    for (uid,) in rows:
+        if visible_to(_row(uid), user_id) and forget(uid, user_id):
+            n += 1
+    return n
 
 
 def visible_to(o: dict, user_id: int | None) -> bool:
@@ -454,6 +511,7 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
                 waiting.append(item)
         elif status in ("replied", "interested"):
             item["stats_done"] = sum(1 for k, _ in STAT_ITEMS if o["stats"].get(k))
+            item["pics"] = stat_pics(uid)
             item["idle_days"] = round((now - (lead_ts or now)) / 86400, 1)
             talking.append(item)
     # Balance deal/ML fit with contact readiness so high-fit ready leads top the queue
@@ -467,6 +525,8 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
     else:
         queue.sort(key=_rank)
     followups.sort(key=lambda x: -(x.get("days_since") or 0))
+    # Not-yet-submitted games first (most stats in hand on top), submitted ones last
+    talking.sort(key=lambda x: (bool(x["outreach"]["submissions"]), -x["stats_done"], -(x["idle_days"] or 0)))
     scope, args = _dm_scope()
     today = DB.execute(f"SELECT COUNT(*) FROM dm_log WHERE kind='opener' AND ts>=?{scope}", (now - 86400, *args)).fetchone()[0]
     return {
@@ -537,11 +597,16 @@ def ticket(uid: int, studio: str) -> str:
 def mark_submitted(uid: int, studio: str, on: bool = True) -> dict:
     o = _row(uid)
     subs = o["submissions"]
+    already = studio in subs
     if on:
-        subs[studio] = int(time.time())
+        if not already:  # keep the first submit date; a re-tick never resets it
+            subs[studio] = int(time.time())
     else:
         subs.pop(studio, None)
-    return update(uid, submissions=subs)
+    out = update(uid, submissions=subs)
+    if isinstance(out, dict):
+        out["already"] = already
+    return out
 
 
 # ---------------- Background contact prefetch ----------------
