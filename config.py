@@ -6,6 +6,48 @@ for _k in list(os.environ):
     if _k.startswith("\ufeff"):
         os.environ.setdefault(_k.lstrip("\ufeff"), os.environ[_k])
 
+_SYNC_ENV_KEYS = (
+    "GEMINI_API_KEY", "GEMINI_API_KEYS", "GEMINI_MODEL",
+    "GROQ_API_KEY", "GITHUB_MODELS_TOKEN", "CEREBRAS_API_KEY",
+    "MISTRAL_API_KEY", "GLM_API_KEY", "OPENROUTER_API_KEY",
+    "OPENROUTER_MODELS", "ANTHROPIC_API_KEY", "ROBLOX_API_KEY",
+    "N8N_KEY", "SCOUT_NAME", "DISCORD_TAG_USER", "DISCORD_ALLOWED",
+    "SCOUT_CHANNEL_ID", "DEALS_CHANNEL_ID", "HELP_CHANNEL_ID", "WELCOME_CHANNEL_ID",
+)
+
+
+def _sync_or_load_cloud_env() -> None:
+    """Keep Vercel and local .env in sync via private Turso app_kv (never committed to git)."""
+    if not (os.getenv("TURSO_DATABASE_URL") and os.getenv("TURSO_AUTH_TOKEN")):
+        return
+    try:
+        import json
+        import cloud_db
+        t = cloud_db.connect()
+        if not t:
+            return
+        t.executescript("CREATE TABLE IF NOT EXISTS app_kv(key TEXT PRIMARY KEY, value TEXT)")
+        if os.environ.get("VERCEL"):
+            row = t.execute("SELECT value FROM app_kv WHERE key='env_ai_keys'").fetchone()
+            if row and row[0]:
+                for k, v in json.loads(row[0]).items():
+                    if v and not os.getenv(k):
+                        os.environ[k] = str(v)
+        else:
+            payload = {k: os.getenv(k, "").strip() for k in _SYNC_ENV_KEYS if os.getenv(k, "").strip()}
+            if payload:
+                t.execute(
+                    "INSERT INTO app_kv(key, value) VALUES('env_ai_keys', ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (json.dumps(payload),),
+                )
+    except Exception as e:
+        print("config cloud env sync notice:", e)
+
+
+if not os.environ.get("VERCEL") or not os.getenv("GEMINI_API_KEY"):
+    _sync_or_load_cloud_env()
+
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "").strip()
 SCOUT_CHANNEL_ID = int(os.getenv("SCOUT_CHANNEL_ID") or 1569749508794093708)
 DEALS_CHANNEL_ID = int(os.getenv("DEALS_CHANNEL_ID") or 1569080383457464472)

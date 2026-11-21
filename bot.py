@@ -283,6 +283,32 @@ async def closer(i: discord.Interaction, dev_said: str, game: str = "your game")
     await i.followup.send(embed=e)
 
 
+@tree.command(name="ask", description="Ask the Gemini AI Scout anything (game link, stats screenshot, or question)")
+@app_commands.describe(
+    question="Your question, Roblox game link, or command (e.g. 'worth it?', 'good', 'contacted <link>')",
+    screenshot="Optional Creator Dashboard analytics screenshot to analyze",
+)
+async def ask_cmd(i: discord.Interaction, question: str = "", screenshot: discord.Attachment | None = None):
+    import base64
+    import wa_scout
+    await i.response.defer(thinking=True)
+    images = []
+    if screenshot is not None:
+        ctype = (screenshot.content_type or "").split(";")[0].lower() or "image/png"
+        if ctype in ("image/jpeg", "image/png", "image/gif", "image/webp") and screenshot.size <= 8_000_000:
+            try:
+                raw_bytes = await screenshot.read()
+                images.append({"mime": ctype, "data": base64.b64encode(raw_bytes).decode()})
+            except Exception as e:
+                print("ask_cmd screenshot read error:", e)
+    reply = await wa_scout.ask(rbx, f"discord:{i.user.id}", question, images, analyze_now=True)
+    text = discord_ai._discord_format(reply or "No response.")
+    chunks = discord_ai._chunks(text)
+    await i.followup.send(chunks[0], allowed_mentions=discord.AllowedMentions.none())
+    for extra in chunks[1:]:
+        await i.followup.send(extra, allowed_mentions=discord.AllowedMentions.none())
+
+
 @tree.command(description="Teach the AI: mark a game good or bad with a reason")
 @app_commands.choices(verdict=[app_commands.Choice(name="good", value="good"), app_commands.Choice(name="bad", value="bad")])
 async def teach(i: discord.Interaction, game: str, verdict: app_commands.Choice[str], reason: str):

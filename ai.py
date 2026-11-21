@@ -77,6 +77,75 @@ def _parse_json_object(raw: str, required_keys: tuple[str, ...]) -> dict | None:
     return None
 
 
+async def _call_gemini_json(
+    prompt: str,
+    required_keys: tuple[str, ...],
+    temperature: float = 0.3,
+    timeout_s: float = 10.0,
+) -> dict | None:
+    """Call Gemini (gemini-3-flash-preview / gemini-3.5-flash / etc.) and parse JSON response."""
+    try:
+        import wa_scout
+        keys = wa_scout._keys("gemini")
+        if not keys:
+            return None
+        models = list(dict.fromkeys([wa_scout.GEMINI_MODEL] + wa_scout.GEMINI_FALLBACKS))
+    except Exception:
+        import os
+        k = (os.getenv("GEMINI_API_KEY") or "").strip()
+        if not k:
+            return None
+        keys = [k]
+        models = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest"]
+
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": temperature,
+            "maxOutputTokens": 2000,
+            "responseMimeType": "application/json",
+        },
+    }
+    try:
+        async with aiohttp.ClientSession() as s:
+            for key in keys:
+                for model in models:
+                    if _model_cooldowns.get(f"gemini:{model}", 0.0) > time.time():
+                        continue
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+                    try:
+                        async with s.post(
+                            url,
+                            json=body,
+                            headers={"x-goog-api-key": key},
+                            timeout=aiohttp.ClientTimeout(total=timeout_s),
+                        ) as r:
+                            if r.status == 429:
+                                _model_cooldowns[f"gemini:{model}"] = time.time() + 65
+                                continue
+                            if r.status in (400, 404):
+                                _model_cooldowns[f"gemini:{model}"] = time.time() + 600
+                                continue
+                            if r.status != 200:
+                                continue
+                            d = await r.json(content_type=None)
+                            cand = (d.get("candidates") or [{}])[0]
+                            parts = (cand.get("content") or {}).get("parts") or []
+                            raw = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                            parsed = _parse_json_object(raw, required_keys)
+                            if parsed is not None:
+                                parsed["_model"] = f"gemini/{model}"
+                                return parsed
+                    except (asyncio.TimeoutError, aiohttp.ClientError):
+                        continue
+                    except Exception as e:
+                        print(f"Gemini AI warning on {model}:", e)
+                        continue
+    except Exception:
+        pass
+    return None
+
+
 async def _call_openrouter_json(
     prompt: str,
     required_keys: tuple[str, ...],
@@ -87,6 +156,25 @@ async def _call_openrouter_json(
 ) -> dict | None:
     global _daily_free_exhausted_until
     if not enabled():
+        return None
+    # 1. Try Gemini first (fastest, most accurate JSON output)
+    gem = await _call_gemini_json(prompt, required_keys, temperature=temperature, timeout_s=min(12.0, timeout_s + 2.0))
+    if gem is not None:
+        return gem
+    # 2. Try any other configured multi-provider AI from wa_scout (Groq, Cerebras, Mistral, GitHub, GLM)
+    try:
+        import wa_scout
+        other_providers = [p for p in wa_scout._providers() if p not in ("gemini", "openrouter")]
+        if other_providers:
+            raw = await wa_scout._call_free("Return ONLY valid JSON matching the requested schema.", [], prompt, [])
+            parsed = _parse_json_object(raw or "", required_keys)
+            if parsed is not None:
+                parsed["_model"] = other_providers[0]
+                return parsed
+    except Exception:
+        pass
+    # 3. Fallback to OpenRouter models
+    if not config.OPENROUTER_API_KEY:
         return None
     models = _ordered_models(max_models=max_models)
     if not models:
@@ -151,7 +239,14 @@ async def _call_openrouter_json(
 
 
 def enabled():
-    return bool(config.OPENROUTER_API_KEY)
+    try:
+        import wa_scout
+        if wa_scout.enabled():
+            return True
+    except Exception:
+        pass
+    import os
+    return bool(config.OPENROUTER_API_KEY or os.getenv("GEMINI_API_KEY"))
 
 
 def _feedback_block():
