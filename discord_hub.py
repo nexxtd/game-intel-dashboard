@@ -49,8 +49,16 @@ def save_subs(d: dict) -> None:
 
 
 def is_verified(member) -> bool:
-    names = {r.name.lower() for r in getattr(member, "roles", [])}
-    return config.VERIFIED_ROLE.lower() in names or "admin" in names
+    if getattr(getattr(member, "guild_permissions", None), "administrator", False):
+        return True
+    names = {r.name.lower() for r in getattr(member, "roles", []) if getattr(r, "name", None)}
+    if config.VERIFIED_ROLE.lower() in names or "admin" in names:
+        return True
+    try:
+        import auth
+        return auth.user_of_discord(member.id) is not None
+    except Exception:
+        return False
 
 
 async def _thread(client: discord.Client, tid: int):

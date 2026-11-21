@@ -1,9 +1,15 @@
-"""Vercel serverless entrypoint delegating all HTTP traffic to web.py's aiohttp app."""
+"""Vercel serverless entrypoint delegating all HTTP traffic to web.py's aiohttp app.
+
+Fast-paths Discord interactions (/api/discord/interactions) so PINGs and cold-start
+defers respond in milliseconds even while scout.db is still downloading from Turso.
+"""
 import asyncio
 import http.client
+import json
 import os
 import sys
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,28 +19,31 @@ if BASE_DIR not in sys.path:
 # Mark Vercel environment before importing db/web so writable paths use /tmp.
 os.environ.setdefault("VERCEL", "1")
 
-import web as web_app
+DEFAULT_DISCORD_PUBLIC_KEY = "04a879a952883d8d858fffd7b73058c821d3149daa6c9a3c62b845aaa16d0beb"
+EPHEMERAL_CMDS = frozenset({"leads", "script", "teach", "delete_deal", "dmmessage", "dmhistory", "analytics", "sendgame"})
 
 _LOCK = threading.Lock()
-_PORT = None
+_READY = threading.Event()
+_HOLDER: dict = {}
+_STARTED = False
 _HOP_BY_HOP = frozenset({"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"})
 
 
-def _ensure_backend_port() -> int:
-    global _PORT
-    if _PORT is not None:
-        return _PORT
+def _start_backend() -> None:
+    global _STARTED
+    if _STARTED:
+        return
     with _LOCK:
-        if _PORT is not None:
-            return _PORT
-        ready = threading.Event()
-        holder: dict = {}
+        if _STARTED:
+            return
+        _STARTED = True
 
         def _worker():
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
 
             async def _start():
+                import web as web_app
                 app = web_app.create_app()
                 runner = web_app.web.AppRunner(app)
                 await runner.setup()
@@ -43,36 +52,142 @@ def _ensure_backend_port() -> int:
                 sockets = getattr(site, "_server", None) and site._server.sockets
                 if not sockets:
                     raise RuntimeError("Failed to bind local aiohttp backend socket")
-                holder["port"] = sockets[0].getsockname()[1]
+                _HOLDER["port"] = int(sockets[0].getsockname()[1])
 
             try:
                 loop.run_until_complete(_start())
             except Exception as exc:
-                holder["err"] = exc
+                _HOLDER["err"] = exc
             finally:
-                ready.set()
-            if "port" in holder:
+                _READY.set()
+            if "port" in _HOLDER:
                 loop.run_forever()
 
-        t = threading.Thread(target=_worker, name="vercel-aiohttp-bridge", daemon=True)
-        t.start()
-        ready.wait(timeout=20)
-        if "err" in holder:
-            raise holder["err"]
-        if "port" not in holder:
-            raise TimeoutError("Timed out starting aiohttp backend")
-        _PORT = int(holder["port"])
-        return _PORT
+        threading.Thread(target=_worker, name="vercel-aiohttp-bridge", daemon=True).start()
+
+
+# Start warming the backend in the background immediately on container boot.
+_start_backend()
+
+
+def _ensure_backend_port(timeout: float = 45.0) -> int:
+    _start_backend()
+    _READY.wait(timeout=timeout)
+    if "err" in _HOLDER:
+        raise _HOLDER["err"]
+    if "port" not in _HOLDER:
+        raise TimeoutError("Timed out starting aiohttp backend")
+    return _HOLDER["port"]
+
+
+def _verify_discord(body: bytes, sig: str, ts: str) -> bool:
+    key = (os.getenv("DISCORD_PUBLIC_KEY") or DEFAULT_DISCORD_PUBLIC_KEY).strip()
+    if not (key and sig and ts):
+        return False
+    try:
+        from nacl.signing import VerifyKey
+        VerifyKey(bytes.fromhex(key)).verify(ts.encode() + body, bytes.fromhex(sig))
+        return True
+    except Exception:
+        return False
+
+
+def _cold_callback_body(payload: dict) -> dict | None:
+    t = payload.get("type")
+    data = payload.get("data") or {}
+    cid = data.get("custom_id", "")
+    if t == 2:
+        if data.get("name") in EPHEMERAL_CMDS:
+            return {"type": 5, "data": {"flags": 64}}
+        return {"type": 5}
+    if t == 3:
+        if cid == "dashy:link:connect":
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": "dashy:link:code",
+                    "title": "Connect your Dashy account",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "code",
+                            "label": "Link code from the website",
+                            "style": 1,
+                            "placeholder": "e.g. K7MX2Q",
+                            "min_length": 6,
+                            "max_length": 8,
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
+        if cid.startswith("lead:bad:"):
+            uid = cid.split(":")[2]
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": f"badmodal:{uid}",
+                    "title": "Why is it bad? (teaches the AI)",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "reason",
+                            "label": "Reason (e.g. clone, dead, IP risk)",
+                            "style": 1,
+                            "placeholder": "clone of Grow a Garden / stolen assets / dead ratio...",
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
+        if cid.startswith(("lead:skip:", "lead:remove:", "dm:again:")):
+            return {"type": 6}
+        if cid.startswith("lead:replied:"):
+            return {"type": 5}
+        return {"type": 5, "data": {"flags": 64}}
+    if t == 5:
+        return {"type": 5, "data": {"flags": 64}}
+    return None
+
+
+def _send_discord_callback(payload: dict, body: dict) -> bool:
+    url = f"https://discord.com/api/v10/interactions/{payload['id']}/{payload['token']}/callback"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "DiscordBot (https://game-intel-dashboard.vercel.app, 1.0)",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=4) as r:
+            return r.status < 300
+    except Exception as e:
+        print("cold callback failed:", repr(e))
+        return False
 
 
 class handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
-    def _proxy(self):
+    def _send_json(self, status: int, data: dict):
+        raw = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _proxy(self, req_body: bytes | None = None, extra_headers: dict | None = None):
         port = _ensure_backend_port()
-        length = int(self.headers.get("Content-Length") or 0)
-        req_body = self.rfile.read(length) if length > 0 else None
+        if req_body is None:
+            length = int(self.headers.get("Content-Length") or 0)
+            req_body = self.rfile.read(length) if length > 0 else None
 
         fwd_headers = {}
         for k, v in self.headers.items():
@@ -80,6 +195,8 @@ class handler(BaseHTTPRequestHandler):
             if kl in _HOP_BY_HOP or kl in ("host", "content-length", "accept-encoding"):
                 continue
             fwd_headers[k] = v
+        if extra_headers:
+            fwd_headers.update(extra_headers)
 
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=55)
         try:
@@ -104,6 +221,34 @@ class handler(BaseHTTPRequestHandler):
         self._proxy()
 
     def do_POST(self):
+        if self.path.split("?", 1)[0] == "/api/discord/interactions":
+            length = int(self.headers.get("Content-Length") or 0)
+            req_body = self.rfile.read(length) if length > 0 else b""
+            if not _verify_discord(
+                req_body,
+                self.headers.get("X-Signature-Ed25519", ""),
+                self.headers.get("X-Signature-Timestamp", ""),
+            ):
+                self.send_response(401)
+                self.end_headers()
+                self.wfile.write(b"invalid request signature")
+                return
+            payload = json.loads(req_body)
+            if payload.get("type") == 1:
+                self._send_json(200, {"type": 1})
+                return
+            _start_backend()
+            extra = {}
+            if not _READY.wait(timeout=1.2):
+                cb = _cold_callback_body(payload)
+                if cb and _send_discord_callback(payload, cb):
+                    if cb.get("type") == 9:
+                        self.send_response(202)
+                        self.end_headers()
+                        return
+                    extra["X-Discord-Predeferred"] = str(cb.get("type", 5))
+            self._proxy(req_body=req_body, extra_headers=extra)
+            return
         self._proxy()
 
     def do_PUT(self):

@@ -172,6 +172,11 @@ class DMView(discord.ui.View):
     def __init__(self, m: dict):
         super().__init__(timeout=900)
         self.m = m
+        uid = m.get("uid") or 0
+        kind = m.get("kind") or "opener"
+        var = m.get("variant") or 0
+        self.again.custom_id = f"dm:again:{uid}:{kind}:{var}"
+        self.contacted.custom_id = f"dm:contacted:{uid}"
         if not m.get("uid"):
             self.contacted.disabled = True
         if m.get("place"):

@@ -1,10 +1,13 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(encoding="utf-8-sig")
+for _k in list(os.environ):
+    if _k.startswith("\ufeff"):
+        os.environ.setdefault(_k.lstrip("\ufeff"), os.environ[_k])
 
-DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
-SCOUT_CHANNEL_ID = int(os.getenv("SCOUT_CHANNEL_ID") or 0)
+DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "").strip()
+SCOUT_CHANNEL_ID = int(os.getenv("SCOUT_CHANNEL_ID") or 1569749508794093708)
 DEALS_CHANNEL_ID = int(os.getenv("DEALS_CHANNEL_ID") or 1569080383457464472)
 HELP_CHANNEL_ID = int(os.getenv("HELP_CHANNEL_ID") or 1573287832976494642)  # #ask-the-bot: questions get a thread + AI answer
 HELP_ROLES = {r.strip().lower() for r in (os.getenv("HELP_ROLES") or "Admin,Verified").split(",") if r.strip()}

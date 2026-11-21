@@ -1,18 +1,16 @@
 """Run the Discord bot on Vercel (serverless) with no gateway connection.
 
-Discord POSTs each slash command / button / modal to /api/discord/interactions.
+Discord POSTs each slash command / button / select menu / modal to /api/discord/interactions.
 The request's signature is checked, then it becomes a real discord.Interaction, and
-the same handlers from bot.py run (embeds, buttons, defer/followups and all).
-The 45s auto-scan becomes /api/cron/scan, called by Vercel Cron or any external pinger.
-
-Vercel env vars:
-  DISCORD_TOKEN, DISCORD_PUBLIC_KEY (Developer Portal > General Information),
-  CRON_SECRET (any random string; protects /api/cron/scan), SCOUT_CHANNEL_ID
+the same handlers from bot.py, dm_bot.py, analytics.py, and discord_hub.py run.
+The auto-scan + message poll runs at /api/cron/scan, called by cron-job.org / Vercel Cron.
 """
 import asyncio
+import hmac
 import json
 import os
 
+import aiohttp
 import discord
 from aiohttp import web
 from nacl.exceptions import BadSignatureError
@@ -20,33 +18,41 @@ from nacl.signing import VerifyKey
 
 import config
 
+DEFAULT_PUBLIC_KEY = "04a879a952883d8d858fffd7b73058c821d3149daa6c9a3c62b845aaa16d0beb"
+DEFAULT_APP_ID = 1569749094870814720
+EPHEMERAL_CMDS = frozenset({"leads", "script", "teach", "delete_deal", "dmmessage", "dmhistory", "analytics", "sendgame"})
+
 _ready_lock = asyncio.Lock()
 _bot = None
 
 
-async def get_bot(app_id: int | None = None):
-    """Import bot.py once and give its HTTP client the token (REST only, no gateway).
-    No network calls here, so a cold start stays under Discord's 3-second limit."""
+async def get_bot(app_id: int | str | None = None):
+    """Import bot.py once and initialize its REST HTTPClient without blocking on network calls."""
     global _bot
     if _bot is not None:
         return _bot
     async with _ready_lock:
         if _bot is not None:
             return _bot
-        import aiohttp
         import bot
         import web as web_mod
         c = bot.client
+        aid = int(app_id or DEFAULT_APP_ID)
         if not c.http.token:
-            c.http.token = config.DISCORD_TOKEN
-            c.http._HTTPClient__session = aiohttp.ClientSession()
-            if app_id:
-                c._connection.application_id = int(app_id)
-            else:
-                data = await c.http.request(discord.http.Route("GET", "/users/@me"))
-                c._connection.user = discord.ClientUser(state=c._connection, data=data)
-                app = await c.http.application_info()
-                c._connection.application_id = int(app["id"])
+            c.http.connector = aiohttp.TCPConnector(limit=0)
+            c.http._HTTPClient__session = aiohttp.ClientSession(
+                connector=c.http.connector,
+                cookie_jar=aiohttp.DummyCookieJar(),
+            )
+            c.http._global_over = asyncio.Event()
+            c.http._global_over.set()
+            c.http.token = config.DISCORD_TOKEN.strip()
+        c._connection.application_id = aid
+        if c._connection.user is None:
+            c._connection.user = discord.ClientUser(
+                state=c._connection,
+                data={"id": str(aid), "username": "Dashy", "discriminator": "0", "avatar": None, "bot": True},
+            )
         web_mod.set_bot(bot)
         import discord_hub   # persistent panels (#scout-snipe alerts menu, #welcome connect buttons)
         for v in (discord_hub.AlertsView(), discord_hub.WelcomeView()):
@@ -59,7 +65,7 @@ async def get_bot(app_id: int | None = None):
 
 
 def _verify(request_body: bytes, sig: str, ts: str) -> bool:
-    key = os.getenv("DISCORD_PUBLIC_KEY", "")
+    key = (os.getenv("DISCORD_PUBLIC_KEY") or DEFAULT_PUBLIC_KEY).strip()
     if not (key and sig and ts):
         return False
     try:
@@ -69,14 +75,39 @@ def _verify(request_body: bytes, sig: str, ts: str) -> bool:
         return False
 
 
-ACK_DEADLINE = 2.0   # Discord gives 3s to acknowledge; auto-defer if handlers haven't by then
+ACK_DEADLINE = 1.6   # Discord gives 3s to acknowledge; auto-defer if handlers haven't by then
+
+
+def _defer_spec(payload: dict) -> tuple[int, bool] | None:
+    """Return (callback_type, ephemeral) for auto-deferring, or None if interaction opens a modal / autocomplete."""
+    t = payload.get("type")
+    data = payload.get("data") or {}
+    cid = data.get("custom_id", "")
+    if t == 2:
+        return (5, data.get("name") in EPHEMERAL_CMDS)
+    if t == 3:
+        if cid == "dashy:link:connect" or cid.startswith("lead:bad:"):
+            return None
+        if cid.startswith(("lead:skip:", "lead:remove:", "dm:again:")):
+            return (6, False)
+        if cid.startswith("lead:replied:"):
+            return (5, False)
+        return (5, True)
+    if t == 5:
+        return (5, True)
+    return None
 
 
 class _AfterDefer:
     """Stands in for i.response once we've auto-deferred: the handler's normal calls still work."""
 
-    def __init__(self, i: discord.Interaction, real):
-        self._i, self._real = i, real
+    def __init__(self, i: discord.Interaction, real, defer_type: int = 5):
+        self._i, self._real, self._dtype = i, real, defer_type
+        real._response_type = (
+            discord.InteractionResponseType.deferred_message_update
+            if defer_type == 6
+            else discord.InteractionResponseType.deferred_channel_message
+        )
 
     def is_done(self):
         return True
@@ -91,7 +122,7 @@ class _AfterDefer:
     async def send_message(self, content=None, **k):
         k = {x: v for x, v in k.items() if x in ("embed", "embeds", "view", "ephemeral", "file", "files",
                                                   "allowed_mentions", "suppress_embeds", "silent")}
-        return await self._i.followup.send(content or discord.utils.MISSING, **k)
+        return await self._i.followup.send(content if content is not None else discord.utils.MISSING, **k)
 
     async def edit_message(self, **k):
         k = {x: v for x, v in k.items() if x in ("content", "embed", "embeds", "view", "attachments",
@@ -99,27 +130,36 @@ class _AfterDefer:
         return await self._i.edit_original_response(**k)
 
     async def send_modal(self, modal):
-        await self._i.followup.send("Discord was too slow to open the form, please click again.", ephemeral=True)
+        await self._i.followup.send("Please click the button again to open the form.", ephemeral=True)
 
     def __getattr__(self, name):
         return getattr(self._real, name)
 
 
-async def _raw_defer(payload: dict, session) -> bool:
-    """Acknowledge with plain HTTP (works even before bot.py has finished importing)."""
-    kind = 6 if payload.get("type") == 3 else 5   # buttons/menus: silent; commands/forms: "thinking…"
+async def _raw_defer(payload: dict, session: aiohttp.ClientSession) -> int:
+    """Acknowledge with plain HTTP. Returns callback type (5 or 6) on success, 0 on failure."""
+    spec = _defer_spec(payload)
+    if not spec:
+        return 0
+    kind, eph = spec
+    body: dict = {"type": kind}
+    if kind == 5 and eph:
+        body["data"] = {"flags": 64}
     url = f"https://discord.com/api/v10/interactions/{payload['id']}/{payload['token']}/callback"
     try:
-        async with session.post(url, json={"type": kind}) as r:
-            return r.status < 300
+        async with session.post(url, json=body) as r:
+            return kind if r.status < 300 else 0
     except Exception as e:
         print("raw defer failed:", repr(e))
-        return False
+        return 0
 
 
 async def _ensure_guild(c, payload: dict):
     gid = payload.get("guild_id")
-    if gid and c._connection._get_guild(int(gid)) is None:
+    if not gid:
+        return
+    g = c._connection._get_guild(int(gid))
+    if g is None or not getattr(g, "_roles", None):
         try:
             c._connection._add_guild(await c.fetch_guild(int(gid)))
         except Exception as e:
@@ -128,41 +168,80 @@ async def _ensure_guild(c, payload: dict):
 
 def _modal_text(payload: dict) -> str:
     text = ""
-    for row in payload["data"].get("components", []):
+    for row in (payload.get("data") or {}).get("components", []):
         for comp in row.get("components", []):
             text = comp.get("value") or text
     return text
 
 
-async def _dispatch(bot, payload: dict, deferred: asyncio.Event):
+async def _handle_dm_button(i: discord.Interaction, cid: str):
+    import db
+    import dm_bot
+    parts = cid.split(":")
+    action = parts[1] if len(parts) > 1 else ""
+    uid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+    if action == "contacted":
+        if uid:
+            db.set_status(uid, "contacted", f"DM sent via DM bot by {i.user}")
+        gname = (db.get_game_meta(uid) or {}).get("name") or f"Game {uid}"
+        await i.response.send_message(f"Lead **{gname}** → contacted (synced to the website).", ephemeral=True)
+    elif action == "again":
+        kind = parts[3] if len(parts) > 3 else "opener"
+        var = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0
+        await i.response.defer()
+        target = f"u:{uid}" if uid else ""
+        m = await dm_bot.build_message(target, kind, "", variant=var + 1)
+        dm_bot.log_dm(m["uid"], m["game"], m["owner"], m["kind"], m["text"], "dm-bot", str(i.user))
+        await i.edit_original_response(embed=dm_bot.fmt(m), view=dm_bot.DMView(m))
+
+
+async def _dispatch(bot, payload: dict, predeferred_type: int):
     c = bot.client
-    await _ensure_guild(c, payload)
-    i = discord.Interaction(data=payload, state=c._connection)
-    if deferred.is_set():
-        i._cs_response = _AfterDefer(i, i.response)
-
-    async def guard():   # if the handler is slow to answer, acknowledge for it
-        await asyncio.sleep(max(0.1, ACK_DEADLINE - (asyncio.get_running_loop().time() - _t0[id(payload)])))
-        if not i.response.is_done():
-            try:
-                if payload.get("type") == 3:
-                    await i.response.defer()
-                else:
-                    await i.response.defer(thinking=True)
-                i._cs_response = _AfterDefer(i, i.response)
-            except Exception:
-                pass
-
-    g = asyncio.create_task(guard())
     t = payload.get("type")
     data = payload.get("data") or {}
     cid = data.get("custom_id", "")
+
+    # Only dashy: panels/modals need guild roles (for Verified role assignment).
+    if cid.startswith("dashy:"):
+        await _ensure_guild(c, payload)
+
+    i = discord.Interaction(data=payload, state=c._connection)
+    if predeferred_type:
+        i._cs_response = _AfterDefer(i, i.response, predeferred_type)
+
+    spec = _defer_spec(payload)
+
+    async def guard():   # if the handler is slow to answer, acknowledge for it before Discord's 3s cutoff
+        if not spec:
+            return
+        await asyncio.sleep(max(0.05, ACK_DEADLINE - (asyncio.get_running_loop().time() - _t0[id(payload)])))
+        if not i.response.is_done():
+            try:
+                dtype, eph = spec
+                if dtype == 6:
+                    await i.response.defer()
+                else:
+                    await i.response.defer(thinking=True, ephemeral=eph)
+                i._cs_response = _AfterDefer(i, i.response, dtype)
+            except Exception as e:
+                print("guard defer notice:", repr(e))
+
+    g = asyncio.create_task(guard())
     try:
+        try:
+            import shared
+            if shared.enabled() and (i.response.is_done() or t in (2, 5)):
+                await asyncio.to_thread(shared.pull)
+        except Exception:
+            pass
+
         if t in (2, 4):  # slash command / autocomplete
             await bot.tree._call(i)
         elif t == 3:     # buttons and select menus
             if cid.startswith("lead:"):
                 await bot.on_interaction(i)
+            elif cid.startswith("dm:"):
+                await _handle_dm_button(i, cid)
             else:
                 c._connection._view_store.dispatch_view(data.get("component_type", 2), cid, i)
         elif t == 5:     # modal submit
@@ -189,7 +268,7 @@ async def _dispatch(bot, payload: dict, deferred: asyncio.Event):
 
 
 _t0: dict = {}
-_raw_session = None
+_raw_session: aiohttp.ClientSession | None = None
 
 
 async def handle_interactions(request: web.Request):
@@ -203,49 +282,102 @@ async def handle_interactions(request: web.Request):
         return web.json_response({"type": 1})
     loop = asyncio.get_running_loop()
     _t0[id(payload)] = loop.time()
-    deferred = asyncio.Event()
+    pre = int(request.headers.get("X-Discord-Predeferred") or 0)
     try:
         boot = asyncio.create_task(get_bot(payload.get("application_id")))
         done, _ = await asyncio.wait({boot}, timeout=ACK_DEADLINE)
-        if not done:   # cold start: acknowledge now, finish the work after
-            import aiohttp
+        if not done and not pre:   # cold start: acknowledge now, finish the work after
             if _raw_session is None:
                 _raw_session = aiohttp.ClientSession()
-            if await _raw_defer(payload, _raw_session):
-                deferred.set()
+            pre = await _raw_defer(payload, _raw_session)
         bot = await boot
-        # Handlers acknowledge via Discord's callback API, then keep working in this same
-        # invocation until the embed is sent (up to Vercel maxDuration).
-        await _dispatch(bot, payload, deferred)
+        await _dispatch(bot, payload, pre)
     except Exception as e:
+        import traceback
         print("interaction error:", repr(e))
+        traceback.print_exc()
     finally:
         _t0.pop(id(payload), None)
     return web.Response(status=202)
 
 
 async def handle_cron_scan(request: web.Request):
-    secret = os.getenv("CRON_SECRET", "")
-    got = request.headers.get("Authorization", "").removeprefix("Bearer ") or request.query.get("key", "")
-    if not secret or got != secret:
+    keys = [k for k in ((os.getenv("CRON_SECRET") or "").strip(), (os.getenv("N8N_KEY") or "").strip()) if k]
+    auth_h = request.headers.get("Authorization", "")
+    got = [request.query.get("key", ""), auth_h.removeprefix("Bearer "), request.headers.get("X-N8N-Key", "")]
+    if not keys or not any(hmac.compare_digest(k.encode(), g.strip().encode()) for k in keys for g in got if g):
         return web.Response(status=401, text="unauthorized")
+
     bot = await get_bot()
-    from engine import run_scan, analyze
-    ch = bot.client.get_partial_messageable(int(config.SCOUT_CHANNEL_ID))
+    try:
+        import shared
+        if shared.enabled():
+            await asyncio.to_thread(shared.pull)
+    except Exception:
+        pass
+
+    from engine import run_scan, analyze, rbx
+    import db
+    import discord_hub
+    import picker
+    import pipeline
+
     found = await run_scan(limit=6, only_new=True)
     sent = 0
+    ch = bot.client.get_partial_messageable(int(config.SCOUT_CHANNEL_ID)) if config.SCOUT_CHANNEL_ID else None
     for r in found:
-        deep_r = await analyze(r["game"]["id"], r["game"], deep=True)
+        uid = r["game"]["id"]
+        deep_r = await analyze(uid, r["game"], deep=True)
         if deep_r:
             r.update(deep_r)
+            if db.get_lead(uid):
+                pipeline.save_intel(uid, deep_r)
+        v_key = r.get("view_key")
         label = r.get("view") or "Alert"
         try:
-            await ch.send(content=f"🚨 **NEW {label.upper()} ALERT!**", embed=bot.build_embed(r),
-                          view=bot.lead_view(r["game"]["id"]))
-            sent += 1
-        except Exception as e:
-            print("cron send error:", repr(e))
-    return web.json_response({"found": len(found), "sent": sent})
+            pick = picker.score(r["game"])
+        except Exception:
+            pick = None
+        hot = pick and config.HOT_PICK_SCORE and pick["ai_score"] >= config.HOT_PICK_SCORE
+        delivered = 0
+        if hot:
+            why = ", ".join(pick["why"][:2])
+            delivered += await discord_hub.deliver(
+                bot.client, "hot",
+                f"⚡ **HOT PICK {pick['ai_score']}/100**\nThe AI rates this new game highly"
+                f"{f' ({why})' if why else ''}. Reach the owner before other scouts do.",
+                bot.build_embed(r), lambda uid=uid: bot.lead_view(uid)
+            )
+        if v_key:
+            delivered += await discord_hub.deliver(
+                bot.client, v_key,
+                f"🚨 **NEW {label.upper()} ALERT!**\nA new game has just been added to **{label}**!",
+                bot.build_embed(r), lambda uid=uid: bot.lead_view(uid)
+            )
+        if delivered == 0 and ch is not None:
+            try:
+                await ch.send(content=f"🚨 **NEW {label.upper()} ALERT!**", embed=bot.build_embed(r),
+                              view=bot.lead_view(uid))
+                delivered = 1
+            except Exception as e:
+                print("cron send error:", repr(e))
+        sent += delivered
+
+    poll_res = None
+    try:
+        import discord_poll
+        poll_res = await discord_poll.poll(rbx)
+    except Exception as e:
+        print("cron discord_poll error:", repr(e))
+
+    try:
+        import shared
+        if shared.enabled():
+            await asyncio.to_thread(shared.flush)
+    except Exception:
+        pass
+
+    return web.json_response({"found": len(found), "sent": sent, "poll": poll_res})
 
 
 async def register_commands():
@@ -258,4 +390,3 @@ async def register_commands():
 
 if __name__ == "__main__":
     asyncio.run(register_commands())
-
