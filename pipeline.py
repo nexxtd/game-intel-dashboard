@@ -477,7 +477,15 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
         if status != "new" and not visible_to(o, user_id):
             continue
         info = game_info(uid)
-        g = meta_map.get(uid) or db.get_game_cache(uid) or {"id": uid, "name": info["name"], "playing": info["ccu"], "visits": info["visits"]}
+        g = db.get_game_cache(uid) or meta_map.get(uid) or {"id": uid, "name": info["name"], "playing": info["ccu"], "visits": info["visits"]}
+        # Uncontacted queue games ("new") that dropped below CCU floor or exceeded MAX_VISITS get auto-removed
+        if status == "new":
+            import sniper
+            if sniper.blocked(g):
+                db.DB.execute("DELETE FROM leads WHERE universe_id=? AND status='new'", (uid,))
+                db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
+                db.DB.commit()
+                continue
         ai_sc = info["score"] or 50
         ai_why = []
         if picker is not None:

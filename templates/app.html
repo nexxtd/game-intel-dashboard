@@ -2545,7 +2545,12 @@ async function delStudio(i) { const name = S.settings.studios[i].name; if (!conf
 
 // ================= boot =================
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== S.page && ['home','focus','picks','watch','find','outreach','deals','settings','discover'].includes(h)) go(h); });
-setInterval(() => loadBoard(), 60000);   // each page loads its own data when opened
+setInterval(() => {
+  loadBoard();
+  if (S.page === 'find' || (S.page === 'discover' && S.dtab === 'find')) loadGames((S.games && S.games.page) || 1);
+  if (S.page === 'picks' || (S.page === 'discover' && S.dtab === 'picks')) loadPicks();
+  if (S.page === 'claude') loadClaude();
+}, 30000);   // auto-refresh live game stats and remove disqualified games every 30s
 
 // ===================== REDESIGN v2: Today, simpler nav, Discover tabs, quick search =====================
 IC.home = '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>';

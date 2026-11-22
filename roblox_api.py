@@ -295,26 +295,33 @@ class Roblox:
         return resolved_uid
 
     # ---------- data ----------
-    async def games(self, universe_ids: list[int]) -> list[dict]:
+    async def games(self, universe_ids: list[int], live_only: bool = False) -> list[dict]:
         if not universe_ids:
             return []
         # Roblox games endpoint limits universeIds to 50 max per request
-        ids_to_fetch = list(dict.fromkeys(universe_ids))[:300]
+        ids_to_fetch = list(dict.fromkeys(int(u) for u in universe_ids if u))[:300]
         chunks = [ids_to_fetch[i:i + 50] for i in range(0, len(ids_to_fetch), 50)]
         out = []
         found_ids = set()
+        failed_ids = []
 
-        for c_ids in chunks:
+        for idx, c_ids in enumerate(chunks):
             chunk_str = ",".join(map(str, c_ids))
             d = await self.get("https://games.roblox.com/v1/games", universeIds=chunk_str)
             if d and "data" in d:
                 for g in d["data"]:
                     out.append(g)
                     found_ids.add(g.get("id"))
-            await asyncio.sleep(0.35)
+            else:
+                failed_ids.extend(c_ids)
+            if idx < len(chunks) - 1:
+                await asyncio.sleep(0.12)
 
-        # Fast batch fallback to local games_cache / games_meta if Roblox rate-limits public /v1/games
-        missing = [uid for uid in universe_ids if uid not in found_ids]
+        if live_only and not failed_ids:
+            return out
+
+        # Fast batch fallback to local games_cache / games_meta only for chunks where Roblox rate-limited/failed
+        missing = failed_ids if live_only else [uid for uid in ids_to_fetch if uid not in found_ids]
         if missing:
             import db
             cached_batch = db.get_games_cache_batch(missing)

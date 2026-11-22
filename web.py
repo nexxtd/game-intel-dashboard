@@ -97,16 +97,21 @@ async def api_games(request: web.Request) -> web.Response:
 
     games = await sniper.pool(rbx)
     filtered = sniper.apply(view, games, sort=sort)
+    if filtered:
+        cand_uids = [item[0]["id"] for item in filtered[:100] if item[0].get("id")]
+        await sniper.sync_live_games(rbx, cand_uids, max_age=25.0)
+        games = await sniper.pool(rbx)
+        filtered = sniper.apply(view, games, sort=sort)
     rejected_set = db.all_rejected_uids()
 
     all_qualifying = []
     for item in filtered:
         g = item[0]
-        if g["id"] in rejected_set or db.is_game_rejected(g["id"]):
+        if g["id"] in rejected_set or db.is_game_rejected(g["id"]) or sniper.blocked(g, rejected_set=rejected_set):
             continue
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v > config.MAX_VISITS or ccu < config.MIN_CCU:
+        if v > config.MAX_VISITS or (ccu < config.MIN_CCU and not sniper._early_gem(g)):
             continue
         lead = db.get_lead(g["id"])
         if not show_contacted and lead and lead[3] == "contacted":
@@ -329,6 +334,9 @@ async def api_leads(request: web.Request) -> web.Response:
     sort = request.query.get("sort", "score").strip().lower()
     if sort not in ("score", "ccu"):
         sort = "score"
+    pre_rows = db.leads(st)
+    if pre_rows:
+        await sniper.sync_live_games(rbx, [r[0] for r in pre_rows[:120]], max_age=25.0)
     rows = db.leads(st)
     me = _user_id(request)
     claimed = dict(db.DB.execute("SELECT universe_id, contacted_by FROM outreach WHERE contacted_by IS NOT NULL").fetchall())
@@ -869,7 +877,12 @@ async def api_picks(request: web.Request) -> web.Response:
     except ValueError:
         n = 30
     picker.ensure_trained()
-    rows = picker.picks(games, n, request.query.get("sort", "payout"))
+    sort_mode = request.query.get("sort", "payout")
+    initial_rows = picker.picks(games, min(100, n + 20), sort_mode)
+    if initial_rows:
+        await sniper.sync_live_games(rbx, [r["uid"] for r in initial_rows if r.get("uid")], max_age=25.0)
+        games = await sniper.pool(rbx)
+    rows = picker.picks(games, n, sort_mode)
     return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
 
 
@@ -877,7 +890,7 @@ CLAUDE_PICKS_PATH = os.path.join(BASE_DIR, "claude_picks.json")
 
 
 async def api_claude_picks(request: web.Request) -> web.Response:
-    """Claude's hand-reviewed list of games to scout. Games you've since contacted, skipped or rejected drop out."""
+    """Claude's hand-reviewed list of games to scout. Live-updates stats and drops games that no longer qualify."""
     try:
         with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
             data = json.load(f)
@@ -890,20 +903,44 @@ async def api_claude_picks(request: web.Request) -> web.Response:
             hidden |= await asyncio.to_thread(egm_feed.hidden)
     except Exception as e:
         print("egm_feed hidden:", e)
+    raw_picks = data.get("picks", [])
+    cand_uids = [int(p["uid"]) for p in raw_picks if p.get("uid") and int(p["uid"]) not in hidden]
+    live_map = await sniper.sync_live_games(rbx, cand_uids, max_age=25.0) if cand_uids else {}
     out = []
-    for p in data.get("picks", []):
-        lead = db.get_lead(p["uid"])
+    for p in raw_picks:
+        uid = int(p["uid"])
+        lead = db.get_lead(uid)
         st = (lead or {}).get("status") if isinstance(lead, dict) else (lead[3] if lead else None)
-        if p["uid"] in hidden or st in ("contacted", "bad", "declined", "deal") or db.is_dismissed(p["uid"]):
+        if uid in hidden or st in ("contacted", "bad", "declined", "deal") or db.is_dismissed(uid):
             continue
+        live_g = live_map.get(uid) or db.get_game_cache(uid) or db.get_game_meta(uid)
+        if live_g:
+            if sniper.blocked(live_g, rejected_set=hidden):
+                continue
+            ccu = int(live_g.get("playing") or 0)
+            visits = int(live_g.get("visits") or 0)
+            if visits > config.MAX_VISITS or (ccu < config.MIN_CCU and not sniper._early_gem(live_g)):
+                continue
+            per_m = int(round(ccu / (visits / 1_000_000))) if visits > 0 else 0
+            p = {
+                **p,
+                "name": live_g.get("name") or p.get("name"),
+                "ccu": ccu,
+                "visits": visits,
+                "per_m": per_m,
+            }
         out.append({**p, "lead_status": st})
     import cloud_sync
-    return web.json_response({**data, "shared": cloud_sync.enabled(), "picks": out, "total": len(data.get("picks", [])), "hidden": len(data.get("picks", [])) - len(out)})
+    return web.json_response({**data, "shared": cloud_sync.enabled(), "picks": out, "total": len(raw_picks), "hidden": len(raw_picks) - len(out)})
 
 
 async def api_picks_next(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
     nxt = picker.next_to_label(games)
+    if nxt and nxt.get("uid"):
+        await sniper.sync_live_games(rbx, [int(nxt["uid"])], max_age=20.0)
+        games = await sniper.pool(rbx)
+        nxt = picker.next_to_label(games)
     return web.json_response({"game": nxt, "status": picker.status()})
 
 
@@ -1201,11 +1238,24 @@ async def api_public_showcase(request: web.Request) -> web.Response:
         hidden = await _in_thread(auth.showcase_hidden)
     except Exception:
         hidden = set()
+    cand_uids = [int(p["uid"]) for p in picks if p.get("uid") and int(p["uid"]) not in hidden][:30]
+    live_map = await sniper.sync_live_games(rbx, cand_uids, max_age=60.0) if cand_uids else {}
     for p in sorted(picks, key=lambda x: -(x.get("ai") or 0)):
-        if int(p.get("uid") or 0) in hidden or int(p.get("place_id") or 0) in hidden:
+        uid = int(p.get("uid") or 0)
+        if uid in hidden or int(p.get("place_id") or 0) in hidden:
             continue
-        lead = db.get_lead(p.get("uid"))
+        lead = db.get_lead(uid)
         if lead and lead[3] not in ("new",):   # in someone's pipeline (or skipped): keep it private
+            continue
+        live_g = live_map.get(uid)
+        if live_g:
+            if sniper.blocked(live_g):
+                continue
+            ccu = int(live_g.get("playing") or 0)
+            visits = int(live_g.get("visits") or 0)
+            per_m = int(round(ccu / (visits / 1_000_000))) if visits > 0 else 0
+            p = {**p, "name": live_g.get("name") or p.get("name"), "ccu": ccu, "visits": visits, "per_m": per_m}
+        elif uid in cand_uids:
             continue
         if not p.get("name") or not p.get("ccu"):
             continue
@@ -1254,6 +1304,14 @@ async def api_desk(request: web.Request) -> web.Response:
     sort = request.query.get("sort", "fit").strip().lower()
     if sort not in ("fit", "ccu"):
         sort = "fit"
+    active_uids = [
+        r[0]
+        for r in db.DB.execute(
+            "SELECT universe_id FROM leads WHERE status NOT IN ('bad','declined','deal') ORDER BY updated_ts DESC LIMIT 120"
+        ).fetchall()
+    ]
+    if active_uids:
+        await sniper.sync_live_games(rbx, active_uids, max_age=25.0)
     return web.json_response(pipeline.board(queue_size=n, sort=sort, user_id=_user_id(request)))
 
 

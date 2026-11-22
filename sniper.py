@@ -154,7 +154,7 @@ def purge_bad_from_cache():
 _initial_rejected = db.all_rejected_uids()
 _initial_cached = [g for g in db.load_games_cache(min_ccu=min(config.MIN_CCU, 40), min_visits=min(config.MIN_VISITS, 5_000), limit=3500) if not blocked(g, rejected_set=_initial_rejected)]
 _cache = {
-    "ts": time.time() if _initial_cached else 0,
+    "ts": 0,  # Force background refresh on first request so stale DB snapshots update immediately
     "games": _initial_cached,
     "lock": asyncio.Lock(),
     "refreshing": False
@@ -166,8 +166,85 @@ try:
 except Exception:
     _known_big_ids = set()
 
-EVALUATED_TTL_S = 4 * 3600
+EVALUATED_TTL_S = 180
 _evaluated_ts: dict[int, float] = {}
+_live_ts: dict[int, float] = {}
+_live_lock: asyncio.Lock | None = None
+
+
+def _evict_disqualified(uids: set[int] | list[int]) -> int:
+    """Remove games that no longer qualify from in-memory pool, games_cache, and uncontacted leads queue."""
+    uid_set = {int(u) for u in uids if u}
+    if not uid_set:
+        return 0
+    if _cache.get("games"):
+        _cache["games"] = [g for g in _cache["games"] if g.get("id") not in uid_set]
+    removed = 0
+    for uid in uid_set:
+        cur = db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
+        removed += cur.rowcount or 0
+        # Also remove from leads if it hasn't been contacted/claimed yet (status == 'new')
+        db.DB.execute("DELETE FROM leads WHERE universe_id=? AND status='new'", (uid,))
+    db.DB.commit()
+    return removed
+
+
+async def sync_live_games(rbx, uids: list[int], max_age: float = 30.0) -> dict[int, dict]:
+    """Fetch live CCU/visits from Roblox for `uids` older than `max_age` seconds.
+    Updates live stats in memory + SQLite, and immediately removes any game that dropped
+    below the CCU floor, exceeded MAX_VISITS, or was deleted/blocked."""
+    global _live_lock
+    if _live_lock is None:
+        _live_lock = asyncio.Lock()
+    now = time.time()
+    clean_uids = list(dict.fromkeys(int(u) for u in uids if u))
+    if not clean_uids:
+        return {}
+    stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:150]
+    if stale:
+        async with _live_lock:
+            now = time.time()
+            stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:150]
+            if stale:
+                live_list = await rbx.games(stale, live_only=True)
+                if live_list:
+                    now_ts = int(now)
+                    db.save_games_meta(live_list)
+                    snaps = [(g["id"], now_ts, g.get("playing") or 0, g.get("visits") or 0) for g in live_list if g.get("id")]
+                    db.batch_snapshot(snaps)
+                    rejected_set = db.all_rejected_uids()
+                    valid_games = []
+                    bad_uids = set()
+                    returned_ids = set()
+                    for u in stale:
+                        _live_ts[u] = now
+                    for g in live_list:
+                        gid = g.get("id")
+                        if not gid:
+                            continue
+                        returned_ids.add(gid)
+                        if (g.get("visits") or 0) > config.MAX_VISITS:
+                            _known_big_ids.add(gid)
+                        if blocked(g, rejected_set=rejected_set):
+                            bad_uids.add(gid)
+                        else:
+                            valid_games.append(g)
+                    # Any game that failed blocked() (dead CCU, >1M visits, rejected) is evicted immediately
+                    if bad_uids:
+                        _evict_disqualified(bad_uids)
+                    if valid_games:
+                        db.save_games_cache(valid_games)
+                        existing_map = {g["id"]: g for g in (_cache.get("games") or []) if g.get("id") not in bad_uids}
+                        for g in valid_games:
+                            existing_map[g["id"]] = g
+                        _cache["games"] = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
+    pool_map = {g["id"]: g for g in (_cache.get("games") or [])}
+    out = {}
+    for u in clean_uids:
+        g = pool_map.get(u) or db.get_game_cache(u)
+        if g:
+            out[u] = g
+    return out
 
 
 def _mark_evaluated(uids, now: float | None = None):
@@ -307,7 +384,21 @@ async def refresh_pool(rbx, force=False):
         # 2. Any games >= 1M visits or < 50 CCU
         # 3. Any games previously marked as Bad Pick by human scout
         rejected_set = db.all_rejected_uids()
-        clean_games = [g for g in games if not blocked(g, rejected_set=rejected_set)]
+        clean_games = []
+        disqualified_ids = set()
+        for g in games:
+            gid = g.get("id")
+            if not gid:
+                continue
+            _live_ts[gid] = now
+            if blocked(g, rejected_set=rejected_set):
+                disqualified_ids.add(gid)
+            else:
+                clean_games.append(g)
+
+        if disqualified_ids:
+            _evict_disqualified(disqualified_ids)
+
         # Young games below the lead floor go to the watchlist so they're tracked until they break out
         try:
             import watch
@@ -315,8 +406,12 @@ async def refresh_pool(rbx, force=False):
         except Exception as e:
             print("watch consider error:", e)
 
-        # Merge with existing cache to continuously accumulate discovery pool
-        existing_map = {g["id"]: g for g in (_cache.get("games") or [])}
+        # Merge with existing cache, removing any game that was disqualified or rejected
+        existing_map = {
+            g["id"]: g
+            for g in (_cache.get("games") or [])
+            if g.get("id") not in disqualified_ids and not blocked(g, rejected_set=rejected_set)
+        }
         for g in clean_games:
             existing_map[g["id"]] = g
         # Keep clean qualifying games sorted by playing
