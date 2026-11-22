@@ -80,11 +80,25 @@ def _refresh_extra() -> None:
     except Exception as e:  # noqa: BLE001
         print("egm_feed: could not read Turso:", e)
         return
+    import config
     import db
     import sniper
-    fresh = [r["game"] for r in rows if r["kind"] in ("pool", "pick") and r["game"].get("id")]
-    young = [r["game"] for r in rows if r["kind"] == "watch" and r["game"].get("id")]
-    votes = {r["uid"]: r["votes"] for r in rows if r.get("votes")}
+    all_fresh = [r["game"] for r in rows if r["kind"] in ("pool", "pick") and r["game"].get("id")]
+    all_young = [r["game"] for r in rows if r["kind"] == "watch" and r["game"].get("id")]
+    blocked_egm = [
+        g["id"]
+        for g in (all_fresh + all_young)
+        if g.get("id") and config.check_blocked(g.get("name") or "", g.get("description") or "")[0]
+    ]
+    if blocked_egm:
+        try:
+            delete(blocked_egm, why="blocked holiday/religious content")
+        except Exception:
+            pass
+    blocked_set = set(blocked_egm)
+    fresh = [g for g in all_fresh if g["id"] not in blocked_set]
+    young = [g for g in all_young if g["id"] not in blocked_set]
+    votes = {r["uid"]: r["votes"] for r in rows if r.get("votes") and r["uid"] not in blocked_set}
     try:
         db.save_games_meta(fresh + young)
         if votes:

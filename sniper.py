@@ -172,21 +172,24 @@ _live_ts: dict[int, float] = {}
 _live_lock: asyncio.Lock | None = None
 
 
-def _evict_disqualified(uids: set[int] | list[int]) -> int:
+def _evict_disqualified(uids: set[int] | list[int], permanent_ban_uids: set[int] | list[int] | None = None) -> int:
     """Remove games that no longer qualify from in-memory pool, games_cache, and uncontacted leads queue."""
     uid_set = {int(u) for u in uids if u}
+    ban_set = {int(u) for u in (permanent_ban_uids or ()) if u}
     if not uid_set:
         return 0
     if _cache.get("games"):
         _cache["games"] = [g for g in _cache["games"] if g.get("id") not in uid_set]
     removed = 0
-    for uid in uid_set:
+    if ban_set:
+        db._ban_blocked_uids(ban_set)
+    for uid in uid_set - ban_set:
         cur = db.DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
         removed += cur.rowcount or 0
         # Also remove from leads if it hasn't been contacted/claimed yet (status == 'new')
         db.DB.execute("DELETE FROM leads WHERE universe_id=? AND status='new'", (uid,))
     db.DB.commit()
-    return removed
+    return removed + len(ban_set)
 
 
 async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[int, dict]:
@@ -216,6 +219,7 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                     rejected_set = db.all_rejected_uids()
                     valid_games = []
                     bad_uids = set()
+                    content_ban_uids = set()
                     returned_ids = set()
                     for u in stale:
                         _live_ts[u] = now
@@ -226,13 +230,16 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                         returned_ids.add(gid)
                         if (g.get("visits") or 0) > config.MAX_VISITS:
                             _known_big_ids.add(gid)
-                        if blocked(g, rejected_set=rejected_set):
+                        if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
+                            bad_uids.add(gid)
+                            content_ban_uids.add(gid)
+                        elif blocked(g, rejected_set=rejected_set):
                             bad_uids.add(gid)
                         else:
                             valid_games.append(g)
-                    # Any game that failed blocked() (dead CCU, >1M visits, rejected) is evicted immediately
+                    # Any game that failed blocked() (dead CCU, >1M visits, rejected, holiday/religious) is evicted immediately
                     if bad_uids:
-                        _evict_disqualified(bad_uids)
+                        _evict_disqualified(bad_uids, permanent_ban_uids=content_ban_uids)
                     if valid_games:
                         db.save_games_cache(valid_games)
                         existing_map = {g["id"]: g for g in (_cache.get("games") or []) if g.get("id") not in bad_uids}

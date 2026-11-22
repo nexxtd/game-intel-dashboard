@@ -85,26 +85,26 @@ HUGE_CCU = 15000              # top games pass ratio check, but STILL must be <=
 # ---------------- Religious, Idolatry & Holiday Filters (עבודה זרה / צלב / דלעת) ----------------
 BLOCKED_SYMBOLS = [
     # Crosses & Christian symbols
-    "✝", "✝️", "✞", "✟", "†", "‡", "☦", "☨", "✠",
+    "✝", "✝️", "✞", "✟", "†", "‡", "☦", "☨", "✠", "⛪",
     # Halloween & Pumpkins
     "🎃", "👻", "🦇", "🧙", "🧙‍♂️", "🧙‍♀️", "🧛", "🧟",
-    # Christmas & Pagan holidays
-    "🎅", "🤶", "🎄",
+    # Christmas, Thanksgiving & Christian/Pagan holidays
+    "🎅", "🤶", "🎄", "🦃",
     # Demonic & Occult
     "⛧", "🔯", "😈", "👿", "🧿",
 ]
 
 import re
 
-# Strict word-boundary regex so we never match innocent words like 'adventure', 'switch', 'difficult', 'talent'
+# Strict word-boundary regex so we never match innocent words like 'adventure', 'switch', 'difficult', 'talent', 'lent'
 RELIGIOUS_AND_HOLIDAY_REGEX = re.compile(
     r"\b("
-    # Crosses & Christianity
-    r"cross|crosses|crucifix|crucifixion|christian|christianity|christ|jesus|church|bible|vatican|cathedral|chapel|priest|pope|monk|nun|rosary|gospel|saint|altar|"
-    # Halloween & Pumpkins
-    r"pumpkin|pumpkins|halloween|jack-o-lantern|spooky|spook|"
-    # Christmas & Pagan holidays
-    r"christmas|xmas|santa|santa claus|easter|"
+    # Crosses & Christianity / Christian events
+    r"cross|crosses|crucifix|crucifixion|christian|christianity|christ|jesus|church|churches|bible|biblical|vatican|cathedral|chapel|priest|pope|monk|nun|rosary|gospel|saint|saints|altar|baptism|communion|eucharist|resurrection|nativity|messiah|"
+    # Halloween & Pumpkins / Halloween events & updates (including misspellings)
+    r"pumpkin|pumpkins|halloween|haloween|hallowen|hallween|hallow's\s+eve|all\s+hallows|jack-o-lantern|jack\s+o\s+lantern|trick\s+or\s+treat|trick-or-treat|spooky|spook|samhain|day\s+of\s+the\s+dead|dia\s+de\s+los\s+muertos|haunted\s+event|haunted\s+update|ghost\s+event|ghost\s+update|"
+    # Christmas, Easter, Thanksgiving, Valentine's, St. Patrick's & Christian/Pagan holiday events & updates
+    r"christmas|christmass|xmas|x-mas|santa|santa\s+claus|father\s+christmas|st\.?\s*nick|saint\s+nick|noel|yuletide|advent\s+calendar|advent\s+event|advent\s+update|krampus|grinch|easter|easter\s+egg|easter\s+bunny|good\s+friday|palm\s+sunday|ash\s+wednesday|pentecost|epiphany|thanksgiving|st\.?\s*patrick|st\.?\s*valentine|valentine'?s\s+day|valentine'?s\s+event|valentine'?s\s+update|holiday\s+event|holiday\s+update|holiday\s+pass|xmas\s+event|xmas\s+update|winter\s+holiday|"
     # Idolatry, Demonic, Occult & Witchcraft (עבודה זרה)
     r"idolatry|idol|idols|pagan|paganism|occult|pentagram|satan|satanic|lucifer|devil|demonic|demon|demons|witchcraft|witch|witches|coven|cult|cultist|deity|goddess|shrine|"
     r"zeus|odin|poseidon|anubis|buddha|buddhism|hindu|shiva|vishnu|krishna|"

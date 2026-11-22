@@ -478,6 +478,11 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
             continue
         info = game_info(uid)
         g = db.get_game_cache(uid) or meta_map.get(uid) or {"id": uid, "name": info["name"], "playing": info["ccu"], "visits": info["visits"]}
+        # Immediately remove any lead (new or contacted) that has Halloween / Christian / holiday / religious content
+        if config.check_blocked(f"{info['name']} {g.get('name') or ''}", g.get("description") or "")[0]:
+            db._ban_blocked_uids([uid])
+            db.DB.commit()
+            continue
         # Uncontacted queue games ("new") that dropped below CCU floor or exceeded MAX_VISITS get auto-removed
         if status == "new":
             import sniper

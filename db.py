@@ -268,15 +268,49 @@ def get_games_cache_batch(uids: list[int]) -> list[dict]:
     return out
 
 
+def is_content_blocked(uid: int | None = None, name: str = "", desc: str = "") -> bool:
+    """True if name/desc or stored metadata for uid matches Halloween, Christian, holiday, or religious filters."""
+    if config.check_blocked(name or "", desc or "")[0]:
+        return True
+    if uid:
+        for getter in (get_game_cache, get_game_meta):
+            g = getter(uid)
+            if g and config.check_blocked(f"{name or ''} {g.get('name') or ''}", g.get("description") or "")[0]:
+                return True
+    return False
+
+
+def _ban_blocked_uids(uids: list[int] | set[int]) -> None:
+    now = int(time.time())
+    for uid in {int(u) for u in uids if u}:
+        DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
+        DB.execute("DELETE FROM leads WHERE universe_id=?", (uid,))
+        DB.execute("DELETE FROM watchlist WHERE universe_id=?", (uid,))
+        DB.execute("INSERT OR REPLACE INTO dismissed VALUES(?, ?)", (uid, now))
+
+
 def save_games_cache(games):
     now = int(time.time())
+    clean = []
+    banned = []
+    for g in games:
+        gid = g.get("id")
+        if not gid:
+            continue
+        if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
+            banned.append(gid)
+        else:
+            clean.append(g)
+    if banned:
+        _ban_blocked_uids(banned)
+        DB.commit()
     rows = [
         (g["id"], json.dumps(g), g.get("playing") or 0, g.get("visits") or 0, now)
-        for g in games if g.get("id")
+        for g in clean
     ]
     if rows:
         DB.executemany("INSERT OR REPLACE INTO games_cache VALUES(?,?,?,?,?)", rows)
-        save_games_meta(games)
+        save_games_meta(clean)
         DB.commit()
 
 
@@ -284,11 +318,20 @@ def load_games_cache(min_ccu=300, min_visits=100_000, max_visits=None, limit=300
     max_visits = max_visits or config.MAX_VISITS
     rows = DB.execute("SELECT data_json FROM games_cache WHERE ccu>=? AND visits>=? AND visits<=? ORDER BY ccu DESC LIMIT ?", (min_ccu, min_visits, max_visits, limit)).fetchall()
     out = []
+    banned = []
     for r in rows:
         try:
-            out.append(json.loads(r[0]))
+            g = json.loads(r[0])
+            if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
+                if g.get("id"):
+                    banned.append(g["id"])
+                continue
+            out.append(g)
         except Exception:
             pass
+    if banned:
+        _ban_blocked_uids(banned)
+        DB.commit()
     return out
 
 
@@ -394,6 +437,10 @@ def upsert_lead(uid, name, score, status=None):
         return
     if status not in ("bad", "deal") and is_game_rejected(uid):
         return
+    if status != "bad" and is_content_blocked(uid, name):
+        _ban_blocked_uids([uid])
+        DB.commit()
+        return
     now = int(time.time())
     # Guard against inserting or updating leads outside configured bounds
     v_cache = DB.execute("SELECT visits, ccu FROM games_cache WHERE universe_id=?", (uid,)).fetchone()
@@ -498,7 +545,7 @@ def leads(status=None):
         )
     """
     if status and status not in ("all", "active"):
-        return DB.execute(f"""
+        rows = DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
             WHERE l.status=?
@@ -506,7 +553,7 @@ def leads(status=None):
             ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
         """, (status, *_lim(), *_lim())).fetchall()
     elif status == "all":
-        return DB.execute(f"""
+        rows = DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
             WHERE {bounds_sql}
@@ -514,7 +561,7 @@ def leads(status=None):
         """, (*_lim(), *_lim())).fetchall()
     else:
         # Active scouting/outreach pipeline: exclude contacted, bad, declined, dealt, and rejected/dismissed games
-        return DB.execute(f"""
+        rows = DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
             WHERE l.status NOT IN ('contacted', 'bad', 'declined', 'deal')
@@ -523,6 +570,17 @@ def leads(status=None):
               AND {bounds_sql}
             ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
         """, (*_lim(), *_lim())).fetchall()
+    out = []
+    banned = []
+    for u, n, sc, s in rows:
+        if s != "bad" and is_content_blocked(u, n):
+            banned.append(u)
+            continue
+        out.append((u, n, sc, s))
+    if banned:
+        _ban_blocked_uids(banned)
+        DB.commit()
+    return out
 
 
 def is_game_rejected(uid):
@@ -553,15 +611,35 @@ def all_rejected_uids():
 
 
 def purge_bad_games():
-    """Remove rejected games from active caches while preserving metadata for ML training."""
-    bad_uids = all_rejected_uids()
+    """Remove rejected and holiday/religious-blocked games from all active tables."""
+    bad_uids = set(all_rejected_uids())
+    meta = get_all_games_meta()
+    for uid, dj in DB.execute("SELECT universe_id, data_json FROM games_cache").fetchall():
+        try:
+            g = json.loads(dj)
+            if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
+                bad_uids.add(uid)
+        except Exception:
+            pass
+    for uid, name in DB.execute("SELECT universe_id, name FROM leads").fetchall():
+        g = meta.get(uid) or {}
+        if config.check_blocked(f"{name or ''} {g.get('name') or ''}", g.get("description") or "")[0]:
+            bad_uids.add(uid)
+    for uid, name in DB.execute("SELECT universe_id, name FROM watchlist").fetchall():
+        g = meta.get(uid) or {}
+        if config.check_blocked(f"{name or ''} {g.get('name') or ''}", g.get("description") or "")[0]:
+            bad_uids.add(uid)
     if not bad_uids:
         return 0
-    _archive_meta_for(bad_uids)
+    _archive_meta_for(list(bad_uids))
     count = 0
+    now = int(time.time())
     for uid in bad_uids:
         cur = DB.execute("DELETE FROM games_cache WHERE universe_id=?", (uid,))
-        count += cur.rowcount
+        count += cur.rowcount or 0
+        DB.execute("DELETE FROM leads WHERE universe_id=? AND status!='bad'", (uid,))
+        DB.execute("DELETE FROM watchlist WHERE universe_id=?", (uid,))
+        DB.execute("INSERT OR REPLACE INTO dismissed VALUES(?, ?)", (uid, now))
     DB.commit()
     return count
 
