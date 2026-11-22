@@ -189,8 +189,9 @@ def _evict_disqualified(uids: set[int] | list[int]) -> int:
     return removed
 
 
-async def sync_live_games(rbx, uids: list[int], max_age: float = 30.0) -> dict[int, dict]:
-    """Fetch live CCU/visits from Roblox for `uids` older than `max_age` seconds.
+async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[int, dict]:
+    """Fetch live CCU/visits from Roblox for `uids` older than `max_age` seconds (1 batch of 50 per call
+    so it finishes in ~120ms and never triggers Roblox 429 rate limits).
     Updates live stats in memory + SQLite, and immediately removes any game that dropped
     below the CCU floor, exceeded MAX_VISITS, or was deleted/blocked."""
     global _live_lock
@@ -200,11 +201,11 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 30.0) -> dict[i
     clean_uids = list(dict.fromkeys(int(u) for u in uids if u))
     if not clean_uids:
         return {}
-    stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:150]
+    stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:50]
     if stale:
         async with _live_lock:
             now = time.time()
-            stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:150]
+            stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:50]
             if stale:
                 live_list = await rbx.games(stale, live_only=True)
                 if live_list:
