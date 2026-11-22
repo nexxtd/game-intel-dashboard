@@ -2925,8 +2925,8 @@ navHtml = function (full = true) {
 };
 // Confetti only for a closed deal; everyday clicks stay quiet.
 { const _cf = confetti; confetti = function (x, y, n = 60) { if (n >= 100) _cf(x, y, n); }; }
-// The old dashboard link now lives at the bottom of Settings.
-{ const _ps3 = pSettings; pSettings = function () { return accountCard() + tasteCard() + adminCard() + _ps3() + resetCard() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
+//The old dashboard link now lives at the bottom of Settings.
+{ const _ps3 = pSettings; pSettings = function () { return accountCard() + dmScriptCard() + tasteCard() + adminCard() + _ps3() + resetCard() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
@@ -3191,6 +3191,66 @@ function tasteCard() {
 function tasteCount() { const t = $('#taste-in'), c = $('#taste-count'); if (t && c) c.textContent = `${t.value.length} / 1500`; }
 async function saveTaste(btn) {
   await busy(btn, async () => { const r = await api('/api/auth/ai_taste', {text: $('#taste-in').value}); S.taste = r.text; toast('Saved. The AI will use it from now on.'); });
+}
+
+const DEFAULT_DM_TPL = `Hey [User],
+
+I'm [Your Name] from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
+
+[Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
+
+If you're up for a quick look, happy to answer any questions.
+
+Our Partners (Portfolios):
+https://www.indg.vc/
+https://studio.misfitsgaming.gg/
+https://creatorexchange.io/portfolio
+https://www.xolbor.io/
+https://increates.com/
+https://www.locked.dev/
+https://www.loopedgaming.com/`;
+
+function dmScriptCard() {
+  if (!S.user) return '';
+  if (S.dmScript === undefined) {
+    S.dmScript = DEFAULT_DM_TPL;
+    api('/api/auth/dm_script').then(r => {
+      if (r && r.text) {
+        S.dmScript = r.text;
+        S.dmScriptDefault = r.default || DEFAULT_DM_TPL;
+        const el = $('#dm-script-in');
+        if (el) el.value = S.dmScript;
+      }
+    }).catch(() => {});
+  }
+  return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
+    <div style="margin-bottom:10px"><b>${ic('msg', 15)} Outreach DM script</b>
+      <div class="small muted">Your default outreach DM when you click <b>Copy DM</b> or generate an opener. Use placeholders: <code>[User]</code>, <code>[Your Name]</code>, <code>[Game Name]</code>, <code>[CCU]</code>, <code>[Partners]</code>.</div></div>
+    <textarea id="dm-script-in" rows="12" maxlength="4000" style="font-family:var(--mono,monospace);font-size:12.5px;line-height:1.5">${esc(S.dmScript || DEFAULT_DM_TPL)}</textarea>
+    <div class="row-gap" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap">
+      <button class="btn btn-q btn-sm" onclick="resetDmScript(this)">Reset to default</button>
+      <button class="btn btn-p btn-sm" onclick="saveDmScript(this)">Save DM script</button>
+    </div>
+  </div>`;
+}
+async function saveDmScript(btn) {
+  await busy(btn, async () => {
+    const val = ($('#dm-script-in') && $('#dm-script-in').value) || '';
+    const r = await api('/api/auth/dm_script', {text: val});
+    S.dmScript = r.text;
+    if (S.focus) S.focus.all = null;
+    toast('DM script saved! All Copy DM buttons now use your script.');
+  });
+}
+async function resetDmScript(btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/auth/dm_script', {reset: true});
+    S.dmScript = r.text;
+    const el = $('#dm-script-in');
+    if (el) el.value = r.text;
+    if (S.focus) S.focus.all = null;
+    toast('Reset to default RoScouts DM script.');
+  });
 }
 function resetCard() {
   if (!S.user) return '';

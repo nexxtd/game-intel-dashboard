@@ -505,6 +505,27 @@ def set_ai_taste(user_id: int, text: str) -> str:
     return text
 
 
+DM_SCRIPT_MAX = 4000
+
+
+def get_dm_script(user_id: int | None = None) -> str:
+    if user_id:
+        val = _kv_get(f"dm_script:{int(user_id)}")
+        if val and val.strip():
+            return val
+    val = _kv_get("dm_script:default")
+    return val if (val and val.strip()) else ""
+
+
+def set_dm_script(user_id: int | None, text: str, set_global: bool = True) -> str:
+    text = (text or "").strip()[:DM_SCRIPT_MAX]
+    if user_id:
+        _kv_set(f"dm_script:{int(user_id)}", text)
+    if set_global:
+        _kv_set("dm_script:default", text)
+    return text
+
+
 def user_id_by_username(username: str) -> int | None:
     row = _udb().execute("SELECT id FROM users WHERE LOWER(username)=LOWER(?)", ((username or "").strip(),)).fetchone()
     return int(row[0]) if row else None

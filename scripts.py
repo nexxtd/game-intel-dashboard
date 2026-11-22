@@ -17,6 +17,110 @@ PARTNERS_LIST = [
 
 PARTNERS = "Our Partners (Portfolios):\n" + "\n".join(PARTNERS_LIST)
 
+DEFAULT_DM_SCRIPT = """Hey [User],
+
+I'm [Your Name] from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
+
+[Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
+
+If you're up for a quick look, happy to answer any questions.
+
+Our Partners (Portfolios):
+https://www.indg.vc/
+https://studio.misfitsgaming.gg/
+https://creatorexchange.io/portfolio
+https://www.xolbor.io/
+https://increates.com/
+https://www.locked.dev/
+https://www.loopedgaming.com/"""
+
+_script_cache: dict[str, tuple[float, str]] = {}
+
+
+def get_custom_template(user_id: int | None = None) -> str:
+    """Return the customized DM script from Settings (or DEFAULT_DM_SCRIPT if not customized)."""
+    import time
+    if user_id is None:
+        try:
+            import pipeline
+            u = pipeline.CURRENT_USER.get()
+            if u and u.get("id"):
+                user_id = int(u["id"])
+        except Exception:
+            pass
+    cache_key = f"u:{user_id or 0}"
+    now = time.time()
+    hit = _script_cache.get(cache_key)
+    if hit and (now - hit[0] < 10.0):
+        return hit[1]
+    val = ""
+    try:
+        import db
+        if user_id:
+            val = db.get_setting(f"custom_dm_script:{user_id}") or ""
+        if not val:
+            val = db.get_setting("custom_dm_script") or ""
+    except Exception:
+        pass
+    if not val:
+        try:
+            import auth
+            val = auth.get_dm_script(user_id)
+        except Exception:
+            pass
+    res = val.strip() if (val and val.strip()) else DEFAULT_DM_SCRIPT
+    _script_cache[cache_key] = (now, res)
+    return res
+
+
+def save_custom_template(text: str, user_id: int | None = None) -> str:
+    """Save or reset (when text is empty) the custom DM script in local DB + Turso app_kv."""
+    cleaned = (text or "").strip()
+    try:
+        import db
+        if user_id:
+            db.set_setting(f"custom_dm_script:{int(user_id)}", cleaned)
+        db.set_setting("custom_dm_script", cleaned)
+    except Exception:
+        pass
+    try:
+        import auth
+        auth.set_dm_script(user_id, cleaned, set_global=True)
+    except Exception:
+        pass
+    _script_cache.clear()
+    return cleaned or DEFAULT_DM_SCRIPT
+
+
+def _current_scout_name() -> str:
+    try:
+        import pipeline
+        u = pipeline.CURRENT_USER.get()
+        if u:
+            name = (u.get("scout_name") or u.get("display_name") or "").strip()
+            if name:
+                return name
+    except Exception:
+        pass
+    s = (config.SCOUT_NAME or "").strip()
+    return s if (s and s.lower() not in ("your name", "yourname")) else "[Your Name]"
+
+
+def format_dm_template(tpl: str, user: str, game: str, scout: str, ccu: str, hook: str, partners: str) -> str:
+    """Replace both [Bracket] and {brace} placeholders cleanly."""
+    out = tpl
+    replacements = [
+        ("[User]", user), ("[user]", user), ("{user}", user),
+        ("[Your Name]", scout), ("[your name]", scout), ("[Scout Name]", scout), ("{scout}", scout),
+        ("[Game Name]", game), ("[game name]", game), ("[Game]", game), ("{game}", game),
+        ("[CCU]", ccu), ("[ccu]", ccu), ("{ccu}", ccu),
+        ("[Hook]", hook), ("[hook]", hook), ("{hook}", hook),
+        ("[Partners]", partners), ("[partners]", partners), ("{partners}", partners),
+    ]
+    for k, v in replacements:
+        out = out.replace(k, str(v))
+    return out.replace(", holding around a steady number of players is no joke", " to me")
+
 
 # Discord flags accounts that send the same text to many new people. The RoScouts guide
 # says to rotate at least 2-3 different scripts, so these are deliberately different
@@ -64,21 +168,15 @@ I'm {scout}, I scout games for RoScouts. A few of our partner studios do funding
 
 I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support (you keep ownership) or acquisitions. Would you be open to a quick chat? Totally fine if not.""",
 ]
-OPENER_NAMES = ["Standard + links", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?",
+OPENER_NAMES = ["Default DM script", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?",
                 "Game line: right person?", "Game line: quick chat?"]
-# Scripts that rotate. The three "+ links" ones are retired: 7 links in a first DM from a stranger reads as
-# spam and got 0 replies in 21 sends. They stay in the list so old DM logs keep their names on the scoreboard.
-ACTIVE_OPENERS = [3, 4, 5, 6]
+ACTIVE_OPENERS = [0, 3, 4, 5, 6, 1, 2]
 _NEEDS_HOOK = {5, 6}
 
 
 def next_opener(last: int | None) -> int:
-    """The active script after `last` (rotation), so consecutive DMs never use the same text."""
-    act = ACTIVE_OPENERS
-    if last is None or last not in act:
-        later = [v for v in act if last is not None and v > last]
-        return later[0] if later else act[0]
-    return act[(act.index(last) + 1) % len(act)]
+    """Default to variant 0 (the customizable Default DM script from Settings)."""
+    return 0
 
 
 def clean_game_name(name: str | None) -> str:
@@ -117,12 +215,21 @@ def opener(user: str, game: str, hook: str | None = None, variant: int | None = 
     """Outreach opener. Truthful, clear, and without misrepresentation (Geneivat Da'at)."""
     v = (variant or 0) % len(OPENER_TEMPLATES)
     h = _hook(hook)
-    game = clean_game_name(game)
+    game_clean = clean_game_name(game) or "[Game Name]"
+    user_clean = user if (user and user != "there") else "[User]"
+    scout_clean = _current_scout_name()
     if v in _NEEDS_HOOK and not h:
-        v = 3   # no game line available: use the short "right person?" script instead of a vague one
-    tpl = OPENER_TEMPLATES[v]
-    return tpl.format(user=user or "[User]", game=game or "[Game Name]", ccu=_round_ccu(ccu), hook=h,
-                      scout=config.SCOUT_NAME or "[Your Name]", partners=PARTNERS).replace(", holding around a steady number of players is no joke", " to me")
+        v = 0
+    tpl = get_custom_template() if v == 0 else OPENER_TEMPLATES[v]
+    return format_dm_template(
+        tpl,
+        user=user_clean,
+        game=game_clean,
+        scout=scout_clean,
+        ccu=_round_ccu(ccu),
+        hook=h,
+        partners=PARTNERS,
+    )
 
 
 def all_openers(user: str, game: str, hook: str | None = None, ccu: int | None = None) -> list[str]:

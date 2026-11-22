@@ -2092,6 +2092,25 @@ async def api_auth_ai_taste(request: web.Request) -> web.Response:
     return _no_store({"text": await _in_thread(auth.get_ai_taste, user["id"]), "max": auth.AI_TASTE_MAX})
 
 
+async def api_auth_dm_script(request: web.Request) -> web.Response:
+    """Settings → Outreach DM script. GET: current template + default. POST {text}: save or reset."""
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    uid = int(user["id"])
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        raw = "" if body.get("reset") else str(body.get("text") or "")
+        saved = await _in_thread(scripts.save_custom_template, raw, uid)
+        bust_read_cache()
+        return _no_store({"text": saved, "default": scripts.DEFAULT_DM_SCRIPT})
+    cur = await _in_thread(scripts.get_custom_template, uid)
+    return _no_store({"text": cur, "default": scripts.DEFAULT_DM_SCRIPT})
+
+
 async def api_auth_discord(request: web.Request) -> web.Response:
     """Link this account to Discord. GET: status. POST {action: 'code'} makes a one-time code, 'unlink' removes it."""
     user = request.get("user")
@@ -2184,6 +2203,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/auth/logout", api_auth_logout)
     app.router.add_get("/api/auth/ai_taste", api_auth_ai_taste)
     app.router.add_post("/api/auth/ai_taste", api_auth_ai_taste)
+    app.router.add_get("/api/auth/dm_script", api_auth_dm_script)
+    app.router.add_post("/api/auth/dm_script", api_auth_dm_script)
     app.router.add_get("/api/auth/discord", api_auth_discord)
     app.router.add_post("/api/auth/discord", api_auth_discord)
     app.router.add_get("/api/auth/profile", api_auth_profile)
