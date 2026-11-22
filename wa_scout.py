@@ -1044,7 +1044,7 @@ async def _call_free(system_text: str, history, text: str, images: list[dict]) -
                 break
             if _resting(provider, key, "*"):   # this key went bad earlier in this same loop
                 continue
-            per_call = min(25.0, left)
+            per_call = min(14.0 if images else 9.0, left)
             try:
                 if provider == "gemini":
                     out, status, detail, ra = await _try_gemini(s, key, model, system_text, history, text, images,

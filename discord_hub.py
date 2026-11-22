@@ -361,7 +361,16 @@ def _needs_owner_ping(question: str, ai_reply: str) -> bool:
 
 async def generate_ticket_reply(user_id: int | str, user_name: str, question: str) -> tuple[str, bool]:
     """Generate a short, targeted ticket answer using Gemini/fallback AI. Returns (clean_text, should_ping_owner)."""
+    import re
     import wa_scout
+    q_clean = (question or "").strip()
+    if re.match(r"^(hey+|hi+|hello+|yo+|sup)[!.?\s]*$", q_clean, re.I):
+        return (
+            f"Hey **@{user_name}**! 👋 How can I help you today?\n"
+            f"• **Connect Discord:** [Open Settings + Tutorial]({tutorial_Url()})\n"
+            f"• **Need an Invite Code or have a question?** Just reply below and I'll help (or ping the owner for you)!",
+            False,
+        )
     prompt = f"User @{user_name} (Discord ID {user_id}) in a support ticket says:\n{question}\n\nWrite a short, targeted, easy-to-follow answer (2-4 short lines/bullets max)."
     raw = None
     try:
