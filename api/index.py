@@ -106,6 +106,44 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5, "data": {"flags": 64}}
         return {"type": 5}
     if t == 3:
+        if cid == "dashy:ticket:open":
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": "dashy:ticket:modal",
+                    "title": "Open a Support Ticket",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "question",
+                            "label": "How can we help you?",
+                            "style": 2,
+                            "placeholder": "e.g. How do I link my Discord? / I need an invite code / How do I use Scout Now?",
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
+        if cid == "dashy:ticket:reply":
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": "dashy:ticket:reply_modal",
+                    "title": "Reply to Support Ticket",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "question",
+                            "label": "Your message or question",
+                            "style": 2,
+                            "placeholder": "Type your reply or question here...",
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
         if cid == "dashy:ask:open":
             return {
                 "type": 9,
@@ -172,7 +210,7 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5}
         return {"type": 5, "data": {"flags": 64}}
     if t == 5:
-        if cid == "dashy:ask:modal" and _is_thread_payload(payload):
+        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal") and _is_thread_payload(payload):
             return {"type": 5}
         return {"type": 5, "data": {"flags": 64}}
     return None

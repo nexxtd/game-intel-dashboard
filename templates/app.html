@@ -3264,21 +3264,58 @@ function resetCard() {
 }
 
 // Discord link: get a one-time code here, type it in the Dashy server's "Connect account" button
+function discordTutorialBox(codeStr) {
+  if (!S.showDiscordTutorial && !location.search.includes('tutorial=connect')) return '';
+  return `<div style="margin-top:12px;padding:14px 16px;border-radius:12px;background:rgba(99,102,241,.13);border:1px solid rgba(129,140,248,.38);display:grid;gap:10px">
+    <div class="row-gap" style="justify-content:space-between">
+      <b style="color:#e0e7ff;font-size:13.5px">📖 Step-by-Step Tutorial: How to Connect Your Discord Account</b>
+      <button class="btn btn-q btn-sm" onclick="S.showDiscordTutorial=false;if(history.replaceState)history.replaceState(null,'','/#settings');const el=document.getElementById('discord-link');if(el)el.innerHTML=discordLinkHtml()">Hide tutorial</button>
+    </div>
+    <div style="display:grid;gap:8px;font-size:13px;line-height:1.55">
+      <div><b>Step 1:</b> Click <b>Get link code</b> below (we generated one for you automatically if you just opened this tutorial)${codeStr ? ` — your code is <code style="font-weight:800;color:#6ee7b7;padding:2px 6px;border-radius:6px;background:rgba(16,185,129,.15)">${esc(codeStr)}</code>. Click <b>Copy</b>.` : '.'}</div>
+      <div><b>Step 2:</b> Go back to Discord and open the <b>#welcome</b> channel.</div>
+      <div><b>Step 3:</b> Click the green <b>🔗 Connect account</b> button in Discord, paste your 6-letter code into the popup, and submit — you'll get the <b>Verified</b> role right away!</div>
+      <div class="small faint">Need help or something didn't work? Open a ticket in the <b>#tickets</b> channel in Discord and our support bot will assist you immediately.</div>
+    </div>
+  </div>`;
+}
 function discordLinkHtml() {
   const d = S.discord;
   if (d === undefined) { loadDiscordLink(); return '<span class="small faint">Loading Discord link…</span>'; }
-  if (d && d.linked) return `<div class="row-gap" style="justify-content:space-between"><div><b>Discord connected</b><div class="small muted">Linked to <b>${esc(d.linked.name || d.linked.id)}</b>. You have the Verified role and the AI features in the Dashy server.</div></div>
-    <button class="btn btn-q btn-sm" onclick="discordLink('unlink')">Disconnect</button></div>`;
+  const tutBtn = `<button class="btn btn-q btn-sm" onclick="toggleDiscordTutorial()">❓ Tutorial</button>`;
+  if (d && d.linked) return `<div class="row-gap" style="justify-content:space-between"><div><b>Discord connected ✅</b><div class="small muted">Linked to <b>${esc(d.linked.name || d.linked.id)}</b>. You have the Verified role and the AI features in the Dashy server.</div></div>
+    <div class="row-gap">${tutBtn}<button class="btn btn-q btn-sm" onclick="discordLink('unlink')">Disconnect</button></div></div>${discordTutorialBox('')}`;
   const code = d && d.code ? `<div style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <span class="num" style="font-size:22px;font-weight:800;letter-spacing:4px;padding:6px 14px;border:1px dashed var(--line);border-radius:10px">${esc(d.code)}</span>
-      <button class="btn btn-s btn-sm" onclick="copy('${esc(d.code)}', 'Code copied')">Copy</button>
+      <span class="num" style="font-size:22px;font-weight:800;letter-spacing:4px;padding:6px 14px;border:1px dashed var(--line);border-radius:10px;background:rgba(16,185,129,.08);color:#6ee7b7">${esc(d.code)}</span>
+      <button class="btn btn-p btn-sm" onclick="copy('${esc(d.code)}', 'Code copied! Now paste it in Discord → #welcome → Connect account')">Copy code</button>
       <span class="small faint">Works once, for 15 minutes. In Discord: #welcome → <b>Connect account</b> → paste it.</span></div>` : '';
   return `<div class="row-gap" style="justify-content:space-between"><div><b>Connect Discord</b><div class="small muted">Link your Dashy Discord account to get the Verified role and the AI features (alerts, ask-the-bot).</div></div>
-    <button class="btn btn-p btn-sm" onclick="discordLink('code')">${d && d.code ? 'New code' : 'Get link code'}</button></div>${code}`;
+    <div class="row-gap">${tutBtn}<button class="btn btn-p btn-sm" onclick="discordLink('code')">${d && d.code ? 'New code' : 'Get link code'}</button></div></div>${discordTutorialBox(d && d.code)}${code}`;
+}
+function toggleDiscordTutorial() {
+  S.showDiscordTutorial = !S.showDiscordTutorial;
+  if (S.showDiscordTutorial && (!S.discord || (!S.discord.linked && !S.discord.code))) {
+    discordLink('code');
+    return;
+  }
+  const el = document.getElementById('discord-link');
+  if (el) el.innerHTML = discordLinkHtml();
 }
 async function loadDiscordLink() {
   try { S.discord = await api('/api/auth/discord'); } catch (e) { S.discord = null; }
-  const el = document.getElementById('discord-link'); if (el) el.innerHTML = discordLinkHtml();
+  if (location.search.includes('tutorial=connect') && S.discord && !S.discord.linked && !S.discord.code && !S._autoCodeDone) {
+    S._autoCodeDone = true;
+    S.showDiscordTutorial = true;
+    try { S.discord = await api('/api/auth/discord', {action: 'code'}); } catch (e) {}
+  }
+  const el = document.getElementById('discord-link');
+  if (el) {
+    el.innerHTML = discordLinkHtml();
+    if (location.search.includes('tutorial=connect') && !S._scrolledTutorial) {
+      S._scrolledTutorial = true;
+      setTimeout(() => el.scrollIntoView({behavior: 'smooth', block: 'center'}), 150);
+    }
+  }
 }
 async function discordLink(action) {
   if (action === 'unlink' && !confirm('Disconnect Discord? You lose the Verified role next time the bot checks.')) return;
@@ -3385,7 +3422,12 @@ loadUser();
 (function () {
   const h = location.hash.slice(1);
   const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude'];
-  go(valid.includes(h) ? h : 'home');
+  if (location.search.includes('tutorial=connect')) {
+    S.showDiscordTutorial = true;
+    go('settings');
+  } else {
+    go(valid.includes(h) ? h : 'home');
+  }
   const sp = document.getElementById('splash');
   // Full intro once per browser session, a quick one after that, none with animations off
   let first = true; try { first = !sessionStorage.getItem('introSeen'); sessionStorage.setItem('introSeen', '1'); } catch (e) {}

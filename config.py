@@ -12,7 +12,7 @@ _SYNC_ENV_KEYS = (
     "MISTRAL_API_KEY", "GLM_API_KEY", "OPENROUTER_API_KEY",
     "OPENROUTER_MODELS", "ANTHROPIC_API_KEY", "ROBLOX_API_KEY",
     "N8N_KEY", "SCOUT_NAME", "DISCORD_TAG_USER", "DISCORD_ALLOWED",
-    "SCOUT_CHANNEL_ID", "DEALS_CHANNEL_ID", "HELP_CHANNEL_ID", "WELCOME_CHANNEL_ID",
+    "SCOUT_CHANNEL_ID", "DEALS_CHANNEL_ID", "HELP_CHANNEL_ID", "WELCOME_CHANNEL_ID", "TICKETS_CHANNEL_ID",
 )
 
 
@@ -54,6 +54,7 @@ DEALS_CHANNEL_ID = int(os.getenv("DEALS_CHANNEL_ID") or 1569080383457464472)
 HELP_CHANNEL_ID = int(os.getenv("HELP_CHANNEL_ID") or 1573287832976494642)  # #ask-the-bot: questions get a thread + AI answer
 HELP_ROLES = {r.strip().lower() for r in (os.getenv("HELP_ROLES") or "Admin,Verified").split(",") if r.strip()}
 WELCOME_CHANNEL_ID = int(os.getenv("WELCOME_CHANNEL_ID") or 1573285726924308520)  # "Connect account" panel
+TICKETS_CHANNEL_ID = int(os.getenv("TICKETS_CHANNEL_ID") or 1574098756947812552)  # "#tickets" support channel
 VERIFIED_ROLE = os.getenv("VERIFIED_ROLE", "Verified")   # given after linking a site account; unlocks AI features
 SITE_URL = os.getenv("SITE_URL", "https://game-intel-dashboard.vercel.app")
 DISCORD_TAG_USER = os.getenv("DISCORD_TAG_USER", "1382710069459812432")  # User to tag in Discord for section alerts

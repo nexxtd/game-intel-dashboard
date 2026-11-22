@@ -54,8 +54,8 @@ async def get_bot(app_id: int | str | None = None):
                 data={"id": str(aid), "username": "Dashy", "discriminator": "0", "avatar": None, "bot": True},
             )
         web_mod.set_bot(bot)
-        import discord_hub   # persistent panels (#scout-snipe alerts menu, #welcome connect buttons)
-        for v in (discord_hub.AlertsView(), discord_hub.WelcomeView()):
+        import discord_hub   # persistent panels (#scout-snipe alerts, #welcome connect, #tickets support)
+        for v in (discord_hub.AlertsView(), discord_hub.WelcomeView(), discord_hub.TicketsView(), discord_hub.TicketThreadView()):
             try:
                 c.add_view(v)
             except Exception as e:
@@ -92,15 +92,17 @@ def _defer_spec(payload: dict) -> tuple[int, bool] | None:
         eph = name in EPHEMERAL_CMDS or (name == "ask" and not _is_thread(payload))
         return (5, eph)
     if t == 3:
-        if cid in ("dashy:link:connect", "dashy:ask:open") or cid.startswith("lead:bad:"):
+        if cid in ("dashy:link:connect", "dashy:ask:open", "dashy:ticket:open", "dashy:ticket:reply") or cid.startswith("lead:bad:"):
             return None
+        if cid in ("dashy:ticket:ping", "dashy:ticket:close"):
+            return (5, False)
         if cid.startswith(("lead:skip:", "lead:remove:", "dm:again:")):
             return (6, False)
         if cid.startswith("lead:replied:"):
             return (5, False)
         return (5, True)
     if t == 5:
-        if cid == "dashy:ask:modal" and _is_thread(payload):
+        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal") and _is_thread(payload):
             return (5, False)
         return (5, True)
     return None
@@ -280,6 +282,89 @@ async def answer_in_personal_thread(i: discord.Interaction, question: str, image
         await i.followup.send(chunks[0], view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
+async def open_or_reply_ticket(i: discord.Interaction, question: str, create_new: bool = True):
+    """Open a new private ticket thread in #tickets (or reply in the current ticket thread) with short AI support + auto owner ping."""
+    import discord_ai
+    import discord_hub
+
+    ch = i.channel
+    in_thread = isinstance(ch, discord.Thread) or getattr(ch, "type", None) in (
+        discord.ChannelType.public_thread,
+        discord.ChannelType.private_thread,
+        discord.ChannelType.news_thread,
+    )
+    if not i.response.is_done():
+        await i.response.defer(thinking=True, ephemeral=(create_new and not in_thread))
+
+    reply_text, should_ping = await discord_hub.generate_ticket_reply(i.user.id, i.user.display_name, question)
+    formatted = discord_ai._discord_format(reply_text)
+    owner_id = config.DISCORD_TAG_USER
+    ping_line = f"\n\n🔔 <@{owner_id}> — pinging the owner to assist <@{i.user.id}> with this!" if should_ping else ""
+    view = discord_hub.TicketThreadView()
+
+    if in_thread and not create_new:
+        body = f"**<@{i.user.id}>:** {question[:300]}\n\n{formatted}{ping_line}"[:1950]
+        await i.followup.send(
+            body,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+        return
+
+    parent_id = int(getattr(config, "TICKETS_CHANNEL_ID", 0) or i.channel_id)
+    topic = " ".join((question or "Support").split())[:45]
+    th_name = f"🎫 {i.user.display_name}: {topic}"[:90]
+    th_id = None
+    c = i.client
+    for th_type in (12, 11):  # 12 = PRIVATE_THREAD, 11 = PUBLIC_THREAD fallback
+        try:
+            payload = {"name": th_name, "type": th_type, "auto_archive_duration": 1440}
+            if th_type == 12:
+                payload["invitable"] = False
+            res = await c.http.request(
+                discord.http.Route("POST", "/channels/{channel_id}/threads", channel_id=parent_id),
+                json=payload,
+            )
+            if res and res.get("id"):
+                th_id = int(res["id"])
+                break
+        except Exception as e:
+            print(f"ticket thread type={th_type} notice:", repr(e))
+
+    if th_id:
+        for uid_to_add in ({i.user.id, int(owner_id)} if (should_ping and str(owner_id).isdigit()) else {i.user.id}):
+            try:
+                await c.http.request(
+                    discord.http.Route(
+                        "PUT",
+                        "/channels/{channel_id}/thread-members/{user_id}",
+                        channel_id=th_id,
+                        user_id=uid_to_add,
+                    )
+                )
+            except Exception:
+                pass
+        dest = c.get_partial_messageable(th_id)
+        msg_body = (
+            f"🎫 **Ticket opened by <@{i.user.id}>**\n"
+            f"**Question:** {question[:400]}\n\n"
+            f"{formatted}{ping_line}"
+        )[:1950]
+        await dest.send(
+            msg_body,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+        await i.followup.send(f"🎫 Opened your private support ticket: <#{th_id}>", ephemeral=True)
+    else:
+        await i.followup.send(
+            f"{formatted}{ping_line}"[:1950],
+            view=view,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+
+
 async def _handle_dm_button(i: discord.Interaction, cid: str):
     import db
     import dm_bot
@@ -371,6 +456,10 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 await m.on_submit(i)
             elif cid == "dashy:ask:modal":
                 await answer_in_personal_thread(i, _modal_text(payload), [])
+            elif cid == "dashy:ticket:modal":
+                await open_or_reply_ticket(i, _modal_text(payload), create_new=True)
+            elif cid == "dashy:ticket:reply_modal":
+                await open_or_reply_ticket(i, _modal_text(payload), create_new=False)
         # wait for view/modal callbacks discord.py runs as background tasks
         ui = [x for x in asyncio.all_tasks() if (x.get_name() or "").startswith("discord-ui-")]
         if ui:

@@ -25,6 +25,7 @@ import config  # ensures .env / Turso app_kv AI keys (GEMINI_API_KEY, etc.) are 
 API = "https://discord.com/api/v10"
 GUILD = os.getenv("DISCORD_GUILD_ID", "1493334704554774558")
 ASK = os.getenv("DISCORD_ASK_CHANNEL", "1573287832976494642")
+TICKETS = str(getattr(config, "TICKETS_CHANNEL_ID", "") or os.getenv("TICKETS_CHANNEL_ID", "1574098756947812552"))
 QUIET_S = 0            # answer immediately on the very first poll
 BUDGET_S = 50          # stop starting new answers after this long (the function has a time limit)
 LOCK_S = 120
@@ -117,12 +118,14 @@ async def _images(http, msgs) -> list[dict]:
 
 
 async def _targets(http, s) -> list[dict]:
-    """Where to look: #ask-the-bot, its active threads, and the DM channel of each allowed person."""
+    """Where to look: #ask-the-bot, its active threads, active #tickets threads, and allowed DM channels."""
     out = [{"id": ASK, "kind": "ask"}]
     d = await _j(http, "GET", f"/guilds/{GUILD}/threads/active")
     for t in (d or {}).get("threads", []):
         if t.get("parent_id") == ASK:
             out.append({"id": t["id"], "kind": "thread"})
+        elif TICKETS and t.get("parent_id") == TICKETS and not (t.get("thread_metadata") or {}).get("archived"):
+            out.append({"id": t["id"], "kind": "ticket"})
     for uid in _allowed_dm():
         ch = _get(s, f"dm:{uid}")
         if not ch:
@@ -204,27 +207,45 @@ async def poll(rbx) -> dict:
                         if dest != cid:
                             await _j(http, "PUT", f"/channels/{dest}/thread-members/{author}")
                     asyncio.ensure_future(_j(http, "POST", f"/channels/{dest}/typing"))
-                    try:
-                        reply = await wa_scout.ask(rbx, f"discord:{author}", text, imgs, analyze_now=True)
-                    except Exception as e:
-                        print("discord_poll: ask failed:", repr(e)[:200])
-                        reply = "Something went wrong on my side, try again in a moment."
+                    if t["kind"] == "ticket":
+                        import discord_hub
+                        uname = first.get("author", {}).get("global_name") or first.get("author", {}).get("username") or "Scout"
+                        reply, should_ping = await discord_hub.generate_ticket_reply(author, uname, text or "[sent image]")
+                        if should_ping:
+                            reply = f"{reply}\n\n🔔 <@{config.DISCORD_TAG_USER}> — pinging the owner to help <@{author}> with this!"
+                    else:
+                        try:
+                            reply = await wa_scout.ask(rbx, f"discord:{author}", text, imgs, analyze_now=True)
+                        except Exception as e:
+                            print("discord_poll: ask failed:", repr(e)[:200])
+                            reply = "Something went wrong on my side, try again in a moment."
                     parts = _chunks(_fmt(reply))
                     for i, part in enumerate(parts):
-                        body = {"content": part, "allowed_mentions": {"parse": []}}
+                        allow_users = [config.DISCORD_TAG_USER, author] if t["kind"] == "ticket" else []
+                        body = {"content": part, "allowed_mentions": {"parse": [], "users": [u for u in allow_users if u]}}
                         if i == 0 and dest == cid:
                             body["message_reference"] = {"message_id": first["id"]}
                         if i == len(parts) - 1:
-                            body["components"] = [{
-                                "type": 1,
-                                "components": [{
-                                    "type": 2,
-                                    "style": 1,
-                                    "label": "Ask Follow-up (Instant)",
-                                    "emoji": {"name": "💬"},
-                                    "custom_id": "dashy:ask:open",
-                                }],
-                            }]
+                            if t["kind"] == "ticket":
+                                body["components"] = [{
+                                    "type": 1,
+                                    "components": [
+                                        {"type": 2, "style": 1, "label": "Reply", "emoji": {"name": "💬"}, "custom_id": "dashy:ticket:reply"},
+                                        {"type": 2, "style": 2, "label": "Ping Owner", "emoji": {"name": "🔔"}, "custom_id": "dashy:ticket:ping"},
+                                        {"type": 2, "style": 4, "label": "Close Ticket", "emoji": {"name": "✅"}, "custom_id": "dashy:ticket:close"},
+                                    ],
+                                }]
+                            else:
+                                body["components"] = [{
+                                    "type": 1,
+                                    "components": [{
+                                        "type": 2,
+                                        "style": 1,
+                                        "label": "Ask Follow-up (Instant)",
+                                        "emoji": {"name": "💬"},
+                                        "custom_id": "dashy:ask:open",
+                                    }],
+                                }]
                         await _j(http, "POST", f"/channels/{dest}/messages", body)
                     _put(s, f"cur:{cid}", last_id)
                     answered += 1

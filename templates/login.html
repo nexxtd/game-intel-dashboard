@@ -338,6 +338,12 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .001s
         <div class="brand-name">Dashy <span class="pro">PRO</span></div>
       </div>
 
+      <div id="tutorial-banner" class="hidden" style="margin-bottom:16px;padding:12px 14px;border-radius:12px;background:rgba(99,102,241,.14);border:1px solid rgba(129,140,248,.35);font-size:12.5px;line-height:1.55;color:#e0e7ff">
+        <b style="display:block;font-size:13.5px;color:#fff;margin-bottom:4px">📖 Connect Discord Tutorial — Step 1 of 2</b>
+        1. <b>Sign in</b> below (or click <b>Create Account</b> if you have an invite code — need one? Open a ticket in <b>#tickets</b> on Discord!).<br>
+        2. Right after you sign in, we'll automatically open <b>Settings</b> and generate your <b>6-letter Discord link code</b>.
+      </div>
+
       <div class="tabs">
         <button id="tab-login" class="tab on" type="button" onclick="setMode('login')">Sign In</button>
         <button id="tab-reg" class="tab" type="button" onclick="setMode('register')">Create Account</button>
@@ -437,8 +443,15 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const nextUrl = (() => {
   const n = params.get('next') || '/';
-  return (n.startsWith('/') && !n.startsWith('//')) ? n : '/';
+  const clean = (n.startsWith('/') && !n.startsWith('//')) ? n : '/';
+  if (clean.includes('tutorial=connect') || params.get('tutorial') === 'connect') {
+    return '/?tutorial=connect#settings';
+  }
+  return clean;
 })();
+if (nextUrl.includes('tutorial=connect')) {
+  document.getElementById('tutorial-banner')?.classList.remove('hidden');
+}
 
 function showAlert(msg, ok) {
   const a = $('#alert');

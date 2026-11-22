@@ -20,6 +20,7 @@ import db
 SUBS_KEY = "discord_alert_subs"     # {discord_id: {"thread": id, "kinds": [...]}}
 PANEL_ALERTS = "dashy-panel:alerts"
 PANEL_WELCOME = "dashy-panel:welcome"
+PANEL_TICKETS = "dashy-panel:tickets"
 EXTRA_KINDS = [("hot", "⚡ Hot picks", "New games the AI rates very highly"),
                ("watch", "📈 Watchlist breakouts", "Watched games whose players jump"),
                ("announce", "📢 Announcements", "Games the team pushes from the site")]
@@ -156,17 +157,72 @@ class AlertsView(discord.ui.View):
 
 
 # ---------------- account link panel (#welcome) ----------------
+def tutorial_Url() -> str:
+    return config.SITE_URL.rstrip("/") + "/?tutorial=connect#settings"
+
+
 def welcome_embed() -> discord.Embed:
-    url = config.SITE_URL.rstrip("/")
-    e = discord.Embed(title="🔗 Connect your Dashy account", color=0x10B981,
-                      description=f"Link your website account to unlock the AI features: personal alerts in "
-                                  f"#scout-snipe and the AI in #ask-the-bot.\n\n"
-                                  f"**1.** Open the site → **Settings** → **Connect Discord** → *Get link code*\n"
-                                  f"**2.** Click **Connect account** below and paste the code\n"
-                                  f"**3.** You get the **{config.VERIFIED_ROLE}** role right away\n\n"
-                                  f"No account yet? Ask an Admin for an invite code: {url}/login")
+    t_url = tutorial_Url()
+    tickets_mention = f"<#{config.TICKETS_CHANNEL_ID}>" if getattr(config, "TICKETS_CHANNEL_ID", 0) else "#tickets"
+    e = discord.Embed(
+        title="🔗 Connect your Dashy account (30-Second Setup)",
+        color=0x10B981,
+        description=(
+            f"Link your website account to unlock **{config.VERIFIED_ROLE}** access: personal game alerts in "
+            f"<#{config.SCOUT_CHANNEL_ID}> and the Gemini AI Scout in <#{config.HELP_CHANNEL_ID}>.\n\n"
+            f"**1.** Click **⚙️ Settings + Tutorial** below (opens the website Settings page with the tutorial & your code)\n"
+            f"**2.** Copy your 6-letter code under **Connect Discord**\n"
+            f"**3.** Come back here, click **🔗 Connect account**, and paste the code!\n\n"
+            f"❓ **Stuck or need an invite code?** Click **❓ Help / Tutorial** below or open a ticket in {tickets_mention}."
+        ),
+    )
     e.set_footer(text=PANEL_WELCOME)
     return e
+
+
+def help_tutorial_embed() -> discord.Embed:
+    t_url = tutorial_Url()
+    login_url = config.SITE_URL.rstrip("/") + "/login?next=%2F%3Ftutorial%3Dconnect%23settings"
+    tickets_mention = f"<#{config.TICKETS_CHANNEL_ID}>" if getattr(config, "TICKETS_CHANNEL_ID", 0) else "#tickets"
+    e = discord.Embed(
+        title="📖 Step-by-Step Tutorial: How to Connect Your Account",
+        color=0x6366F1,
+        description=(
+            f"**Step 1 — Open the Website Settings Page**\n"
+            f"👉 [**Click here to open Settings with the Interactive Tutorial**]({t_url})\n"
+            f"*(If you aren't signed in yet, [sign in or create your account here]({login_url}) first — then it will take you straight to the tutorial!)*\n\n"
+            f"**Step 2 — Copy Your 6-Letter Code**\n"
+            f"On the Settings page, look at the **Connect Discord** box. Your 6-letter code (like `K7MX2Q`) will appear automatically — click **Copy**.\n\n"
+            f"**Step 3 — Paste the Code Here in Discord**\n"
+            f"Click the green **🔗 Connect account** button in <#{config.WELCOME_CHANNEL_ID}>, paste your 6-letter code, and click Submit. You'll receive the **{config.VERIFIED_ROLE}** role immediately!\n\n"
+            f"🎫 **Don't have an invite code or still need help?**\n"
+            f"Go to {tickets_mention} and click **🎫 Open a Ticket** — our support bot (or the owner) will help you right away."
+        ),
+    )
+    return e
+
+
+def help_tutorial_view() -> discord.ui.View:
+    v = discord.ui.View(timeout=None)
+    v.add_item(discord.ui.Button(
+        label="Open Settings + Tutorial",
+        emoji="⚙️",
+        style=discord.ButtonStyle.link,
+        url=tutorial_Url(),
+    ))
+    v.add_item(discord.ui.Button(
+        label="Paste Code (Connect Account)",
+        emoji="🔗",
+        style=discord.ButtonStyle.success,
+        custom_id="dashy:link:connect",
+    ))
+    v.add_item(discord.ui.Button(
+        label="Open a Support Ticket",
+        emoji="🎫",
+        style=discord.ButtonStyle.primary,
+        custom_id="dashy:ticket:open",
+    ))
+    return v
 
 
 async def _grant(i: discord.Interaction, user: dict) -> str:
@@ -190,30 +246,224 @@ class CodeModal(discord.ui.Modal, title="Connect your Dashy account"):
         await i.response.defer(ephemeral=True, thinking=True)
         user = await asyncio.to_thread(auth.redeem_discord_code, str(self.code.value), i.user.id, str(i.user))
         if not user:
-            return await i.followup.send("That code didn't work. It may be wrong, used or older than 15 minutes. "
-                                         "Get a new one on the site (Settings → Connect Discord).", ephemeral=True)
+            return await i.followup.send(
+                "That code didn't work (it may be expired or already used).\n"
+                f"👉 [**Click here to open Settings & get a fresh code**]({tutorial_Url()})",
+                view=help_tutorial_view(),
+                ephemeral=True,
+            )
         await i.followup.send(await _grant(i, user), ephemeral=True)
 
 
 class WelcomeView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
-        self.add_item(discord.ui.Button(label="Open the website", style=discord.ButtonStyle.link,
-                                        url=config.SITE_URL.rstrip("/") + "/"))
+        self.add_item(discord.ui.Button(label="Settings + Tutorial", emoji="⚙️", style=discord.ButtonStyle.link,
+                                        url=tutorial_Url()))
 
     @discord.ui.button(label="Connect account", emoji="🔗", style=discord.ButtonStyle.success,
-                       custom_id="dashy:link:connect")
+                       custom_id="dashy:link:connect", row=0)
     async def connect(self, i: discord.Interaction, _b: discord.ui.Button):
         await i.response.send_modal(CodeModal(custom_id="dashy:link:code"))
 
-    @discord.ui.button(label="I already linked", style=discord.ButtonStyle.secondary, custom_id="dashy:link:check")
+    @discord.ui.button(label="Help / Tutorial", emoji="❓", style=discord.ButtonStyle.primary,
+                       custom_id="dashy:link:help", row=0)
+    async def help_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        await i.response.send_message(embed=help_tutorial_embed(), view=help_tutorial_view(), ephemeral=True)
+
+    @discord.ui.button(label="I already linked", style=discord.ButtonStyle.secondary,
+                       custom_id="dashy:link:check", row=0)
     async def check(self, i: discord.Interaction, _b: discord.ui.Button):
         import auth
         await i.response.defer(ephemeral=True, thinking=True)
         user = await asyncio.to_thread(auth.user_of_discord, i.user.id)
         if not user:
-            return await i.followup.send("This Discord account isn't linked yet. Click **Connect account**.", ephemeral=True)
+            return await i.followup.send(
+                "This Discord account isn't linked yet. Follow the 3-step tutorial below:",
+                embed=help_tutorial_embed(),
+                view=help_tutorial_view(),
+                ephemeral=True,
+            )
         await i.followup.send(await _grant(i, user), ephemeral=True)
+
+
+# ---------------- Support Tickets (#tickets) ----------------
+TICKET_SYSTEM_PROMPT = f"""You are Dashy Support AI, the official support assistant for the Dashy / RoScouts Roblox game-scouting platform ({config.SITE_URL}).
+
+STRICT RESPONSE STYLE:
+- Keep every answer SHORT, TARGETED, and EASY TO READ (maximum 2 to 4 short bullet points or 2 to 3 short sentences).
+- Give exact buttons and direct links. Never write long essays or walls of text.
+- Be warm, helpful, and direct.
+
+COMPLETE PLATFORM KNOWLEDGE (everything about our site & bot):
+1. Website URL: {config.SITE_URL}
+   - Settings + Discord Link Tutorial URL: {config.SITE_URL}/?tutorial=connect#settings
+   - Login / Sign-up URL: {config.SITE_URL}/login
+2. How to create an account / get an Invite Code:
+   - Go to {config.SITE_URL}/login and switch to "Create Account".
+   - You need an Invite Code from the owner/admin. If the user asks for an invite code, tell them you are pinging the owner right now to give them one, and include [PING_OWNER] in your reply.
+3. How to connect Discord & get the Verified role:
+   - Step 1: Open {config.SITE_URL}/?tutorial=connect#settings (sign in first if prompted).
+   - Step 2: In Settings -> "Connect Discord", click "Get link code" and copy the 6-letter code.
+   - Step 3: Go to #welcome (<#{config.WELCOME_CHANNEL_ID}>) in Discord, click the green "Connect account" button, and paste the code. You get the Verified role immediately.
+4. How the Website Tabs work:
+   - Today (#home): Daily summary, due follow-ups, and quick stats.
+   - Discover (#discover):
+     • AI Picks: Machine-learning ranked games + "Train AI" tab to mark games Good/Bad with reason chips.
+     • Find games (Sniper views): Live-updated Roblox game views (Rare finds, Early gems, Main sniper, Stronger games, Rising fast, Brand new, Small games, Mid-size gems). Stats update live every 30s and dead/over-1M games are removed automatically.
+     • Watchlist: Tracks promising young games under 300 CCU and alerts when they break out.
+   - Claude AI (#claude): Curated high-potential picks & Nite Studio picks with live stats.
+   - Scout now (#focus): One-by-one outreach queue with owner Discord/socials finder, 1-click Disboard/DevForum/X locators, "Copy DM", and "I sent it".
+   - Pipeline (#outreach): Your personal CRM board (Queue, Follow-ups due, Waiting, In conversation). Clicking "I sent it" or marking "Contacted" claims the game for you so teammates don't double-DM the owner. You can also upload Creator Dashboard screenshots on each card.
+   - Deals (#deals): Log closed deals and track deal volume & commissions.
+   - Analytics ({config.SITE_URL}/analytics): Upload owner Creator Dashboard screenshots (Overview Benchmarks, Acquisition, Hourly Revenue, Retention, Creator Rewards, Demographics) and post them to Discord with /analytics or /sendgame.
+   - Settings (#settings):
+     • Your account: Change display name, email, password, and "Scout name (for DMs)" (replaces [Your Name] in DMs).
+     • Outreach DM script: Customize your default DM script using [User], [Your Name], [Game Name], [CCU], [Partners], or reset to the default RoScouts script.
+     • Personalise the AI: Tell the AI what kinds of games you like.
+     • Connect Discord: Generate your 6-letter code to link Discord.
+5. Discord Channels & Commands:
+   - #welcome (<#{config.WELCOME_CHANNEL_ID}>): Link your website account for the Verified role.
+   - #scout-snipe (<#{config.SCOUT_CHANNEL_ID}>): Pick your alert categories from the dropdown menu; the bot creates a private personal thread for your alerts.
+   - #ask-the-bot (<#{config.HELP_CHANNEL_ID}>): Click "🤖 Ask AI Scout (Instant)" or use `/ask` anywhere to get a private personal thread with Gemini AI answers on any game or screenshot.
+   - Key slash commands: `/ask` (AI scout), `/scout <link>` (deep game report), `/find_discord <link>` (owner Discord finder), `/snipe` (sniper views), `/dmmessage` (generate outreach DM), `/closer` (negotiation reply when a dev hesitates), `/deals` & `/closed_deal`.
+6. Scouting Rules:
+   - Target: 300+ CCU (or 40+ CCU with 1.5+ efficiency for Early Gems) and 100K–999,999 visits.
+   - Original games only: no clones/modded games, no anime/trademark IP, and strictly no Halloween, Christian, Christmas, Easter, Thanksgiving, or religious/idolatry themes.
+
+WHEN TO PING THE OWNER ([PING_OWNER]):
+- If the user asks for an invite code, password reset, account issue you cannot solve, role permission error, deal/commission/buyer question, custom partnership, bug report, asks for a human/owner/admin, OR if you are unsure of the answer:
+  You MUST include the exact tag `[PING_OWNER]` at the end of your reply so the system automatically pings the owner (<@{config.DISCORD_TAG_USER}>)."""
+
+_OWNER_TRIGGER_RE = None
+
+
+def _needs_owner_ping(question: str, ai_reply: str) -> bool:
+    import re
+    global _OWNER_TRIGGER_RE
+    if "[PING_OWNER]" in (ai_reply or ""):
+        return True
+    if _OWNER_TRIGGER_RE is None:
+        _OWNER_TRIGGER_RE = re.compile(
+            r"\b(invite\s+code|need\s+an?\s+invite|get\s+an?\s+invite|no\s+invite|forgot\s+password|reset\s+password|"
+            r"account\s+locked|account\s+disabled|talk\s+to\s+owner|ping\s+owner|need\s+owner|need\s+admin|"
+            r"human\s+help|real\s+person|payout|commission\s+split|contract|escrow)\b",
+            re.I,
+        )
+    return bool(_OWNER_TRIGGER_RE.search(question or ""))
+
+
+async def generate_ticket_reply(user_id: int | str, user_name: str, question: str) -> tuple[str, bool]:
+    """Generate a short, targeted ticket answer using Gemini/fallback AI. Returns (clean_text, should_ping_owner)."""
+    import wa_scout
+    prompt = f"User @{user_name} (Discord ID {user_id}) in a support ticket says:\n{question}\n\nWrite a short, targeted, easy-to-follow answer (2-4 short lines/bullets max)."
+    raw = None
+    try:
+        raw = await wa_scout._call_free(TICKET_SYSTEM_PROMPT, [], prompt, [])
+    except Exception as e:
+        print("ticket AI error:", repr(e))
+    if not raw:
+        raw = (
+            f"Here are the quick links while I get the owner for you:\n"
+            f"• **Connect Discord Tutorial:** {tutorial_Url()}\n"
+            f"• **Sign in / Create Account:** {config.SITE_URL.rstrip('/')}/login\n"
+            f"[PING_OWNER]"
+        )
+    ping = _needs_owner_ping(question, raw)
+    clean = raw.replace("[PING_OWNER]", "").strip()
+    return clean, ping
+
+
+def tickets_embed() -> discord.Embed:
+    e = discord.Embed(
+        title="🎫 Dashy Support & Tickets",
+        color=0x5865F2,
+        description=(
+            "Need help connecting your account, getting an **invite code**, using the website, or scouting games?\n\n"
+            "Click **🎫 Open a Ticket** below — I'll open a **private ticket thread** just for you and answer right away. "
+            "If it needs the owner, I'll ping them for you automatically!"
+        ),
+    )
+    e.add_field(
+        name="Quick Self-Service",
+        value=(
+            f"• **Connect Discord Tutorial:** [Open Settings + Tutorial]({tutorial_Url()})\n"
+            f"• **Link Code Entry:** Paste your 6-letter code in <#{config.WELCOME_CHANNEL_ID}>\n"
+            f"• **Game Alerts:** Pick your alerts in <#{config.SCOUT_CHANNEL_ID}>"
+        ),
+        inline=False,
+    )
+    e.set_footer(text=PANEL_TICKETS)
+    return e
+
+
+class TicketThreadView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(discord.ui.Button(
+            label="Settings + Tutorial",
+            emoji="⚙️",
+            style=discord.ButtonStyle.link,
+            url=tutorial_Url(),
+        ))
+
+    @discord.ui.button(label="Reply", emoji="💬", style=discord.ButtonStyle.primary, custom_id="dashy:ticket:reply")
+    async def reply_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        m = discord.ui.Modal(title="Reply to Support Ticket", custom_id="dashy:ticket:reply_modal")
+        m.add_item(discord.ui.TextInput(
+            label="Your message or question",
+            custom_id="question",
+            style=discord.TextStyle.paragraph,
+            placeholder="Type your reply or question here...",
+            required=True,
+        ))
+        await i.response.send_modal(m)
+
+    @discord.ui.button(label="Ping Owner", emoji="🔔", style=discord.ButtonStyle.secondary, custom_id="dashy:ticket:ping")
+    async def ping_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        owner_id = config.DISCORD_TAG_USER
+        await i.response.send_message(
+            f"🔔 <@{owner_id}> — <@{i.user.id}> requested your help in this ticket!",
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+
+    @discord.ui.button(label="Close Ticket", emoji="✅", style=discord.ButtonStyle.danger, custom_id="dashy:ticket:close")
+    async def close_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        await i.response.send_message(f"🔒 Ticket closed by <@{i.user.id}>. You can open a new ticket anytime in <#{config.TICKETS_CHANNEL_ID}>.")
+        try:
+            await i.client.http.request(
+                discord.http.Route("PATCH", "/channels/{channel_id}", channel_id=i.channel_id),
+                json={"archived": True, "locked": True},
+            )
+        except Exception as e:
+            print("close ticket archive notice:", repr(e))
+
+
+class TicketsView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(discord.ui.Button(
+            label="Settings + Tutorial",
+            emoji="⚙️",
+            style=discord.ButtonStyle.link,
+            url=tutorial_Url(),
+        ))
+
+    @discord.ui.button(label="Open a Ticket", emoji="🎫", style=discord.ButtonStyle.success, custom_id="dashy:ticket:open")
+    async def open_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        m = discord.ui.Modal(title="Open a Support Ticket", custom_id="dashy:ticket:modal")
+        m.add_item(discord.ui.TextInput(
+            label="How can we help you?",
+            custom_id="question",
+            style=discord.TextStyle.paragraph,
+            placeholder="e.g. How do I link my Discord? / I need an invite code / How do I use Scout Now?",
+            required=True,
+        ))
+        await i.response.send_modal(m)
+
+    @discord.ui.button(label="How to Connect Account", emoji="❓", style=discord.ButtonStyle.primary, custom_id="dashy:link:help")
+    async def how_btn(self, i: discord.Interaction, _b: discord.ui.Button):
+        await i.response.send_message(embed=help_tutorial_embed(), view=help_tutorial_view(), ephemeral=True)
 
 
 # ---------------- panels + role sync ----------------
@@ -228,7 +478,8 @@ async def _ensure_panel(client: discord.Client, channel_id: int, marker: str, em
 
 async def ensure_panels(client: discord.Client) -> None:
     for cid, marker, emb, view in ((config.WELCOME_CHANNEL_ID, PANEL_WELCOME, welcome_embed(), WelcomeView()),
-                                   (config.SCOUT_CHANNEL_ID, PANEL_ALERTS, alerts_embed(), AlertsView())):
+                                   (config.SCOUT_CHANNEL_ID, PANEL_ALERTS, alerts_embed(), AlertsView()),
+                                   (getattr(config, "TICKETS_CHANNEL_ID", 0), PANEL_TICKETS, tickets_embed(), TicketsView())):
         if not cid:
             continue
         try:
@@ -283,6 +534,8 @@ async def on_ready(client: discord.Client) -> None:
     if not getattr(client, "_hub_views", False):
         client.add_view(AlertsView())
         client.add_view(WelcomeView())
+        client.add_view(TicketsView())
+        client.add_view(TicketThreadView())
         client._hub_views = True
     await ensure_panels(client)
     if not role_sync.is_running():
