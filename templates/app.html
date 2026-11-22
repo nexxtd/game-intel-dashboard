@@ -3334,7 +3334,10 @@ function adminCard() {
   const link = A.code ? `${location.origin}/register?invite=${encodeURIComponent(A.code)}` : '';
   const rows = (A.users || []).map(x => `<div class="row-gap" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
       <div style="min-width:0"><b>${esc(x.display_name || x.username)}</b> <span class="small faint">@${esc(x.username)} · ${esc(x.role)}${x.last_login_ts ? ' · last in ' + new Date(x.last_login_ts * 1000).toLocaleDateString() : ''}</span></div>
-      ${x.role === 'admin' ? '' : `<button class="btn ${x.disabled ? 'btn-s' : 'btn-q'} btn-sm" onclick="adminToggleUser(${x.id}, ${!x.disabled}, this)">${x.disabled ? 'Turn back on' : 'Turn off'}</button>`}
+      <div class="row-gap" style="gap:4px">
+        <button class="btn btn-q btn-sm" onclick="adminResetPasswordPrompt(${x.id}, '${esc(x.username)}', this)">Reset PW</button>
+        ${x.role === 'admin' ? '' : `<button class="btn ${x.disabled ? 'btn-s' : 'btn-q'} btn-sm" onclick="adminToggleUser(${x.id}, ${!x.disabled}, this)">${x.disabled ? 'Turn back on' : 'Turn off'}</button>`}
+      </div>
     </div>`).join('');
   return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
     <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
@@ -3373,6 +3376,25 @@ async function adminToggleUser(id, off, btn) {
     S.admin = {...S.admin, users: r.users};
     toast(off ? 'Account turned off' : 'Account turned back on');
     render();
+  });
+}
+async function adminResetPasswordPrompt(uid, uname, btn) {
+  const pw = prompt(`Enter a new password for @${uname} (minimum 8 characters):`);
+  if (!pw) return;
+  if (pw.length < 8) return alert('Password must be at least 8 characters long.');
+  await busy(btn, async () => {
+    try {
+      const res = await api('/api/admin/users', {action: 'reset_password', id: uid, password: pw});
+      if (res && res.ok) {
+        toast(`Password for @${uname} updated`);
+        alert(`Success! Password for @${uname} has been updated.`);
+        if (S.page === 'admin') loadAdminDashboard();
+      } else {
+        alert(res?.error || 'Failed to reset password');
+      }
+    } catch (e) {
+      alert(e.message || String(e));
+    }
   });
 }
 
@@ -3527,6 +3549,7 @@ function pAdmin() {
       <td style="padding:11px 10px" class="small faint">${u.last_active_ts ? ago(u.last_active_ts) : '—'}</td>
       <td style="padding:11px 12px;text-align:right" onclick="event.stopPropagation()">
         <button class="btn ${sel ? 'btn-p' : 'btn-s'} btn-sm" onclick="openAdminUser(${u.id})">Inspect</button>
+        <button class="btn btn-q btn-sm" style="margin-left:4px" onclick="adminResetPasswordPrompt(${u.id}, '${esc(u.username)}', this)">Reset PW</button>
         ${u.role === 'admin' ? '' : `<button class="btn btn-q btn-sm" style="margin-left:4px" onclick="adminDashToggleUser(${u.id}, ${!u.disabled}, this)">${u.disabled ? 'Enable' : 'Disable'}</button>`}
       </td>
     </tr>`;
@@ -3650,7 +3673,10 @@ function adminUserInspectorHtml() {
         </div>
         <div class="small muted" style="margin-top:3px">Scout name: <b>${esc(u.scout_name || u.username)}</b> · Linked Discord: <b>${D.discord ? esc(D.discord.name) : (u.discord_tag || 'None')}</b> · Joined ${fmtDateShort(u.created_ts)}</div>
       </div>
-      <button class="btn btn-q btn-sm" onclick="S.adminSelectedUid=null;S.adminUserDetail=null;render()">Close inspector ✕</button>
+      <div class="row-gap" style="gap:6px">
+        <button class="btn btn-s btn-sm" onclick="adminResetPasswordPrompt(${u.id}, '${esc(u.username)}', this)">🔑 Reset Password</button>
+        <button class="btn btn-q btn-sm" onclick="S.adminSelectedUid=null;S.adminUserDetail=null;render()">Close inspector ✕</button>
+      </div>
     </div>
     <div class="seg" style="margin-bottom:14px">
       <button class="${tab === 'games' ? 'on' : ''}" onclick="S.adminUserTab='games';render()">Contacted &amp; Pipeline Games <span class="faint">${games.length}</span></button>

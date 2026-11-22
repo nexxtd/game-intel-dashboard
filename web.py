@@ -2190,10 +2190,22 @@ async def api_admin_invite(request: web.Request) -> web.Response:
 
 
 async def api_admin_users(request: web.Request) -> web.Response:
+    user = request.get("user")
+    if not user or user.get("role") != "admin":
+        return _no_store({"error": "Admin access required"}, 403)
     if request.method == "POST":
         try:
             b = await request.json()
-            await _in_thread(auth.set_disabled, int(b["id"]), bool(b.get("disabled", True)))
+            act = b.get("action")
+            if act == "reset_password":
+                uid = b.get("id") or b.get("username")
+                pw = (b.get("password") or "").strip()
+                if not pw:
+                    return _no_store({"error": "Password cannot be empty"}, 400)
+                u = await _in_thread(auth.reset_user_password, uid, pw)
+                return _no_store({"ok": True, "user": u, "message": f"Password reset for @{u['username']}"})
+            else:
+                await _in_thread(auth.set_disabled, int(b["id"]), bool(b.get("disabled", True)))
         except (KeyError, TypeError, ValueError) as e:
             return _no_store({"error": str(e) or "Invalid request"}, 400)
     return _no_store({"users": await _in_thread(auth.list_users)})

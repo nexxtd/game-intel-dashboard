@@ -387,6 +387,35 @@ def authenticate_user(identifier: str, password: str) -> dict | None:
     return _public_user(info)
 
 
+def reset_user_password(identifier: str | int, new_password: str) -> dict:
+    """Reset the password for any user (admin or scout) by ID, username, or display name.
+    Updates the password hash, invalidates old sessions, and syncs across Turso/local DB."""
+    bad = _check_password(new_password)
+    if bad:
+        raise ValueError(bad.replace("Password", "New password"))
+    U = _udb()
+    row = None
+    if isinstance(identifier, int) or (isinstance(identifier, str) and identifier.isdigit()):
+        row = U.execute("SELECT id, username FROM users WHERE id=?", (int(identifier),)).fetchone()
+    if not row and isinstance(identifier, str):
+        ident = identifier.strip().lower()
+        row = U.execute(
+            "SELECT id, username FROM users WHERE LOWER(username)=? OR LOWER(display_name)=? LIMIT 1",
+            (ident, ident),
+        ).fetchone()
+    if not row:
+        raise ValueError(f"User '{identifier}' not found.")
+    uid, uname = int(row[0]), str(row[1])
+    now = int(time.time())
+    U.execute(
+        "UPDATE users SET password_hash=?, pw_changed_ts=? WHERE id=?",
+        (hash_password(new_password), now, uid),
+    )
+    U.commit()
+    _forget_user(uid)
+    return _select_user_by_id(uid)
+
+
 def set_admin_password(name: str, password: str) -> dict:
     """PC-only: create or reset one of the two admin accounts."""
     key = (name or "").strip().lower()
@@ -702,6 +731,18 @@ if __name__ == "__main__":
         except ValueError as e:
             sys.exit(str(e))
         print(f"Admin {u['username']} is ready (stored in {where}).")
+    elif len(args) in (2, 3) and args[0] in ("reset-password", "reset-pw", "set-password"):
+        target = args[1]
+        pw = args[2] if len(args) == 3 else None
+        if not pw:
+            pw = getpass.getpass(f"New password for {target}: ")
+            if pw != getpass.getpass("Same password again: "):
+                sys.exit("Passwords don't match.")
+        try:
+            u = reset_user_password(target, pw)
+            print(f"Password reset successfully for @{u['username']} (ID {u['id']}, display: '{u.get('display_name') or u['username']}'). Stored in {where}.")
+        except ValueError as e:
+            sys.exit(str(e))
     elif len(args) == 2 and args[0] == "invite":
         print("Invite code set:", set_invite_code(args[1]), f"(stored in {where})")
     elif args == ["invite"]:
