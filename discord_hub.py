@@ -332,15 +332,21 @@ COMPLETE PLATFORM KNOWLEDGE (everything about our site & bot):
    - Original games only: no clones/modded games, no anime/trademark IP, and strictly no Halloween, Christian, Christmas, Easter, Thanksgiving, or religious/idolatry themes.
 
 WHEN TO PING THE OWNER ([PING_OWNER]):
-- If the user asks for an invite code, password reset, account issue you cannot solve, role permission error, deal/commission/buyer question, custom partnership, bug report, asks for a human/owner/admin, OR if you are unsure of the answer:
-  You MUST include the exact tag `[PING_OWNER]` at the end of your reply so the system automatically pings the owner (<@{config.DISCORD_TAG_USER}>)."""
+- NEVER include `[PING_OWNER]` for simple greetings (like "hey", "hi", "hello", "thanks", "ok") or normal how-to questions about the site/bot. For greetings, just say a short 1-sentence welcome and ask how you can help.
+- ONLY include the exact tag `[PING_OWNER]` at the end of your reply if the user is specifically asking for an invite code, password reset, account lock fix, role permission error, deal/commission/buyer approval, bug report, asks for the human owner/admin, or asks a specific question that is not covered by your platform knowledge."""
 
 _OWNER_TRIGGER_RE = None
+_GREETING_ONLY_RE = None
 
 
 def _needs_owner_ping(question: str, ai_reply: str) -> bool:
     import re
-    global _OWNER_TRIGGER_RE
+    global _OWNER_TRIGGER_RE, _GREETING_ONLY_RE
+    q_clean = (question or "").strip()
+    if _GREETING_ONLY_RE is None:
+        _GREETING_ONLY_RE = re.compile(r"^(hey+|hi+|hello+|yo+|sup|thanks|thank you|ty|ok|okay|test|testing)[!.?\s]*$", re.I)
+    if _GREETING_ONLY_RE.match(q_clean):
+        return False
     if "[PING_OWNER]" in (ai_reply or ""):
         return True
     if _OWNER_TRIGGER_RE is None:
@@ -350,7 +356,7 @@ def _needs_owner_ping(question: str, ai_reply: str) -> bool:
             r"human\s+help|real\s+person|payout|commission\s+split|contract|escrow)\b",
             re.I,
         )
-    return bool(_OWNER_TRIGGER_RE.search(question or ""))
+    return bool(_OWNER_TRIGGER_RE.search(q_clean))
 
 
 async def generate_ticket_reply(user_id: int | str, user_name: str, question: str) -> tuple[str, bool]:
@@ -398,14 +404,17 @@ def tickets_embed() -> discord.Embed:
 
 
 class TicketThreadView(discord.ui.View):
-    def __init__(self):
+    def __init__(self, first_message: bool = True):
         super().__init__(timeout=None)
-        self.add_item(discord.ui.Button(
-            label="Settings + Tutorial",
-            emoji="⚙️",
-            style=discord.ButtonStyle.link,
-            url=tutorial_Url(),
-        ))
+        if first_message:
+            self.add_item(discord.ui.Button(
+                label="Settings + Tutorial",
+                emoji="⚙️",
+                style=discord.ButtonStyle.link,
+                url=tutorial_Url(),
+            ))
+        else:
+            self.remove_item(self.close_btn)
 
     @discord.ui.button(label="Reply", emoji="💬", style=discord.ButtonStyle.primary, custom_id="dashy:ticket:reply")
     async def reply_btn(self, i: discord.Interaction, _b: discord.ui.Button):

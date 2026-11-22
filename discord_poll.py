@@ -232,7 +232,6 @@ async def poll(rbx) -> dict:
                                     "components": [
                                         {"type": 2, "style": 1, "label": "Reply", "emoji": {"name": "💬"}, "custom_id": "dashy:ticket:reply"},
                                         {"type": 2, "style": 2, "label": "Ping Owner", "emoji": {"name": "🔔"}, "custom_id": "dashy:ticket:ping"},
-                                        {"type": 2, "style": 4, "label": "Close Ticket", "emoji": {"name": "✅"}, "custom_id": "dashy:ticket:close"},
                                     ],
                                 }]
                             else:

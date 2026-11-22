@@ -300,9 +300,9 @@ async def open_or_reply_ticket(i: discord.Interaction, question: str, create_new
     formatted = discord_ai._discord_format(reply_text)
     owner_id = config.DISCORD_TAG_USER
     ping_line = f"\n\n🔔 <@{owner_id}> — pinging the owner to assist <@{i.user.id}> with this!" if should_ping else ""
-    view = discord_hub.TicketThreadView()
 
     if in_thread and not create_new:
+        view = discord_hub.TicketThreadView(first_message=False)
         body = f"**<@{i.user.id}>:** {question[:300]}\n\n{formatted}{ping_line}"[:1950]
         await i.followup.send(
             body,
@@ -310,6 +310,8 @@ async def open_or_reply_ticket(i: discord.Interaction, question: str, create_new
             allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
         )
         return
+
+    view = discord_hub.TicketThreadView(first_message=True)
 
     parent_id = int(getattr(config, "TICKETS_CHANNEL_ID", 0) or i.channel_id)
     topic = " ".join((question or "Support").split())[:45]
