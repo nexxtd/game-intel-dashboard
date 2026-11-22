@@ -3379,9 +3379,9 @@ async function adminToggleUser(id, off, btn) {
   });
 }
 async function adminResetPasswordPrompt(uid, uname, btn) {
-  const pw = prompt(`Enter a new password for @${uname} (minimum 8 characters):`);
+  const pw = prompt(`Enter a new password for @${uname} (minimum 6 characters):`);
   if (!pw) return;
-  if (pw.length < 8) return alert('Password must be at least 8 characters long.');
+  if (pw.length < 6) return alert('Password must be at least 6 characters long.');
   await busy(btn, async () => {
     try {
       const res = await api('/api/admin/users', {action: 'reset_password', id: uid, password: pw});

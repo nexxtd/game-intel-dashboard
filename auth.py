@@ -181,8 +181,8 @@ def _dummy_hash() -> str:
 
 
 def _check_password(password: str) -> str | None:
-    if not password or len(password) < 8:
-        return "Password must be at least 8 characters."
+    if not password or len(password) < 6:
+        return "Password must be at least 6 characters."
     if len(password) > 128:
         return "Password is too long."
     return None
