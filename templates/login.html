@@ -424,13 +424,19 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: .001s
         <div class="check">
           <label><input id="r-rem" type="checkbox" checked> Keep me signed in</label>
         </div>
+        <div class="check" style="align-items:flex-start;margin-top:4px;padding:10px 12px;border-radius:10px;background:rgba(99,102,241,.09);border:1px solid rgba(129,140,248,.28)">
+          <label style="align-items:flex-start;line-height:1.45;font-size:12px;color:#e2e8f0">
+            <input id="r-tos" type="checkbox" required style="margin-top:2px;flex:none">
+            <span>I agree to the <a href="/tos" target="_blank" rel="noopener">Terms of Service</a>, including granting team admins permission to view my scouting stats, contacted games, DM logs, pipeline notes, and deals.</span>
+          </label>
+        </div>
         <button id="r-btn" class="submit" type="submit">Create Account &amp; Enter</button>
       </form>
 
       <div id="foot-login" class="foot">
         Got an invite? <a href="/register" onclick="event.preventDefault();setMode('register')">Create your account</a>
       </div>
-      <div class="foot" style="margin-top:8px;font-size:12px">Dashy is an independent tool, not affiliated with Roblox or Discord. We never ask for your Roblox or Discord password. <a href="/privacy">Privacy &amp; Terms</a></div>
+      <div class="foot" style="margin-top:8px;font-size:12px">Dashy is an independent tool, not affiliated with Roblox or Discord. We never ask for your Roblox or Discord password. <a href="/tos" target="_blank">Terms of Service &amp; Privacy</a></div>
       <div id="foot-reg" class="foot hidden">
         Already have an account? <a href="/login" onclick="event.preventDefault();setMode('login')">Sign in instead</a>
       </div>
@@ -543,6 +549,10 @@ async function submitRegister(e) {
     showAlert('Passwords do not match.');
     return;
   }
+  if (!$('#r-tos')?.checked) {
+    showAlert('You must agree to the Terms of Service to create an account.');
+    return;
+  }
   const btn = $('#r-btn');
   btn.disabled = true;
   btn.textContent = 'Creating account...';
@@ -560,6 +570,7 @@ async function submitRegister(e) {
         discord_tag: $('#r-discord').value.trim(),
         password: pw,
         remember: $('#r-rem').checked,
+        accept_tos: $('#r-tos').checked,
       }),
     });
     const d = await r.json().catch(() => ({}));

@@ -37,6 +37,8 @@ PBKDF2_ITERS = 200_000
 
 # The two admins, with their ids from before accounts existed
 ADMINS = {"detrix": 1001, "nexxt": 1002}
+TOS_VERSION = "2026-11-22"
+_TOS_CACHE: dict[int, tuple[float, dict]] = {}
 
 _USER_COLS = ("id", "username", "email", "display_name", "role", "scout_name", "discord_tag", "bio",
               "created_ts", "last_login_ts", "pw_changed_ts", "disabled")
@@ -250,19 +252,73 @@ def users_count() -> int:
     return int(row[0]) if row else 0
 
 
+def get_tos_status(user_id: int) -> dict:
+    uid = int(user_id)
+    now = time.monotonic()
+    hit = _TOS_CACHE.get(uid)
+    if hit and hit[0] > now:
+        return hit[1]
+    raw = _kv_get(f"tos_accepted:{uid}")
+    res = {"accepted": False, "ts": 0, "version": ""}
+    if raw:
+        try:
+            d = json.loads(raw)
+            if isinstance(d, dict) and d.get("version") == TOS_VERSION:
+                res = {"accepted": True, "ts": int(d.get("ts") or 0), "version": TOS_VERSION}
+        except Exception:
+            pass
+    _TOS_CACHE[uid] = (now + 60.0, res)
+    return res
+
+
+def accept_tos(user_id: int) -> dict:
+    uid = int(user_id)
+    now_ts = int(time.time())
+    payload = {"accepted": True, "ts": now_ts, "version": TOS_VERSION}
+    _kv_set(f"tos_accepted:{uid}", json.dumps(payload))
+    _TOS_CACHE[uid] = (time.monotonic() + 60.0, payload)
+    return payload
+
+
+def all_tos_statuses() -> dict[int, dict]:
+    out: dict[int, dict] = {}
+    try:
+        rows = _udb().execute("SELECT key, value FROM app_kv WHERE key LIKE 'tos_accepted:%'").fetchall()
+        for k, v in rows:
+            try:
+                uid = int(str(k).split(":", 1)[1])
+                d = json.loads(v or "{}")
+                out[uid] = {
+                    "accepted": bool(d.get("version") == TOS_VERSION),
+                    "ts": int(d.get("ts") or 0),
+                    "version": str(d.get("version") or ""),
+                }
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return out
+
+
 def list_users() -> list[dict]:
     rows = _udb().execute(f"SELECT {', '.join(_USER_COLS)} FROM users ORDER BY id").fetchall()
+    tos_map = all_tos_statuses()
     out = []
     for r in rows:
         u = _public_user(r)
         u["disabled"] = bool(dict(zip(_USER_COLS, r)).get("disabled"))
+        st = tos_map.get(u["id"]) or {"accepted": False, "ts": 0, "version": ""}
+        u["tos_accepted"] = st["accepted"]
+        u["tos_ts"] = st["ts"]
         out.append(u)
     return out
 
 
 # ---------------- sign-up / sign-in ----------------
 def create_user(username: str, password: str, invite_code: str = "", email: str = "", display_name: str = "",
-                scout_name: str = "", discord_tag: str = "") -> dict:
+                scout_name: str = "", discord_tag: str = "", accept_tos_flag: bool = False) -> dict:
+    if not accept_tos_flag:
+        raise ValueError("You must read and accept the Terms of Service to create an account.")
     expected = get_invite_code()
     if not expected:
         raise ValueError("Sign-up is closed right now. Ask an admin for an invite.")
@@ -297,7 +353,15 @@ def create_user(username: str, password: str, invite_code: str = "", email: str 
             raise ValueError("An account with that email already exists.")
         raise ValueError("Account could not be created.")
     uid = cur.lastrowid or U.execute("SELECT id FROM users WHERE LOWER(username)=LOWER(?)", (uname,)).fetchone()[0]
-    return _select_user_by_id(uid)
+    try:
+        accept_tos(uid)
+    except Exception:
+        pass
+    user = _select_user_by_id(uid)
+    if user:
+        user["tos_accepted"] = True
+        user["tos_ts"] = now
+    return user
 
 
 def authenticate_user(identifier: str, password: str) -> dict | None:

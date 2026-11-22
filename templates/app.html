@@ -2917,8 +2917,10 @@ navBtn = function ([k, l, i]) {
 };
 navHtml = function (full = true) {
   const main = NAV3.map(navBtn).join('');
-  if (!full) return main + navBtn(['settings', 'Settings', 'gear']);
+  const adm = (S.user && S.user.role === 'admin') ? navBtn(['admin', 'Admin', 'shield']) : '';
+  if (!full) return main + adm + navBtn(['settings', 'Settings', 'gear']);
   return main + `<div class="nav-divider"></div>`
+    + adm
     + `<button class="nav" onclick="dmbToggle()">${ic('msg')}<span>DM Bot</span></button>`
     + `<a class="nav" href="/analytics" style="text-decoration:none">${ic('chart')}<span>Analytics</span></a>`
     + navBtn(['settings', 'Settings', 'gear']);
@@ -3335,7 +3337,10 @@ function adminCard() {
       ${x.role === 'admin' ? '' : `<button class="btn ${x.disabled ? 'btn-s' : 'btn-q'} btn-sm" onclick="adminToggleUser(${x.id}, ${!x.disabled}, this)">${x.disabled ? 'Turn back on' : 'Turn off'}</button>`}
     </div>`).join('');
   return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
-    <div style="margin-bottom:12px"><b>Team access</b><div class="small muted">People join with this invite code. Change it (or clear it) to stop new sign-ups; existing accounts keep working.</div></div>
+    <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
+      <div><b>Team access &amp; Admin</b><div class="small muted">People join with this invite code. Click any member or open the Admin Dashboard to see everything they contacted, their DM logs, pipeline notes, and deals.</div></div>
+      <button class="btn btn-p btn-sm" onclick="go('admin')">🛡️ Open Admin Dashboard →</button>
+    </div>
     <div class="row-gap" style="align-items:end;flex-wrap:wrap">
       <div class="field" style="flex:1;min-width:200px"><label>Invite code</label><input id="adm-code" value="${esc(A.code || '')}" placeholder="Empty = sign-up closed" spellcheck="false"></div>
       <button class="btn btn-s btn-sm" onclick="$('#adm-code').value = Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, '0')).join('')">New random</button>
@@ -3381,8 +3386,301 @@ async function loadUser() {
     }
     S.user = d.user;
     renderUserCard();
-    if (S.page === 'settings') render();
+    showTosModalIfNeeded();
+    render();
   } catch {}
+}
+
+// ===================== TOS Popup (for existing signed-in users) + Admin Dashboard =====================
+IC.shield = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>';
+
+function showTosModalIfNeeded() {
+  let m = document.getElementById('tos-modal');
+  if (!S.user || S.user.tos_accepted) {
+    if (m) m.remove();
+    return;
+  }
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'tos-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(4,6,12,.84);backdrop-filter:blur(10px);display:grid;place-items:center;padding:20px';
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="card" style="max-width:560px;width:100%;padding:26px 28px;border:1px solid rgba(129,140,248,.4);box-shadow:0 30px 80px rgba(0,0,0,.9);display:grid;gap:14px">
+    <div class="row-gap" style="justify-content:space-between">
+      <span class="pill" style="background:rgba(99,102,241,.18);color:#c7d2fe;border:1px solid rgba(129,140,248,.35)">Action Required · Terms of Service</span>
+      <span class="small faint">Signed in as @${esc(S.user.username)}</span>
+    </div>
+    <h2 style="font-size:21px;margin:0">Updated Terms of Service &amp; Activity Visibility</h2>
+    <p class="small muted" style="line-height:1.6;margin:0">To continue using Dashy, please review and accept our updated <a class="link" href="/tos" target="_blank" rel="noopener">Terms of Service</a>.</p>
+    <div style="padding:14px 16px;border-radius:12px;background:rgba(15,19,30,.9);border:1px solid var(--line-2);font-size:12.8px;line-height:1.6;color:var(--text-2);max-height:240px;overflow-y:auto;display:grid;gap:8px">
+      <div><b style="color:#fff">1. Admin &amp; Team Owner Visibility into Your Stats:</b> By using Dashy, you grant the platform administrators and team owners full permission to view, monitor, and audit all of your scouting activity and stats in the Admin Dashboard — including:</div>
+      <ul style="margin:0;padding-left:18px;display:grid;gap:4px">
+        <li><b>Games Contacted &amp; Claimed:</b> How many and which developers/games you contacted, followed up with, received replies from, or skipped.</li>
+        <li><b>DM Logs &amp; Scripts:</b> Your outreach DM history, pacing, custom DM script templates, and AI preferences.</li>
+        <li><b>Pipeline Notes, Offers &amp; Stats:</b> Your notes, contact handles, offers, studio ticket submissions, and uploaded analytics screenshots.</li>
+        <li><b>Deals &amp; Commissions:</b> All closed deals, commissions, AI training picks, and linked Discord account info.</li>
+      </ul>
+      <div><b style="color:#fff">2. Account &amp; Outreach Rules:</b> Dashy is invite-only. Do not share your account or invite code, never use self-bots or spam developers, and only submit leads to approved partner studios.</div>
+    </div>
+    <label class="check" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:rgba(99,102,241,.1);border:1px solid rgba(129,140,248,.3);cursor:pointer;font-size:12.8px;line-height:1.45">
+      <input id="tos-modal-chk" type="checkbox" style="margin-top:2px;width:16px;height:16px;accent-color:var(--accent)">
+      <span>I have read and agree to the <a class="link" href="/tos" target="_blank" rel="noopener">Terms of Service</a>, including granting team admins permission to view my scouting stats, contacted games, DM logs, pipeline notes, and deals.</span>
+    </label>
+    <div class="row-gap" style="justify-content:space-between;margin-top:4px">
+      <button class="btn btn-q btn-sm" onclick="logout()">Sign out</button>
+      <div class="row-gap">
+        <a class="btn btn-s btn-sm" href="/tos" target="_blank" rel="noopener">Read full Terms ↗</a>
+        <button class="btn btn-p" onclick="acceptTosNow(this)">I Agree &amp; Continue</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function acceptTosNow(btn) {
+  const chk = document.getElementById('tos-modal-chk');
+  if (!chk || !chk.checked) {
+    toast('Please tick the box to accept the Terms of Service first.', true);
+    return;
+  }
+  await busy(btn, async () => {
+    const r = await api('/api/auth/tos', {accept: true});
+    if (S.user) {
+      S.user.tos_accepted = true;
+      S.user.tos_ts = r.ts;
+    }
+    showTosModalIfNeeded();
+    toast('Terms of Service accepted!');
+  });
+}
+
+async function loadAdminDashboard() {
+  try {
+    S.adminDash = await api('/api/admin/dashboard');
+    if (S.adminSelectedUid && !S.adminUserDetail) {
+      S.adminUserDetail = await api('/api/admin/user_detail?id=' + S.adminSelectedUid);
+    }
+  } catch (e) {
+    S.adminDash = {error: String(e), users: [], totals: {}};
+  }
+  if (S.page === 'admin') render();
+}
+
+async function openAdminUser(uid) {
+  S.adminSelectedUid = uid;
+  S.adminUserTab = S.adminUserTab || 'games';
+  S.adminUserDetail = null;
+  render();
+  try {
+    S.adminUserDetail = await api('/api/admin/user_detail?id=' + uid);
+  } catch (e) {
+    S.adminUserDetail = {error: String(e)};
+  }
+  if (S.page === 'admin') render();
+  setTimeout(() => document.getElementById('admin-user-inspector')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 80);
+}
+
+function fmtDateShort(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+
+function pAdmin() {
+  if (!S.user || S.user.role !== 'admin') {
+    return `<div class="empty"><b>Admin access only</b>Only team administrators can view the Admin Dashboard.</div>`;
+  }
+  const D = S.adminDash;
+  if (!D) {
+    loadAdminDashboard();
+    return `<div class="page-h"><div><h1>🛡️ Admin Dashboard</h1><p class="faint">Loading team stats &amp; activity…</p></div></div>` + skel('stats');
+  }
+  const T = D.totals || {};
+  const q = (S.adminSearch || '').trim().toLowerCase();
+  const users = (D.users || []).filter(u => !q || (u.username || '').toLowerCase().includes(q) || (u.display_name || '').toLowerCase().includes(q) || (u.scout_name || '').toLowerCase().includes(q) || (u.discord_tag || '').toLowerCase().includes(q));
+
+  const topStats = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-bottom:18px">
+    <div class="card stat"><div class="small faint">Team Members</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px">${T.users_count || 0}</div><div class="small muted">${T.tos_accepted_count || 0} accepted TOS</div></div>
+    <div class="card stat"><div class="small faint">Games Contacted</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:#818cf8">${fmt(T.total_contacted || 0)}</div><div class="small muted">${fmt(T.total_followups || 0)} follow-ups sent</div></div>
+    <div class="card stat"><div class="small faint">Replies &amp; In Talk</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:var(--green)">${fmt(T.total_replied || 0)}</div><div class="small muted">${fmt(T.total_talking || 0)} active conversations</div></div>
+    <div class="card stat"><div class="small faint">DMs Logged</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px">${fmt(T.total_dms_24h || 0)} <span class="small faint" style="font-weight:500">24h</span></div><div class="small muted">${fmt(T.total_dms_all || 0)} total DMs sent</div></div>
+    <div class="card stat"><div class="small faint">Total Deals Volume</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:#34d399">$${fmt(Math.round(T.total_deals_volume || 0))}</div><div class="small muted">${T.total_deals_count || 0} deals · $${fmt(Math.round(T.total_deals_commission || 0))} cuts</div></div>
+  </div>`;
+
+  const rows = users.map(u => {
+    const sel = S.adminSelectedUid === u.id;
+    const tosBadge = u.tos_accepted
+      ? `<span class="pill g" title="Accepted ${fmtDateShort(u.tos_ts)}">Accepted ✓</span>`
+      : `<span class="pill" style="background:rgba(245,158,11,.15);color:#fbbf24">Pending</span>`;
+    return `<tr onclick="openAdminUser(${u.id})" style="cursor:pointer;border-top:1px solid var(--line);background:${sel ? 'rgba(99,102,241,.14)' : 'transparent'}">
+      <td style="padding:11px 12px">
+        <div style="font-weight:700;color:#fff">${esc(u.display_name || u.username)} ${u.role === 'admin' ? '<span class="pill" style="font-size:10px;background:var(--accent-soft);color:#a5b4fc">Admin</span>' : ''} ${u.disabled ? '<span class="pill r" style="font-size:10px">Disabled</span>' : ''}</div>
+        <div class="small faint">@${esc(u.username)}${u.scout_name && u.scout_name !== u.display_name ? ' · DM name: ' + esc(u.scout_name) : ''}${u.discord_tag ? ' · Discord: ' + esc(u.discord_tag) : ''}</div>
+      </td>
+      <td style="padding:11px 10px">${tosBadge}</td>
+      <td style="padding:11px 10px;font-weight:700;color:#a5b4fc" class="num">${fmt(u.contacted_count || 0)}</td>
+      <td style="padding:11px 10px" class="num">${fmt(u.followups_sent || 0)}</td>
+      <td style="padding:11px 10px;font-weight:700;color:var(--green)" class="num">${fmt(u.replied_count || 0)}</td>
+      <td style="padding:11px 10px" class="num">${fmt(u.talking_count || 0)}</td>
+      <td style="padding:11px 10px" class="num"><b>${fmt(u.dms_24h || 0)}</b> <span class="small faint">/ ${fmt(u.dms_total || 0)}</span></td>
+      <td style="padding:11px 10px" class="num">${u.deals_count ? `<b style="color:#34d399">$${fmt(Math.round(u.deals_volume))}</b> <span class="small faint">(${u.deals_count})</span>` : '<span class="faint">—</span>'}</td>
+      <td style="padding:11px 10px" class="small faint">${u.last_active_ts ? ago(u.last_active_ts) : '—'}</td>
+      <td style="padding:11px 12px;text-align:right" onclick="event.stopPropagation()">
+        <button class="btn ${sel ? 'btn-p' : 'btn-s'} btn-sm" onclick="openAdminUser(${u.id})">Inspect</button>
+        ${u.role === 'admin' ? '' : `<button class="btn btn-q btn-sm" style="margin-left:4px" onclick="adminDashToggleUser(${u.id}, ${!u.disabled}, this)">${u.disabled ? 'Enable' : 'Disable'}</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="page-h">
+      <div><h1>🛡️ Admin Dashboard</h1><p class="faint">Click any scout below to see every game they contacted, their DM logs, pipeline notes, offers, and deals. <a class="link" href="/tos" target="_blank">View Terms of Service ↗</a></p></div>
+      <div class="row-gap">
+        <button class="btn btn-s btn-sm" onclick="loadAdminDashboard()">${ic('refresh', 14)}Refresh stats</button>
+        <button class="btn btn-q btn-sm" onclick="go('settings')">Invite Code &amp; Settings</button>
+      </div>
+    </div>
+    ${topStats}
+    <div class="card" style="padding:18px 20px;margin-bottom:18px">
+      <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
+        <div><b>Team Members (${users.length})</b><div class="small muted">Click any person in the table to inspect their full scouting activity.</div></div>
+        <input placeholder="Search username, scout name, or Discord…" value="${esc(S.adminSearch || '')}" oninput="S.adminSearch=this.value;render()" style="max-width:280px;padding:7px 11px">
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+          <thead>
+            <tr class="small faint" style="border-bottom:1px solid var(--line)">
+              <th style="padding:8px 12px">Scout</th>
+              <th style="padding:8px 10px">TOS</th>
+              <th style="padding:8px 10px">Contacted</th>
+              <th style="padding:8px 10px">Follow-ups</th>
+              <th style="padding:8px 10px">Replied</th>
+              <th style="padding:8px 10px">In Talk</th>
+              <th style="padding:8px 10px">DMs (24h / All)</th>
+              <th style="padding:8px 10px">Deals</th>
+              <th style="padding:8px 10px">Last Active</th>
+              <th style="padding:8px 12px;text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>${rows || `<tr><td colspan="10" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    ${adminUserInspectorHtml()}`;
+}
+
+async function adminDashToggleUser(id, off, btn) {
+  await busy(btn, async () => {
+    await api('/api/admin/users', {id, disabled: off});
+    toast(off ? 'Account disabled' : 'Account enabled');
+    await loadAdminDashboard();
+  });
+}
+
+function adminUserInspectorHtml() {
+  if (!S.adminSelectedUid) return '';
+  const D = S.adminUserDetail;
+  if (!D) {
+    return `<div id="admin-user-inspector" class="card" style="padding:22px"><b>Loading user activity…</b></div>`;
+  }
+  if (D.error) {
+    return `<div id="admin-user-inspector" class="card" style="padding:22px;color:var(--red)">Error: ${esc(D.error)}</div>`;
+  }
+  const u = D.user || {};
+  const games = D.games || [];
+  const dms = D.dm_logs || [];
+  const deals = D.deals || [];
+  const tab = S.adminUserTab || 'games';
+
+  let tabBody = '';
+  if (tab === 'games') {
+    tabBody = games.length ? `<div style="display:grid;gap:10px">${games.map(g => {
+      const stColor = g.status === 'deal' ? 'g' : (g.status === 'replied' || g.status === 'interested') ? 'g' : 'b';
+      return `<div style="padding:12px 14px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);display:grid;gap:6px">
+        <div class="row-gap" style="justify-content:space-between;flex-wrap:wrap">
+          <div class="row-gap">
+            <span class="pill ${stColor}">${esc(g.status)}</span>
+            <a class="tname" href="javascript:openGame(${g.uid})" style="font-size:14px">${esc(g.name)}</a>
+            <span class="small faint num">${fmt(g.ccu)} CCU · ${fmt(g.visits)} visits</span>
+          </div>
+          <div class="row-gap small faint">
+            ${g.contacted_ts ? `<span>Contacted: ${fmtDateShort(g.contacted_ts)}</span>` : ''}
+            ${g.replied_ts ? `<span style="color:var(--green)">· Replied: ${fmtDateShort(g.replied_ts)}</span>` : ''}
+            ${g.followups ? `<span>· ${g.followups} follow-up(s)</span>` : ''}
+            <button class="btn btn-q btn-sm" onclick="openGame(${g.uid})">Details</button>
+          </div>
+        </div>
+        <div class="small" style="display:flex;gap:14px;flex-wrap:wrap;color:var(--text-2)">
+          ${g.owner ? `<span><b>Owner:</b> ${esc(g.owner)}</span>` : ''}
+          ${g.contact ? `<span><b>Contacted via:</b> ${esc(g.contact)} (${esc(g.account)})</span>` : ''}
+          ${g.offer ? `<span><b>Offer:</b> ${esc(g.offer)}</span>` : ''}
+          ${g.other_studios ? `<span><b>Other studios:</b> ${esc(g.other_studios)}</span>` : ''}
+          ${(g.submissions || []).length ? `<span><b>Submitted to:</b> ${g.submissions.map(esc).join(', ')}</span>` : ''}
+          ${(g.stats_received || []).length ? `<span><b>Stats received:</b> ${g.stats_received.map(esc).join(', ')}</span>` : ''}
+        </div>
+        ${g.notes ? `<div class="small" style="padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.25);color:#e2e8f0"><b>Notes:</b> ${esc(g.notes)}</div>` : ''}
+      </div>`;
+    }).join('')}</div>` : `<div class="small faint" style="padding:14px 0">This user hasn't contacted or added notes to any games yet.</div>`;
+  } else if (tab === 'dms') {
+    tabBody = dms.length ? `<div style="max-height:420px;overflow-y:auto;display:grid;gap:6px">${dms.map(x => `<div class="row-gap" style="justify-content:space-between;padding:8px 12px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);font-size:12.8px">
+        <div><span class="pill ${x.kind === 'opener' ? 'b' : ''}">${esc(x.kind)}</span> <a class="link" href="javascript:openGame(${x.uid})"><b>${esc(x.game)}</b></a> <span class="small faint">· ${esc(x.script_name)} · account: ${esc(x.account)}</span></div>
+        <span class="small faint num">${fmtDateShort(x.ts)}</span>
+      </div>`).join('')}</div>` : `<div class="small faint" style="padding:14px 0">No DM logs recorded for this user yet.</div>`;
+  } else if (tab === 'deals') {
+    tabBody = deals.length ? `<div style="display:grid;gap:8px">${deals.map(d => `<div class="row-gap" style="justify-content:space-between;padding:10px 14px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)">
+        <div><b>${esc(d.game)}</b> — <span style="color:#34d399;font-weight:700">$${fmt(d.amount)}</span>${d.my_cut ? ` <span class="small faint">(commission: $${fmt(d.my_cut)})</span>` : ''}${d.note ? `<div class="small muted">${esc(d.note)}</div>` : ''}</div>
+        <span class="small faint">${fmtDateShort(d.ts)}</span>
+      </div>`).join('')}</div>` : `<div class="small faint" style="padding:14px 0">No closed deals logged by this user yet.</div>`;
+  } else if (tab === 'profile') {
+    tabBody = `<div style="display:grid;gap:14px;font-size:13px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div class="card" style="padding:12px"><b>Username:</b> @${esc(u.username)}<br><b>Display Name:</b> ${esc(u.display_name || '—')}<br><b>Scout Name (DMs):</b> ${esc(u.scout_name || '—')}</div>
+        <div class="card" style="padding:12px"><b>Email:</b> ${esc(u.email || '—')}<br><b>Discord Tag:</b> ${esc(u.discord_tag || '—')}<br><b>Linked Discord:</b> ${D.discord ? esc(D.discord.name + ' (' + D.discord.id + ')') : 'Not linked'}</div>
+        <div class="card" style="padding:12px"><b>Created:</b> ${fmtDateShort(u.created_ts)}<br><b>Last Login:</b> ${fmtDateShort(u.last_login_ts)}<br><b>TOS Accepted:</b> ${u.tos_accepted ? 'Yes (' + fmtDateShort(u.tos_ts) + ')' : 'Not yet'}</div>
+      </div>
+      <div><b>Their Custom Outreach DM Script:</b><pre style="margin-top:6px;padding:12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);white-space:pre-wrap;font-size:12px">${esc(D.dm_script || 'Using default script')}</pre></div>
+      ${D.ai_taste ? `<div><b>Their AI Personalisation Prompt:</b><pre style="margin-top:6px;padding:12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);white-space:pre-wrap;font-size:12px">${esc(D.ai_taste)}</pre></div>` : ''}
+    </div>`;
+  }
+
+  return `<div id="admin-user-inspector" class="card" style="padding:20px 22px;border:1px solid rgba(129,140,248,.4)">
+    <div class="row-gap" style="justify-content:space-between;margin-bottom:14px;flex-wrap:wrap">
+      <div>
+        <div class="row-gap"><h2 style="font-size:18px;margin:0">👤 ${esc(u.display_name || u.username)} <span class="small faint">(@${esc(u.username)})</span></h2>
+          ${u.tos_accepted ? `<span class="pill g">TOS Accepted · ${fmtDateShort(u.tos_ts)}</span>` : `<span class="pill" style="background:rgba(245,158,11,.15);color:#fbbf24">TOS Pending</span>`}
+        </div>
+        <div class="small muted" style="margin-top:3px">Scout name: <b>${esc(u.scout_name || u.username)}</b> · Linked Discord: <b>${D.discord ? esc(D.discord.name) : (u.discord_tag || 'None')}</b> · Joined ${fmtDateShort(u.created_ts)}</div>
+      </div>
+      <button class="btn btn-q btn-sm" onclick="S.adminSelectedUid=null;S.adminUserDetail=null;render()">Close inspector ✕</button>
+    </div>
+    <div class="seg" style="margin-bottom:14px">
+      <button class="${tab === 'games' ? 'on' : ''}" onclick="S.adminUserTab='games';render()">Contacted &amp; Pipeline Games <span class="faint">${games.length}</span></button>
+      <button class="${tab === 'dms' ? 'on' : ''}" onclick="S.adminUserTab='dms';render()">DM Log History <span class="faint">${dms.length}</span></button>
+      <button class="${tab === 'deals' ? 'on' : ''}" onclick="S.adminUserTab='deals';render()">Closed Deals <span class="faint">${deals.length}</span></button>
+      <button class="${tab === 'profile' ? 'on' : ''}" onclick="S.adminUserTab='profile';render()">Profile &amp; DM Script</button>
+    </div>
+    ${tabBody}
+  </div>`;
+}
+
+{
+  const _goAdm = go;
+  go = function (p) {
+    if (p !== 'admin') return _goAdm(p);
+    S.page = 'admin';
+    if (location.hash.slice(1) !== 'admin') location.hash = 'admin';
+    render();
+    loadAdminDashboard();
+  };
+  const _rAdm = render;
+  render = function () {
+    _rAdm();
+    if (S.page === 'admin') {
+      $('#page').innerHTML = pAdmin();
+    }
+  };
+  window.addEventListener('hashchange', () => {
+    if (location.hash.slice(1) === 'admin' && S.page !== 'admin') go('admin');
+  });
 }
 
 async function saveAccountProfile(btn) {
@@ -3421,7 +3719,7 @@ loadUser();
 
 (function () {
   const h = location.hash.slice(1);
-  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude'];
+  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude', 'admin'];
   if (location.search.includes('tutorial=connect')) {
     S.showDiscordTutorial = true;
     go('settings');

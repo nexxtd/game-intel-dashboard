@@ -1527,6 +1527,7 @@ _PUBLIC_PATHS = {
     "/home",
     "/privacy",
     "/terms",
+    "/tos",
     "/robots.txt",
     "/google31d2af2799123e5f.html",
     "/api/public/showcase",   # home page: public Roblox stats of a few pool games, nothing private
@@ -1812,6 +1813,7 @@ _ADMIN_ONLY = {
     ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
     ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
+    ("GET", "/api/admin/dashboard"), ("GET", "/api/admin/user_detail"),
 }
 
 
@@ -1971,8 +1973,22 @@ def _store_error(e: Exception) -> str:
 
 async def api_auth_me(request: web.Request) -> web.Response:
     user = request.get("user")
+    if user:
+        try:
+            st = await _in_thread(auth.get_tos_status, int(user["id"]))
+            user = {**user, "tos_accepted": st["accepted"], "tos_ts": st["ts"], "tos_version": auth.TOS_VERSION}
+        except Exception:
+            user = {**user, "tos_accepted": False, "tos_ts": 0, "tos_version": auth.TOS_VERSION}
     return web.json_response({"authenticated": user is not None, "user": user},
                              headers={"Cache-Control": "no-store"})
+
+
+async def api_auth_tos(request: web.Request) -> web.Response:
+    user = request.get("user")
+    if not user:
+        return _no_store({"error": "Authentication required"}, 401)
+    st = await _in_thread(auth.accept_tos, int(user["id"]))
+    return _no_store({"ok": True, **st})
 
 
 # Sign-in attempts per (IP, username): slows down password guessing without bothering real people
@@ -2031,6 +2047,7 @@ async def api_auth_register(request: web.Request) -> web.Response:
             display_name=str(body.get("display_name") or ""),
             scout_name=str(body.get("scout_name") or ""),
             discord_tag=str(body.get("discord_tag") or ""),
+            accept_tos_flag=bool(body.get("accept_tos")),
         )
     except ValueError as e:
         if "invite" in str(e).lower():
@@ -2182,6 +2199,295 @@ async def api_admin_users(request: web.Request) -> web.Response:
     return _no_store({"users": await _in_thread(auth.list_users)})
 
 
+def _build_admin_dashboard() -> dict:
+    now = int(time.time())
+    users = auth.list_users()
+    leads_status = dict(db.DB.execute("SELECT universe_id, status FROM leads").fetchall())
+    outreach_rows = db.DB.execute(
+        "SELECT universe_id, contacted_by, contacted_ts, replied_ts, followups, stats, submissions FROM outreach"
+    ).fetchall()
+    priv_rows = db.DB.execute(
+        "SELECT universe_id, user_id, owner, contact, notes, offer, other_studios, updated_ts FROM outreach_private"
+    ).fetchall()
+    dm_rows = db.DB.execute(
+        "SELECT universe_id, account, kind, variant, ts, user_id FROM dm_log ORDER BY ts DESC"
+    ).fetchall()
+    deal_rows = db.DB.execute(
+        "SELECT id, game, amount, my_cut, user_id, user_name, note, ts FROM deals ORDER BY ts DESC"
+    ).fetchall()
+
+    # Map per-user aggregates
+    by_user: dict[int, dict] = {}
+    for u in users:
+        uid = int(u["id"])
+        by_user[uid] = {
+            **u,
+            "contacted_uids": set(),
+            "replied_uids": set(),
+            "talking_uids": set(),
+            "followups_sent": 0,
+            "dms_24h": 0,
+            "dms_7d": 0,
+            "dms_total": 0,
+            "deals_count": 0,
+            "deals_volume": 0.0,
+            "deals_commission": 0.0,
+            "notes_count": 0,
+            "last_active_ts": int(u.get("last_login_ts") or u.get("created_ts") or 0),
+        }
+
+    for guniv, c_by, c_ts, r_ts, fups, stats_j, subs_j in outreach_rows:
+        owner_uid = int(c_by) if c_by and int(c_by) in by_user else None
+        if owner_uid is not None:
+            entry = by_user[owner_uid]
+            entry["contacted_uids"].add(guniv)
+            st = leads_status.get(guniv) or "contacted"
+            if r_ts or st in ("replied", "interested", "deal"):
+                entry["replied_uids"].add(guniv)
+            if st in ("replied", "interested") or (subs_j and subs_j != "{}") or (stats_j and stats_j != "{}"):
+                entry["talking_uids"].add(guniv)
+            if c_ts and c_ts > entry["last_active_ts"]:
+                entry["last_active_ts"] = int(c_ts)
+            if r_ts and r_ts > entry["last_active_ts"]:
+                entry["last_active_ts"] = int(r_ts)
+
+    for guniv, p_uid, owner, contact, notes, offer, other_st, u_ts in priv_rows:
+        if p_uid and int(p_uid) in by_user:
+            entry = by_user[int(p_uid)]
+            if notes or offer or contact or other_st:
+                entry["notes_count"] += 1
+            if u_ts and int(u_ts) > entry["last_active_ts"]:
+                entry["last_active_ts"] = int(u_ts)
+
+    for guniv, acct, kind, var, ts, d_uid in dm_rows:
+        target_uid = int(d_uid) if (d_uid and int(d_uid) in by_user) else None
+        if target_uid is not None:
+            entry = by_user[target_uid]
+            entry["dms_total"] += 1
+            if kind == "opener" and guniv:
+                entry["contacted_uids"].add(guniv)
+            elif kind == "followup":
+                entry["followups_sent"] += 1
+            if ts and ts >= now - 86400:
+                entry["dms_24h"] += 1
+            if ts and ts >= now - 7 * 86400:
+                entry["dms_7d"] += 1
+            if ts and int(ts) > entry["last_active_ts"]:
+                entry["last_active_ts"] = int(ts)
+
+    for did, gname, amt, cut, dl_uid, dl_uname, note, ts in deal_rows:
+        target_uid = int(dl_uid) if (dl_uid and int(dl_uid) in by_user) else None
+        if target_uid is None and dl_uname:
+            low = str(dl_uname).strip().lower()
+            for u in users:
+                if low in (u["username"].lower(), (u.get("display_name") or "").lower(), (u.get("scout_name") or "").lower()):
+                    target_uid = int(u["id"])
+                    break
+        if target_uid is not None and target_uid in by_user:
+            entry = by_user[target_uid]
+            entry["deals_count"] += 1
+            entry["deals_volume"] += float(amt or 0)
+            entry["deals_commission"] += float(cut or 0)
+            if ts and int(ts) > entry["last_active_ts"]:
+                entry["last_active_ts"] = int(ts)
+
+    user_list = []
+    totals = {
+        "users_count": len(users),
+        "tos_accepted_count": 0,
+        "total_contacted": 0,
+        "total_replied": 0,
+        "total_talking": 0,
+        "total_followups": 0,
+        "total_dms_24h": 0,
+        "total_dms_all": 0,
+        "total_deals_count": len(deal_rows),
+        "total_deals_volume": sum(float(r[2] or 0) for r in deal_rows),
+        "total_deals_commission": sum(float(r[3] or 0) for r in deal_rows),
+    }
+    for uid, entry in by_user.items():
+        c_cnt = len(entry.pop("contacted_uids"))
+        r_cnt = len(entry.pop("replied_uids"))
+        t_cnt = len(entry.pop("talking_uids"))
+        entry["contacted_count"] = c_cnt
+        entry["replied_count"] = r_cnt
+        entry["talking_count"] = t_cnt
+        totals["total_contacted"] += c_cnt
+        totals["total_replied"] += r_cnt
+        totals["total_talking"] += t_cnt
+        totals["total_followups"] += entry["followups_sent"]
+        totals["total_dms_24h"] += entry["dms_24h"]
+        totals["total_dms_all"] += entry["dms_total"]
+        if entry.get("tos_accepted"):
+            totals["tos_accepted_count"] += 1
+        user_list.append(entry)
+
+    user_list.sort(key=lambda x: (-x["contacted_count"], -x["dms_total"], -x["deals_volume"], x["id"]))
+    return {"totals": totals, "users": user_list, "tos_version": auth.TOS_VERSION}
+
+
+def _build_admin_user_detail(target_uid: int) -> dict | None:
+    users = {int(u["id"]): u for u in auth.list_users()}
+    u = users.get(int(target_uid))
+    if not u:
+        return None
+    discord_link = auth.discord_link_of(target_uid)
+    ai_taste = auth.get_ai_taste(target_uid)
+    dm_script = scripts.get_custom_template(target_uid)
+    meta_map = db.get_all_games_meta()
+    leads_map = {r[0]: (r[1], r[2], r[3]) for r in db.DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()}
+    priv_map = {
+        r[0]: {"owner": r[1], "contact": r[2], "notes": r[3], "offer": r[4], "other_studios": r[5], "updated_ts": r[6]}
+        for r in db.DB.execute(
+            "SELECT universe_id, owner, contact, notes, offer, other_studios, updated_ts FROM outreach_private WHERE user_id=?",
+            (target_uid,),
+        ).fetchall()
+    }
+    outreach_rows = db.DB.execute(
+        "SELECT universe_id, owner, contact, account, contacted_ts, replied_ts, followups, last_followup_ts, "
+        "other_studios, stats, offer, submissions, notes, contacted_by FROM outreach"
+    ).fetchall()
+    dm_rows = db.DB.execute(
+        "SELECT id, universe_id, account, kind, variant, ts FROM dm_log WHERE user_id=? ORDER BY ts DESC LIMIT 200",
+        (target_uid,),
+    ).fetchall()
+    dm_uids = {r[1] for r in dm_rows if r[1]}
+
+    games = []
+    seen_uids = set()
+    for row in outreach_rows:
+        guniv, o_owner, o_contact, acct, c_ts, r_ts, fups, lf_ts, o_studios, stats_j, o_offer, subs_j, o_notes, c_by = row
+        p = priv_map.get(guniv) or {}
+        if c_by != target_uid and guniv not in priv_map and guniv not in dm_uids:
+            continue
+        seen_uids.add(guniv)
+        g = db.get_game_cache(guniv) or meta_map.get(guniv) or {}
+        lead_info = leads_map.get(guniv) or (g.get("name") or f"Universe {guniv}", 0, "contacted")
+        try:
+            subs = json.loads(subs_j or "{}")
+        except Exception:
+            subs = {}
+        try:
+            st_dict = json.loads(stats_j or "{}")
+        except Exception:
+            st_dict = {}
+        place = g.get("rootPlaceId")
+        games.append({
+            "uid": guniv,
+            "name": g.get("name") or lead_info[0] or f"Universe {guniv}",
+            "ccu": g.get("playing") or 0,
+            "visits": g.get("visits") or 0,
+            "url": f"https://www.roblox.com/games/{place}" if place else f"https://www.roblox.com/games?universeId={guniv}",
+            "status": lead_info[2] or "contacted",
+            "score": lead_info[1] or 0,
+            "claimed_by_user": (c_by == target_uid),
+            "account": acct or "main",
+            "contacted_ts": c_ts or 0,
+            "replied_ts": r_ts or 0,
+            "followups": fups or 0,
+            "last_followup_ts": lf_ts or 0,
+            "owner": p.get("owner") or o_owner or (g.get("creator") or {}).get("name") or "",
+            "contact": p.get("contact") or o_contact or "",
+            "notes": p.get("notes") or (o_notes if c_by == target_uid else "") or "",
+            "offer": p.get("offer") or (o_offer if c_by == target_uid else "") or "",
+            "other_studios": p.get("other_studios") or (o_studios if c_by == target_uid else "") or "",
+            "submissions": [k for k, v in subs.items() if v],
+            "stats_received": [k for k, v in st_dict.items() if v],
+        })
+
+    for guniv, p in priv_map.items():
+        if guniv in seen_uids:
+            continue
+        g = db.get_game_cache(guniv) or meta_map.get(guniv) or {}
+        lead_info = leads_map.get(guniv) or (g.get("name") or f"Universe {guniv}", 0, "new")
+        place = g.get("rootPlaceId")
+        games.append({
+            "uid": guniv,
+            "name": g.get("name") or lead_info[0] or f"Universe {guniv}",
+            "ccu": g.get("playing") or 0,
+            "visits": g.get("visits") or 0,
+            "url": f"https://www.roblox.com/games/{place}" if place else f"https://www.roblox.com/games?universeId={guniv}",
+            "status": lead_info[2] or "new",
+            "score": lead_info[1] or 0,
+            "claimed_by_user": False,
+            "account": "main",
+            "contacted_ts": p.get("updated_ts") or 0,
+            "replied_ts": 0,
+            "followups": 0,
+            "last_followup_ts": 0,
+            "owner": p.get("owner") or (g.get("creator") or {}).get("name") or "",
+            "contact": p.get("contact") or "",
+            "notes": p.get("notes") or "",
+            "offer": p.get("offer") or "",
+            "other_studios": p.get("other_studios") or "",
+            "submissions": [],
+            "stats_received": [],
+        })
+
+    games.sort(key=lambda x: (-(x["replied_ts"] or 0), -(x["contacted_ts"] or 0), -x["ccu"]))
+
+    dm_history = []
+    for did, guniv, acct, kind, var, ts in dm_rows:
+        g = db.get_game_cache(guniv) or meta_map.get(guniv) or {}
+        l_name = (leads_map.get(guniv) or ("",))[0]
+        v_idx = (var or 0) % len(scripts.OPENER_NAMES)
+        dm_history.append({
+            "id": did,
+            "uid": guniv,
+            "game": g.get("name") or l_name or f"Universe {guniv}",
+            "account": acct or "main",
+            "kind": kind or "opener",
+            "variant": var or 0,
+            "script_name": scripts.OPENER_NAMES[v_idx] if kind == "opener" else "Follow-up",
+            "ts": ts or 0,
+        })
+
+    deals = []
+    for did, gname, amt, cut, dl_uid, dl_uname, note, ts in db.DB.execute(
+        "SELECT id, game, amount, my_cut, user_id, user_name, note, ts FROM deals ORDER BY ts DESC"
+    ).fetchall():
+        matched = (dl_uid == target_uid)
+        if not matched and not dl_uid and dl_uname:
+            low = str(dl_uname).strip().lower()
+            matched = low in (u["username"].lower(), (u.get("display_name") or "").lower(), (u.get("scout_name") or "").lower())
+        if matched:
+            deals.append({
+                "id": did,
+                "game": gname,
+                "amount": float(amt or 0),
+                "my_cut": float(cut or 0),
+                "note": note or "",
+                "ts": ts or 0,
+            })
+
+    return {
+        "user": u,
+        "discord": discord_link,
+        "ai_taste": ai_taste,
+        "dm_script": dm_script,
+        "games": games,
+        "dm_logs": dm_history,
+        "deals": deals,
+    }
+
+
+async def api_admin_dashboard(request: web.Request) -> web.Response:
+    return _no_store(await _in_thread(_build_admin_dashboard))
+
+
+async def api_admin_user_detail(request: web.Request) -> web.Response:
+    try:
+        uid = int(request.query.get("id") or 0)
+    except ValueError:
+        uid = 0
+    if not uid:
+        return _no_store({"error": "Missing user id"}, 400)
+    detail = await _in_thread(_build_admin_user_detail, uid)
+    if not detail:
+        return _no_store({"error": "User not found"}, 404)
+    return _no_store(detail)
+
+
 def create_app() -> web.Application:
     import shared
     shared.install()   # track changes to the team's shared tables (no-op without Turso)
@@ -2193,11 +2499,13 @@ def create_app() -> web.Application:
     app.router.add_get("/home", handle_home)
     app.router.add_get("/privacy", handle_legal)
     app.router.add_get("/terms", handle_legal)
+    app.router.add_get("/tos", handle_legal)
     app.router.add_get("/robots.txt", handle_robots)
     app.router.add_get("/google31d2af2799123e5f.html", handle_google_verify)
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
     app.router.add_get("/api/auth/me", api_auth_me)
+    app.router.add_post("/api/auth/tos", api_auth_tos)
     app.router.add_post("/api/auth/register", api_auth_register)
     app.router.add_post("/api/auth/login", api_auth_login)
     app.router.add_post("/api/auth/logout", api_auth_logout)
@@ -2213,6 +2521,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/admin/invite", api_admin_invite)
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_post("/api/admin/users", api_admin_users)
+    app.router.add_get("/api/admin/dashboard", api_admin_dashboard)
+    app.router.add_get("/api/admin/user_detail", api_admin_user_detail)
     app.router.add_get("/analytics", handle_analytics_page)
     app.router.add_get("/api/analytics", api_analytics)
     app.router.add_get("/api/analytics/pack", api_analytics_pack)
