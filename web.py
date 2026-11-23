@@ -1600,12 +1600,14 @@ async def api_discord_send(request: web.Request) -> web.Response:
     uid = int(b.get("uid") or 0)
     user = request.get("user") or {}
     to = discord_dm.user_id_for(user.get("username"), user.get("role") == "admin")
+    if not to and user.get("id"):
+        to = await _in_thread(discord_dm.user_id_for, user.get("username"), user.get("role") == "admin", user.get("id"))
     if not uid:
         return web.json_response({"error": "No game"}, status=400)
     if not discord_dm.configured():
         return web.json_response({"error": "Discord isn't set up on the server (DISCORD_TOKEN, DISCORD_TAG_USER)."})
     if not to:
-        return web.json_response({"error": "Your Discord account isn't linked yet (ask an admin to add you to DISCORD_USERS)."})
+        return web.json_response({"error": "Your Discord account isn't linked yet (connect it in Settings -> Connect Discord, or ask an admin to add you to DISCORD_USERS)."})
     msg = await wa_scout._discord_pack(rbx, uid, str(b.get("note") or ""), to=to, title="Sent from the site")
     ok = msg.startswith("📨")
     return web.json_response({"sent": ok, "error": "" if ok else msg.strip("()")})

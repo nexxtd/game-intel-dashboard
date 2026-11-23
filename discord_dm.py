@@ -22,13 +22,23 @@ def _headers() -> dict:
             "User-Agent": "DiscordBot (https://game-intel-dashboard.vercel.app, 1.0)"}
 
 
-def user_id_for(username: str | None, is_admin: bool = False) -> str | None:
-    """Which Discord account a site user gets DMs on: DISCORD_USERS=<discord id>:<site username>,...
-    Admins without their own entry get DISCORD_TAG_USER."""
+def user_id_for(username: str | None, is_admin: bool = False, user_id: int | None = None) -> str | None:
+    """Which Discord account a site user gets DMs on:
+    1. DISCORD_USERS=<discord id>:<site username>,...
+    2. Linked Discord account saved via Settings -> Connect Discord (auth.discord_link_of)
+    3. Admins without their own entry get DISCORD_TAG_USER."""
     for pair in (os.getenv("DISCORD_USERS") or "").split(","):
         did, _, name = pair.partition(":")
         if did.strip() and name.strip().lower() == (username or "").lower():
             return did.strip()
+    if user_id:
+        try:
+            import auth
+            link = auth.discord_link_of(int(user_id))
+            if link and link.get("id"):
+                return str(link["id"]).strip()
+        except Exception:
+            pass
     return (os.getenv("DISCORD_TAG_USER") or "").strip() or None if is_admin else None
 
 

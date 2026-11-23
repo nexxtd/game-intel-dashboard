@@ -438,12 +438,19 @@ def user_for(phone: str) -> dict | None:
     """The site account a WhatsApp number acts as: WHATSAPP_USERS=972523881487:nexxt,9725...:otheruser"""
     import n8n_feed
     if phone.startswith("discord:"):
-        # Discord DMs: DISCORD_USERS=<discord id>:<username>; your own id defaults to your WhatsApp account
+        # Discord DMs: DISCORD_USERS=<discord id>:<username>, linked account via Connect Discord, else DISCORD_TAG_USER
         did = phone.split(":", 1)[1]
         for pair in (os.getenv("DISCORD_USERS") or "").split(","):
             num, _, name = pair.partition(":")
             if num.strip() == did:
                 return n8n_feed.find_user(name.strip())
+        try:
+            import auth
+            linked = auth.user_of_discord(did)
+            if linked:
+                return linked
+        except Exception:
+            pass
         if did == (os.getenv("DISCORD_TAG_USER") or "").strip():
             first = (os.getenv("WHATSAPP_USERS") or "").split(",")[0].partition(":")[2].strip()
             return n8n_feed.find_user(first) if first else None
