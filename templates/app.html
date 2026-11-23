@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Dashy · M&amp;A Scouting Suite</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23818cf8' stop-opacity='0'/><stop offset='1' stop-color='%23a5b4fc' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%236366f1' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%236366f1' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%236366f1' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23e0e7ff' stroke-width='2.2' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,7 +249,7 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
 
 /* game table */
 .tbl { overflow: hidden; }
-.thead, .trow { display: grid; grid-template-columns: minmax(0, 1fr) 74px 74px 132px 58px 316px; gap: 14px; align-items: center; padding: 0 18px; }
+.thead, .trow { display: grid; grid-template-columns: minmax(0, 1fr) 74px 74px 132px 58px 298px; gap: 14px; align-items: center; padding: 0 18px; }
 .thead { height: 40px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; border-bottom: 1px solid var(--line); background: rgba(11, 14, 23, 0.45); }
 .th-sort { display: inline-flex; align-items: center; gap: 4px; text-transform: inherit; letter-spacing: inherit; font-weight: inherit; color: inherit; cursor: pointer; padding: 3px 0; transition: color .14s; }
 .th-sort:hover { color: var(--text); }
@@ -266,7 +266,8 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
 .health { display: grid; gap: 5px; }
 .health .bar { margin: 0; height: 5px; }
 .health span { font-size: 12px; font-weight: 600; }
-.tact { display: flex; gap: 6px; justify-content: flex-end; }
+.tact { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.tact .btn-sm { padding: 0 8px; }
 .detail { padding: 18px 18px 20px 74px; border-bottom: 1px solid var(--line); background: rgba(9, 12, 20, 0.72); display: grid; gap: 14px; }
 .verdict { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(22, 28, 43, 0.45); border: 1px solid var(--line); }
 .verdict ul { margin: 6px 0 0 18px; padding: 0; color: var(--text-2); font-size: 13px; }
@@ -646,12 +647,18 @@ h1, h2, h3, .brand, .page-h h1, .hello { font-family: 'Inter', system-ui, sans-s
 /* sidebar */
 .shell { grid-template-columns: 232px minmax(0, 1fr); }
 .side { background: var(--bg); border-right: 1px solid var(--line); padding: 16px 12px; }
-.brand { padding: 4px 8px 16px; gap: 10px; }
-.brand-top { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.brand { padding: 4px 6px 14px; gap: 10px; align-items: center; }
+.brand-top { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
 .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent) !important; box-shadow: none !important; }
 .logo svg.i { width: 15px; height: 15px; }
-.side-top { display: grid; gap: 8px; margin-bottom: 14px; }
-.side-top .scan-btn { width: 100%; justify-content: center; }
+#sfx-toggle { margin-left: auto; width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; transition: color .15s, background .15s; padding: 0; flex: none; }
+#sfx-toggle:hover { color: var(--text); background: var(--hover); }
+#sfx-toggle svg { width: 15px; height: 15px; }
+#sfx-toggle .x { display: none; } #sfx-toggle.off .x { display: inline; } #sfx-toggle.off .w { display: none; }
+#sfx-toggle.off { opacity: .55; }
+.side-top { display: grid; gap: 6px; margin-bottom: 14px; }
+.side-top .scan-btn { width: 100%; justify-content: center; height: 32px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.side-top .scan-btn:hover { color: var(--text); }
 .search-btn { height: 34px; padding: 0 10px; margin: 0 !important; border-radius: var(--r-sm); background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
 .search-btn svg.i { width: 15px; height: 15px; }
 .nav { height: 34px; padding: 0 10px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 500; gap: 10px; color: var(--text-2); }
@@ -660,14 +667,17 @@ h1, h2, h3, .brand, .page-h h1, .hello { font-family: 'Inter', system-ui, sans-s
 .nav:hover { background: var(--hover); color: var(--text); }
 .nav.on { background: var(--panel-2); color: var(--text); box-shadow: none; }
 .nav.on svg, .nav.on svg.i { color: var(--text); }
-.nav .badge { margin-left: auto; font-size: 11px; font-weight: 500; padding: 0 7px; line-height: 18px; border-radius: 6px;
-  background: var(--panel-2) !important; color: var(--text-2) !important; box-shadow: none !important; animation: none !important; }
-.nav.on .badge { background: var(--hover) !important; }
-.nav .badge.due { color: var(--amber) !important; }
-.nav .badge.new { color: var(--green) !important; }
+.nav .badge { margin-left: auto; font-size: 11px; font-weight: 500; padding: 0 4px; line-height: 18px; border-radius: 6px;
+  background: transparent !important; color: var(--text-3) !important; box-shadow: none !important; animation: none !important; }
+.nav.on .badge { background: transparent !important; color: var(--text-2) !important; }
+.nav .badge.due { color: var(--amber) !important; font-weight: 600; }
+.nav .badge.new { color: var(--green) !important; font-weight: 600; }
 .nav-divider { margin: 8px 4px; background: var(--line); }
-.side-foot { border-top: 1px solid var(--line); padding-top: 12px; gap: 10px; }
-.pace { background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.side-foot { border-top: 1px solid var(--line); padding-top: 12px; gap: 8px; }
+.side-foot select { height: 32px; padding: 0 10px; font-size: 12.5px; color: var(--text-2); }
+.pace { background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 9px 11px; }
+.pace-top { font-size: 12.5px; font-weight: 500; }
+.pace .bar { height: 4px; margin-top: 7px; }
 
 /* page */
 .wrap { max-width: 1180px; padding: 28px 36px 80px; }
@@ -726,24 +736,34 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .dtabs .badge { background: transparent; color: var(--green); padding: 0; }
 
 /* Today */
-.todo { gap: 12px; margin: 20px 0 24px; }
-.todo-card { padding: 16px 18px; gap: 6px; background: var(--panel) !important; border: 1px solid var(--line) !important;
-  transform: none !important; transition: border-color .15s, background .15s; }
+.todo { grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 22px; }
+@media (max-width: 1060px) { .todo { grid-template-columns: repeat(2, 1fr); } }
+.todo-card { padding: 16px 18px; gap: 4px; background: var(--panel) !important; border: 1px solid var(--line) !important;
+  transform: none !important; transition: border-color .15s, background .15s; align-content: start; }
 .todo-card:hover { background: var(--hover) !important; border-color: var(--line-2) !important; }
-.todo-card .n { font-size: 28px; font-weight: 600; letter-spacing: -.03em; display: flex; align-items: center; gap: 10px; }
-.todo-card .n::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
-.todo-card.main .n::after { background: var(--accent); }
-.todo-card.warn .n::after { background: var(--amber); }
-.todo-card.hot .n::after { background: var(--green); }
-.todo-card .t { font-size: 13.5px; font-weight: 600; }
-.todo-card .d { font-size: 12.5px; color: var(--text-2); }
-.todo-card .go { color: var(--text-2); font-weight: 500; font-size: 12.5px; margin-top: 4px; }
-.todo-card:hover .go { color: var(--text); }
+.todo-card.main { border-color: rgba(99,102,241,.3) !important; }
+.todo-card.warn { border-color: rgba(229,163,58,.28) !important; }
+.todo-card.hot { border-color: rgba(63,178,127,.28) !important; }
+.todo-card .t-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.todo-card .t-head svg.i { width: 14px; height: 14px; color: var(--text-3); transition: transform .15s, color .15s; }
+.todo-card:hover .t-head svg.i { transform: translateX(2px); color: var(--text); }
+.todo-card .n { font-size: 28px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; margin-top: 4px; }
+.todo-card .n::after { display: none; }
+.todo-card .d { font-size: 12.5px; color: var(--text-3); line-height: 1.4; margin-top: 2px; }
 .todo-card.done { opacity: .55; }
 .todo-card.hot { animation: none !important; }
 .ring { display: none; }
-.mini-row { padding: 10px 16px; }
-.two { gap: 12px; }
+.mini-row { padding: 11px 16px; }
+.two { gap: 14px; }
+.home-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-3); }
+.sort-sel { width: auto; height: 34px; padding: 0 10px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); }
+.ai-bar { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+details.note-det { padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--text-3); line-height: 1.6; }
+details.note-det > summary { cursor: pointer; font-weight: 500; color: var(--text-2); list-style: none; display: flex; align-items: center; gap: 6px; user-select: none; }
+details.note-det > summary::-webkit-details-marker { display: none; }
+details.note-det > summary::before { content: '▸'; font-size: 11px; transition: transform .15s; display: inline-block; }
+details.note-det[open] > summary::before { transform: rotate(90deg); }
+details.note-det > div { margin-top: 8px; }
 
 /* Scout now: one slim progress line instead of a card */
 .focus-prog { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -6px 0 18px; font-size: 12.5px; color: var(--text-2); }
@@ -888,17 +908,9 @@ body.revealing .shell { animation: appIn .8s var(--ease-out) both; }
 #page.fresh .page-h p { animation: titleIn .6s var(--ease-out) .08s both; }
 @keyframes titleIn { from { opacity: 0; transform: translateX(-10px); letter-spacing: .02em; } to { opacity: 1; transform: none; } }
 
-/* ---- cursor spotlight on cards ---- */
-.card, .ocard, .dbox, .todo-card, .stat { --mx: 50%; --my: 50%; }
-.spot { position: relative; isolation: isolate; }
-.spot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s;
-  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(129,140,248,.15), transparent 45%); }
-.spot::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .35s; padding: 1px;
-  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(165,180,252,.55), transparent 60%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.spot:hover::after, .spot:hover::before { opacity: 1; }
-.card:hover, .ocard:hover, .todo-card:hover { transform: translateY(-2px); }
-.card, .ocard, .todo-card { transition: transform .35s var(--ease-out), border-color .25s !important; }
+/* ---- calm card hover (no distracting neon borders or bouncing) ---- */
+.card, .ocard, .todo-card { transition: border-color .2s, background .2s !important; }
+.ocard:hover { border-color: var(--line-2); }
 
 /* ---- buttons ---- */
 .btn { transition: transform .18s var(--ease-out), background .2s, border-color .2s, color .2s, box-shadow .25s !important; }
@@ -934,7 +946,7 @@ input[type=checkbox]:checked { animation: tick .35s var(--ease-spring); }
 #page.fresh .stp.on .n { animation: popIn .5s var(--ease-spring) both; }
 @keyframes stepPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } 50% { box-shadow: 0 0 0 4px rgba(99,102,241,.16); } }
 #page.fresh .deal-next { animation: riseBlur .55s var(--ease-out) .12s both; }
-.deal-next .btn-p, .best .btn-p { animation: nudge 3.5s ease-in-out 1.2s infinite; }
+.deal-next .btn-p, .best .btn-p { animation: none; }
 @keyframes nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateX(3px); } 96% { transform: translateX(-2px); } }
 .pill { transition: transform .25s var(--ease-spring); }
 .pill:hover { transform: scale(1.06); }
@@ -956,6 +968,239 @@ details.deal-more[open] > .inner { animation: riseBlur .4s var(--ease-out) both;
 @keyframes au3 { to { transform: translate(24vw, -14vh) scale(1.25); } }
 html[data-motion="off"] #aurora { display: none; }
 @media (prefers-reduced-motion: reduce) { html[data-motion="auto"] #aurora { display: none; } }
+
+/* ===================== MOBILE & TOUCH RESPONSIVE OVERRIDES ===================== */
+html, body { overflow-x: clip; max-width: 100%; }
+.shell, .main, .wrap, #page, .card, .ocard { min-width: 0; max-width: 100%; }
+
+/* Inline-grid replacements so mobile media queries are never overridden by inline styles */
+.pick-head, .pick-row { grid-template-columns: 28px minmax(0, 1fr) 112px 76px 76px 264px; }
+.watch-row { grid-template-columns: minmax(0, 1fr) 120px 110px 70px 70px; }
+.wait-row { grid-template-columns: 1fr auto; min-height: 66px; }
+.deal-row { grid-template-columns: 1fr auto auto auto; min-height: 60px; }
+.stats-3 { grid-template-columns: repeat(3, 1fr); }
+.deal-form { padding: 18px; margin-bottom: 16px; display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.train-acts { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.score-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 2fr 110px; gap: 12px; align-items: center; }
+
+/* Mobile drawer & topbar controls */
+.mob-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mob-icon-btn {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text);
+  flex: none;
+}
+.mob-icon-btn:active { background: var(--hover); transform: scale(.96); }
+#mob-drawer-back {
+  position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .65);
+  backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
+}
+#mob-drawer-back.open { display: flex; }
+#mob-drawer {
+  width: 100%; max-width: 520px; max-height: 85dvh; overflow-y: auto;
+  background: var(--panel); border-top: 1px solid var(--line-2);
+  border-radius: 20px 20px 0 0;
+  padding: 14px 16px calc(22px + env(safe-area-inset-bottom));
+  display: grid; gap: 14px;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, .65);
+}
+.mob-grab { width: 40px; height: 4px; border-radius: 99px; background: var(--line-2); margin: 0 auto 2px; }
+.mob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mob-tile {
+  display: flex; align-items: center; gap: 10px; padding: 13px 14px;
+  border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
+  font-size: 15px; font-weight: 600; color: var(--text); text-align: left; min-height: 50px;
+}
+.mob-tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.mob-tile svg.i { width: 19px; height: 19px; color: var(--accent); flex: none; }
+
+@media (hover: none), (max-width: 760px) {
+  .pic button { opacity: 1; width: 20px; height: 20px; font-size: 14px; line-height: 18px; }
+}
+
+@media (max-width: 980px) {
+  .pick-head { display: none; }
+  .pick-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "g" "h" "n" "a";
+    padding: 14px; gap: 10px;
+  }
+  .pick-row .pick-rank { display: none; }
+  .pick-row .tgame { grid-area: g; }
+  .pick-row .health { grid-area: h; }
+  .pick-row .tmob { grid-area: n; }
+  .pick-row .tact { grid-area: a; justify-content: flex-start; flex-wrap: wrap; }
+  .watch-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 14px; gap: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  html, body { font-size: 16px !important; line-height: 1.5 !important; }
+  .wrap { padding: 16px 14px calc(120px + env(safe-area-inset-bottom)) !important; }
+  .mobile-top {
+    padding: 10px 14px; min-height: 58px;
+    background: rgba(9, 9, 11, .94) !important; backdrop-filter: blur(12px) !important;
+  }
+  .mobile-top .brand .logo { width: 30px; height: 30px; }
+  .mobile-top .brand span { font-size: 18px !important; }
+  #pace-mini { font-size: 12px !important; padding: 5px 10px !important; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+
+  .mobile-nav {
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+    gap: 2px;
+    background: rgba(9, 9, 11, .96) !important; backdrop-filter: blur(14px) !important;
+  }
+  .mobile-nav .nav {
+    flex: 1 1 0; min-width: 0; height: auto !important; min-height: 54px;
+    flex-direction: column; justify-content: center; text-align: center;
+    padding: 6px 2px !important; gap: 4px !important;
+    font-size: 12px !important; font-weight: 600; border-radius: 10px;
+  }
+  .mobile-nav .nav svg.i { width: 21px !important; height: 21px !important; }
+  .mobile-nav .nav span:not(.badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-nav .nav .badge {
+    position: absolute; top: 3px; left: 50%; right: auto; transform: translateX(6px);
+    margin: 0 !important; font-size: 10px !important; line-height: 15px !important; padding: 0 5px !important;
+    background: var(--panel-2) !important; border: 1px solid var(--line-2); border-radius: 99px;
+  }
+
+  /* Headings & text */
+  .page-h { gap: 12px; margin-bottom: 18px; align-items: flex-start; }
+  .page-h h1, .hello { font-size: 25px !important; line-height: 1.2 !important; }
+  .page-h p { font-size: 14.5px !important; line-height: 1.5; }
+  .small { font-size: 13.5px !important; }
+  .label, .sec-t { font-size: 12px !important; }
+  .tname { font-size: 16px !important; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tsub { font-size: 13px !important; white-space: normal; line-height: 1.4; }
+  .pill { font-size: 12.5px !important; padding: 4px 10px !important; }
+  .thumb { width: 48px; height: 48px; }
+  .thumb.lg { width: 58px; height: 58px; }
+  .kbd, .chip-btn .kn { display: none !important; }
+
+  /* Buttons & form inputs (16px prevents iOS Safari zoom on focus) */
+  .btn {
+    height: auto !important; min-height: 44px; padding: 10px 15px !important;
+    font-size: 15px !important; border-radius: 11px; white-space: normal; text-align: center; line-height: 1.25;
+  }
+  .btn-sm {
+    height: auto !important; min-height: 38px; padding: 7px 13px !important;
+    font-size: 14px !important; border-radius: 10px;
+  }
+  .btn-x { width: 42px !important; min-width: 42px; height: 42px !important; min-height: 42px; padding: 0 !important; }
+  .btn-sm.btn-x { width: 38px !important; min-width: 38px; height: 38px !important; min-height: 38px; padding: 0 !important; }
+  input, textarea, select {
+    font-size: 16px !important; padding: 11px 13px !important; min-height: 44px; border-radius: 11px;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    width: 20px !important; height: 20px !important; min-height: 20px !important; padding: 0 !important; flex: none;
+  }
+  .check { font-size: 14.5px; padding: 6px 0; gap: 10px; }
+  .switch { width: 48px; height: 28px; }
+  .switch span::before { width: 22px; height: 22px; }
+  .switch input:checked + span::before { transform: translateX(20px); }
+
+  /* Cards, stats, search, segmented tabs */
+  .ocard { padding: 16px !important; gap: 14px !important; }
+  .stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin: 14px 0 18px !important; }
+  .stats-3 { grid-template-columns: 1fr 1fr !important; }
+  .stats-3 .stat:last-child { grid-column: 1 / -1; }
+  .stat { padding: 14px !important; }
+  .stat .v { font-size: 24px !important; }
+  .todo { grid-template-columns: 1fr !important; gap: 12px; }
+  .todo-card { padding: 18px !important; }
+  .todo-card .n { font-size: 32px !important; }
+  .todo-card .t-head { font-size: 15px !important; }
+  .todo-card .d { font-size: 14px !important; }
+  .mini-row { padding: 13px 14px !important; }
+  .card-h { padding: 14px 16px !important; font-size: 15px !important; }
+
+  .dtabs { overflow-x: auto; scrollbar-width: none; gap: 4px; margin: -2px 0 18px; }
+  .dtabs::-webkit-scrollbar { display: none; }
+  .dtabs button { font-size: 15px !important; padding: 11px 6px; margin-right: 14px; white-space: nowrap; flex: none; min-height: 44px; }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; padding: 5px; }
+  .seg button { flex: 1 1 auto; min-height: 38px; padding: 7px 11px !important; font-size: 13.5px !important; text-align: center; }
+
+  .search { display: grid !important; grid-template-columns: 20px minmax(0, 1fr); gap: 8px 10px; padding: 10px 12px !important; align-items: center; }
+  .search input { padding: 6px 0 !important; min-height: 38px; }
+  .search .btn { grid-column: 1 / -1; width: 100%; justify-content: center; }
+
+  /* Rows & cards on phone: stack actions below metadata so game titles are never crushed */
+  .ohead { flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .ohead .meta { flex: 1 1 180px; }
+  .trow {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "g" "n" "a" !important;
+    padding: 15px 14px !important; gap: 11px !important;
+  }
+  .trow .tmob { font-size: 13.5px !important; gap: 10px 14px; }
+  .trow .tact { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+  .tact .btn-q span { display: inline !important; }
+  .detail { padding: 14px !important; }
+  .contact { padding: 14px !important; font-size: 14px !important; }
+  .chiplink { font-size: 13.5px !important; padding: 7px 12px !important; min-height: 36px; }
+  .verdict { font-size: 14px; }
+  .verdict ul { font-size: 13.5px; }
+  .pager { padding: 12px 14px; flex-wrap: wrap; gap: 10px; }
+
+  /* Scout now */
+  .focus-grid > .card:last-child { position: static !important; }
+  .mstrip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .mcell { padding: 10px !important; }
+  .mcell .mv { font-size: 16px !important; }
+
+  /* Pipeline / Deals / Claude / Settings / Admin */
+  .deal-next { flex-wrap: wrap; padding: 14px; }
+  .deal-next .btn { width: 100%; justify-content: center; }
+  .stp { font-size: 14px !important; padding: 10px 12px; }
+  .sitem { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .studio-row { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .score-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .score-row .bar { grid-column: 1 / -1; order: 3; }
+  .deal-form { grid-template-columns: 1fr 1fr; padding: 16px; }
+  .deal-form .field:first-child, .deal-form .btn { grid-column: 1 / -1; justify-content: center; }
+  .deal-row { grid-template-columns: 1fr auto !important; gap: 8px 12px !important; }
+  .train-acts { grid-template-columns: 1fr 1fr; }
+  .train-acts > :last-child { grid-column: 1 / -1; }
+  .cl-row { padding: 15px 14px !important; gap: 12px !important; }
+  .cl-why { font-size: 14px !important; }
+  .cl-stats b { font-size: 15px !important; }
+  .cl-stats small { font-size: 12px !important; }
+  .form-sec { padding: 16px !important; }
+  .vgrid { grid-template-columns: 1fr 1fr !important; }
+  .vgrid input, [data-v][data-f="label"], [data-v][data-f="sort"] { max-width: 100% !important; width: 100% !important; }
+
+  /* Modals, Quick Search, Game Details, Toast */
+  #qs-back { padding: max(16px, env(safe-area-inset-top)) 12px 12px; }
+  #qs { width: 100%; max-height: 82dvh; display: flex; flex-direction: column; }
+  #qs input { font-size: 16px !important; padding: 15px 16px !important; }
+  #qs-list { overflow-y: auto; flex: 1; }
+  #qs .qs-item { padding: 12px 14px; min-height: 58px; font-size: 15px; }
+  #qs .qs-foot { justify-content: space-between; font-size: 13px; padding: 10px 14px; }
+  #qs .qs-foot .qs-kb { display: none; }
+
+  .modal-bg { padding: 12px; align-items: flex-end; }
+  .modal-box { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 88dvh; overflow-y: auto; border-radius: 18px; }
+  .chip-btn { font-size: 14px !important; padding: 9px 13px !important; min-height: 40px; }
+  #teach-chips { max-height: 38dvh; }
+
+  #gd .gd-hero { padding: 18px 16px; }
+  #gd .gd-sec { padding: 16px; }
+  #gd .gd-kv b { font-size: 18px; }
+  #gd .gd-desc { font-size: 14.5px; }
+
+  #tos-modal { padding: 12px !important; }
+  #tos-modal > .card { padding: 18px 16px !important; max-height: 92dvh; overflow-y: auto; }
+
+  #toast {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    font-size: 14.5px; padding: 12px 16px;
+    max-width: calc(100vw - 24px);
+  }
+}
 </style>
 </head>
 <body>
@@ -996,34 +1241,43 @@ html[data-motion="off"] #aurora { display: none; }
         <div class="brand-top">Dashy <span class="brand-pro">PRO</span></div>
         <div class="brand-sub">M&amp;A Scouting Suite</div>
       </div>
+      <button id="sfx-toggle" type="button" aria-label="Toggle sound effects" title="Toggle sound effects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" fill-opacity=".2"/>
+          <path class="w" d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/>
+          <path class="x" d="M17 9l5 6M22 9l-5 6"/>
+        </svg>
+      </button>
     </div>
     <div class="side-top">
       <button class="search-btn" onclick="openSearch()"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search games<kbd>Ctrl K</kbd></button>
-      <button class="btn btn-p scan-btn" onclick="scanNow(this)">
+      <button class="btn btn-s scan-btn" onclick="scanNow(this)">
         <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
         Scan Roblox
       </button>
     </div>
     <nav id="nav" style="display:grid;gap:1px"></nav>
     <div class="side-foot">
-      <div>
-        <div class="label" style="margin-bottom:6px">Sending from</div>
-        <select id="account"><option value="main">Main account</option><option value="alt">Alt account</option></select>
-      </div>
+      <select id="account" aria-label="Sending from account"><option value="main">Account: Main</option><option value="alt">Account: Alt</option></select>
       <div class="pace" id="pace"></div>
-      <div id="user-card" style="display:none;padding:10px 12px;border-radius:var(--r);background:var(--panel-2);border:1px solid var(--line);align-items:center;gap:10px"></div>
+      <div id="user-card" style="display:none;padding:9px 10px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--line);align-items:center;gap:9px"></div>
     </div>
   </aside>
 
   <div class="main">
     <div class="mobile-top">
-      <div class="brand" style="padding:0"><div class="logo"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw)"/><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></svg></div><span style="font-weight:800">Dashy</span></div>
-      <span id="pace-mini" class="pill"></span>
+      <div class="brand" style="padding:0" onclick="go('home')"><div class="logo"><svg class="mark" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="dsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#818cf8" stop-opacity="0"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="#6366f1" stroke-width="4.5"/><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw)"/><circle cx="21" cy="23" r="7.5" stroke="#6366f1" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="#6366f1" stroke-width="4.5" stroke-linecap="round"/><path d="M21 23L31 13" stroke="#e0e7ff" stroke-width="2.2" stroke-linecap="round"/></svg></div><span style="font-weight:800">Dashy</span></div>
+      <div class="mob-actions">
+        <span id="pace-mini" class="pill"></span>
+        <button class="mob-icon-btn" type="button" onclick="openSearch()" aria-label="Search games"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <button class="mob-icon-btn" type="button" onclick="toggleMobMenu()" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
     </div>
     <div class="wrap" id="page"></div>
   </div>
 </div>
 <nav class="mobile-nav" id="mnav"></nav>
+<div id="mob-drawer-back" onclick="if(event.target===this)closeMobMenu()"><div id="mob-drawer" role="dialog" aria-label="Mobile menu"></div></div>
 
 <script>
 // ================= icons =================
@@ -1050,6 +1304,7 @@ const IC = {
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
 
@@ -1132,9 +1387,8 @@ function pacingTick() {
   const pct = Math.min(100, p.used / p.cap * 100);
   const col = wait <= 0 ? 'var(--green)' : 'var(--amber)';
   const t = wait <= 0 ? 'Ready to DM' : `Wait ${Math.floor(wait/60)}:${String(wait%60).padStart(2,'0')}`;
-  $('#pace').innerHTML = `<div class="pace-top"><span style="color:${col};display:flex;gap:7px;align-items:center"><span class="dot"></span>${t}</span></div>
-    <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--red)' : 'var(--accent)'}"></i></div>
-    <div class="small faint" style="margin-top:6px">${p.used} of ${p.cap} DMs used · ${p.window_h}h window</div>`;
+  $('#pace').innerHTML = `<div class="pace-top"><span style="color:${col};display:flex;gap:6px;align-items:center"><span class="dot"></span>${t}</span><span class="faint num">${p.used}/${p.cap}</span></div>
+    <div class="bar"><i style="width:${pct}%;background:${pct >= 100 ? 'var(--red)' : 'var(--accent)'}"></i></div>`;
   const m = $('#pace-mini'); m.className = 'pill ' + (wait <= 0 ? 'g' : 'a'); m.innerHTML = `<span class="dot"></span>${t} · ${p.used}/${p.cap}`;
 }
 setInterval(pacingTick, 1000);
@@ -1306,7 +1560,18 @@ function pFocus() {
   const variants = name ? [...new Set([name, name + 'Dev', 'Dev' + name, name + '_dev', name.toLowerCase()])] : [];
   const others = (it.other_games || []).filter(x => x.name);
   const ratio = g.visits ? (g.ccu / (g.visits / 1000)).toFixed(1) : '0.0';
-  return `<div class="page-h"><div><h1>Scout now</h1><p>Game ${S.fx + 1} of ${L.length} in focus · Contacts and DM script ready.</p></div>
+  const aiNote = it.ai && !String(it.ai).startsWith('Rule analysis:') ? it.ai : '';
+  const hasDiscord = !!(c && ((c.discord || []).length || (c.discord_tags || []).length));
+  const locLinks = searches.length ? `<div><div class="sec-t">Search for ${esc(name)}</div>
+    <div class="links row-gap">${searches.map(([l, u]) => `<a class="chiplink" target="_blank" href="${u}">${ic('find', 13)}${l}</a>`).join('')}</div></div>` : '';
+  const varLinks = variants.length ? `<div><div class="sec-t">Handle variants</div>
+    <div class="links row-gap">${variants.map(v => `<button class="chiplink mono" style="cursor:copy;font-size:11.5px" onclick="copy('${esc(v).replace(/'/g, '')}', 'Copied ${esc(v).replace(/'/g, '')}')">${esc(v)}</button>`).join('')}</div></div>` : '';
+  const otherLinks = others.length ? `<div><div class="sec-t">Owner's other games</div>
+    <div class="links row-gap">${others.map(o => `<a class="chiplink" target="_blank" href="${esc(o.url)}">${esc(o.name).slice(0, 34)} <span class="faint mono">${fmt(o.ccu)}</span></a>`).join('')}</div></div>` : '';
+  const extraBlock = hasDiscord
+    ? ((locLinks || varLinks || otherLinks) ? `<details class="deal-more"><summary>More contact lookups &amp; other games</summary><div class="inner">${locLinks}${varLinks}${otherLinks}</div></details>` : '')
+    : `${locLinks}${(varLinks || otherLinks) ? `<details class="deal-more"><summary>Handle variants &amp; other games</summary><div class="inner">${varLinks}${otherLinks}</div></details>` : ''}`;
+  return `<div class="page-h"><div><h1>Scout now</h1><p>Game ${S.fx + 1} of ${L.length} · Contacts and DM script ready.</p></div>
       <div class="row-gap">
         <div class="seg"><button class="${(S.qsort || 'fit') === 'fit' ? 'on' : ''}" onclick="S.qsort='fit';S.fx=0;loadBoard(true)">Best fit</button><button class="${S.qsort === 'ccu' ? 'on' : ''}" onclick="S.qsort='ccu';S.fx=0;loadBoard(true)">CCU ↓</button></div>
         <button class="btn btn-s btn-sm" onclick="focusMove(-1)">← Prev${kbd('←')}</button><button class="btn btn-s btn-sm" onclick="focusMove(1)">Next →${kbd('→')}</button></div></div>
@@ -1325,39 +1590,31 @@ function pFocus() {
           <div class="mcell"><div class="label">CCU / 1K Visits</div><div class="mv">${ratio}</div></div>
         </div>
         ${reasons ? `<div class="verdict"><ul style="margin:0 0 0 18px">${reasons}</ul></div>` : ''}
-        ${it.ai ? `<div class="small muted" style="padding:10px 12px;border-radius:var(--r-sm);background:var(--panel-2);border:1px solid var(--line)"><b style="color:var(--text)">AI Scout:</b> ${esc(it.ai)}</div>` : ''}
+        ${aiNote ? `<div class="small muted" style="padding:10px 12px;border-radius:var(--r-sm);background:var(--panel-2);border:1px solid var(--line)"><b style="color:var(--text)">AI Scout:</b> ${esc(aiNote)}</div>` : ''}
         <div>
           <div class="sec-t">Direct Contacts</div>
           ${c ? contactBox(g.uid, true) : `<div class="contact faint">${ic('spark', 14)} Looking up the owner on public Roblox pages…</div>`}
         </div>
-        ${name ? `<div><div class="sec-t">1-Click Search Locators for ${esc(name)}</div>
-          <div class="links row-gap">${searches.map(([l, u]) => `<a class="chiplink" target="_blank" href="${u}">${ic('find', 13)}${l}</a>`).join('')}</div>
-          <div class="small faint" style="margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span>Discord handle variants:</span>
-            ${variants.map(v => `<button class="chiplink mono" style="cursor:copy;font-size:11px" onclick="copy('${esc(v).replace(/'/g, '')}', 'Copied ${esc(v).replace(/'/g, '')}')">${esc(v)}</button>`).join('')}</div></div>` : ''}
-        ${others.length ? `<div><div class="sec-t">Owner's Other Games</div>
-          <div class="links row-gap">${others.map(o => `<a class="chiplink" target="_blank" href="${esc(o.url)}">${esc(o.name).slice(0, 34)} <span class="faint mono">${fmt(o.ccu)}</span></a>`).join('')}</div></div>` : ''}
+        ${extraBlock}
       </div>
 
       <div class="card ocard" style="align-content:start;position:sticky;top:20px">
         <div class="row-gap" style="justify-content:space-between">
           <div class="row-gap"><b>DM Studio</b><span class="pill v" id="dm-name">${esc(dm?.name || '')}</span></div>
-          <button class="btn btn-s btn-sm" onclick="focusVariant(${g.uid})">${ic('refresh', 13)}Another script</button></div>
-        <textarea id="dm-text" class="mono" rows="11" style="font-size:12.5px;line-height:1.55">${esc(dm ? dm.text : 'Writing…')}</textarea>
+          <button class="btn btn-s btn-sm" onclick="focusVariant(${g.uid})">${ic('refresh', 13)}Switch script</button></div>
+        <textarea id="dm-text" class="mono" rows="9" style="font-size:12.5px;line-height:1.55">${esc(dm ? dm.text : 'Writing…')}</textarea>
         <input id="contact-${g.uid}" placeholder="Where you're DMing them (e.g. @name on Discord)" value="${esc(g.outreach.contact)}">
         <div style="display:grid;gap:8px">
-          ${discordUrl ? `<button class="btn btn-p" style="justify-content:center;height:41px" onclick="focusCopy(${g.uid}, true)">${ic('copy', 15)}Copy DM &amp; open their Discord${kbd('C')}</button>`
-                        : `<button class="btn btn-p" style="justify-content:center;height:41px" onclick="focusCopy(${g.uid})">${ic('copy', 15)}Copy DM${kbd('C')}</button>`}
-          <button class="btn btn-g" style="justify-content:center;height:41px" onclick="focusSent(${g.uid})">${ic('check', 15)}I sent it, next game${kbd('S')}</button>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button class="btn btn-s" style="justify-content:center" onclick="markContacted(${g.uid}, this)">${ic('check', 14)}Mark contacted</button>
-            <button class="btn btn-s" style="justify-content:center" onclick="focusSkip(${g.uid})">${ic('skip', 14)}Skip game${kbd('K')}</button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button class="btn btn-s" style="justify-content:center" onclick="focusLater(${g.uid})">${ic('later', 14)}No contact yet${kbd('L')}</button>
-            <button class="btn btn-s" style="justify-content:center" onclick="sendDiscord(${g.uid}, this)">${ic('send', 14)}Send to Discord</button>
+          ${discordUrl ? `<button class="btn btn-p" style="justify-content:center;height:40px" onclick="focusCopy(${g.uid}, true)">${ic('copy', 15)}Copy DM &amp; open Discord${kbd('C')}</button>`
+                        : `<button class="btn btn-p" style="justify-content:center;height:40px" onclick="focusCopy(${g.uid})">${ic('copy', 15)}Copy DM${kbd('C')}</button>`}
+          <button class="btn btn-g" style="justify-content:center;height:40px" onclick="focusSent(${g.uid})">${ic('check', 15)}I sent it, next game${kbd('S')}</button>
+          <div class="row-gap" style="justify-content:space-between">
+            <button class="btn btn-s btn-sm" style="flex:1;justify-content:center" onclick="markContacted(${g.uid}, this)">${ic('check', 13)}Contacted</button>
+            <button class="btn btn-s btn-sm" style="flex:1;justify-content:center" onclick="focusLater(${g.uid})">${ic('later', 13)}Later${kbd('L')}</button>
+            <button class="btn btn-s btn-sm" style="flex:1;justify-content:center" onclick="focusSkip(${g.uid})">${ic('skip', 13)}Skip${kbd('K')}</button>
+            <button class="btn btn-q btn-sm" title="Send game pack to Discord" onclick="sendDiscord(${g.uid}, this)">${ic('send', 14)}</button>
           </div>
         </div>
-        <div class="small faint">"I sent it" logs the DM, moves the game to Waiting, and copies your contact proof for ⏳progress. Press ${kbd('L')} if you can't find a contact yet.</div>
       </div>
     </div>`;
 }
@@ -1423,70 +1680,81 @@ function pPicks() {
   const P = S.picks;
   if (!P) return skel('stats');
   const st = P.status, T = S.tnext, X = st.xgb || {}, isAdm = S.user && S.user.role === 'admin';
+  const showTrain = !!S.showTrain || !st.ready;
   const chips = (arr, cls) => (arr || []).map(x => `<span class="pill ${cls}">${esc(Array.isArray(x) ? x[0] : x)}</span>`).join(' ');
-  const model = `<div class="card" style="padding:18px;display:grid;gap:14px">
+  const summaryBar = `<div class="card ai-bar">
+      <div class="row-gap small">
+        <b>AI Scout</b>
+        <span class="pill">${st.n} examples</span>
+        <span class="pill ${st.accuracy >= 0.7 ? 'g' : ''}">${st.accuracy == null ? 'Not trained yet' : pct(st.accuracy) + ' accuracy'}</span>
+        ${st.outcomes ? `<span class="faint">${st.outcomes} outcomes</span>` : ''}
+      </div>
+      <div class="row-gap">
+        <button class="btn ${showTrain ? 'btn-p' : 'btn-s'} btn-sm" onclick="S.showTrain=!S.showTrain;render()">${ic('spark', 13)}${showTrain ? 'Hide trainer' : 'Train AI'}</button>
+        <button class="btn btn-q btn-sm" onclick="S.showModelDetails=!S.showModelDetails;render()">${S.showModelDetails ? 'Hide model' : 'Model info'}</button>
+      </div>
+    </div>`;
+  const model = S.showModelDetails ? `<div class="card" style="padding:18px;display:grid;gap:14px">
     <div class="row-gap" style="justify-content:space-between">
-      <div><b>Your AI scout</b><div class="small muted">Learns most from real results: a deal counts 6x, studio interest 4x, a reply 2.5x, your own pick 1x.</div></div>
+      <div><b>Model breakdown</b><div class="small muted">Learns from deals (6x), studio interest (4x), replies (2.5x), and your picks (1x).</div></div>
       <div class="row-gap"><button class="btn btn-s btn-sm" onclick="retrain(this)">${ic('refresh', 13)}Retrain now</button>
-        ${isAdm ? `<button class="btn btn-s btn-sm" onclick="trainXgb(this)" title="Admins: trains XGBoost on this computer (needs pip install xgboost). It switches on only if it beats the current model.">${ic('spark', 13)}Train XGBoost</button>` : ''}</div></div>
+        ${isAdm ? `<button class="btn btn-s btn-sm" onclick="trainXgb(this)">${ic('spark', 13)}Train XGBoost</button>` : ''}</div></div>
     ${isAdm && X.trained_ts ? `<div class="small muted">XGBoost: <b style="color:${X.active ? 'var(--green)' : 'var(--text)'}">${X.active ? 'on' : 'off'}</b>
-      · test score ${X.roc_auc ?? '–'} vs current model ${X.base_roc_auc ?? '–'} (higher is better) · ${X.n} games · trained ${new Date(X.trained_ts * 1000).toLocaleString()}
+      · test score ${X.roc_auc ?? '–'} vs ${X.base_roc_auc ?? '–'} · ${X.n} games · ${new Date(X.trained_ts * 1000).toLocaleDateString()}
       ${X.note ? '· ' + esc(X.note) : ''} ${X.active ? `<a href="#" onclick="xgbOff(event)">switch off</a>` : ''}</div>` : ''}
-    <div class="stats" style="grid-template-columns:repeat(4,1fr);margin:0">
-      <div class="card stat"><div class="label">Examples</div><div class="v num">${st.n}</div><div class="small faint">${st.pos} good · ${st.neg} bad${st.by_claude ? ` · ${st.by_claude} from Claude` : ''}</div></div>
-      <div class="card stat"><div class="label">Accuracy</div><div class="v num">${st.accuracy == null ? '–' : pct(st.accuracy)}</div><div class="small faint">on games it didn't train on</div></div>
-      <div class="card stat"><div class="label">Trust in model</div><div class="v num">${pct(st.trust)}</div><div class="small faint">the rest uses the guide's rules</div></div>
-      <div class="card stat"><div class="label">Real outcomes</div><div class="v num">${st.outcomes || 0}</div><div class="small faint">replies and deals it learned from</div></div>
+    <div class="stats" style="margin:0">
+      <div class="card stat"><div class="label">Examples</div><div class="v num">${st.n}</div><div class="small faint">${st.pos} good · ${st.neg} bad</div></div>
+      <div class="card stat"><div class="label">Accuracy</div><div class="v num">${st.accuracy == null ? '–' : pct(st.accuracy)}</div><div class="small faint">held-out games</div></div>
+      <div class="card stat"><div class="label">Model trust</div><div class="v num">${pct(st.trust)}</div><div class="small faint">rest uses guide rules</div></div>
+      <div class="card stat"><div class="label">Real outcomes</div><div class="v num">${st.outcomes || 0}</div><div class="small faint">replies &amp; deals</div></div>
     </div>
-    ${st.ready ? `<div class="row-gap small"><span class="muted">Learned it likes:</span> ${chips(st.top_pos, 'g') || '<span class="faint">nothing yet</span>'}</div>
-      <div class="row-gap small"><span class="muted">Learned it avoids:</span> ${chips(st.top_neg, 'r') || '<span class="faint">nothing yet</span>'}</div>`
-    : `<div class="small" style="color:var(--amber)">Not trained yet: it needs at least 2 good and 2 bad examples (you have ${st.pos} good, ${st.neg} bad). Label games below. Until then, picks use the guide's golden-ratio rules.</div>`}
-  </div>`;
+    ${st.ready ? `<div class="row-gap small"><span class="muted">Likes:</span> ${chips(st.top_pos, 'g') || '<span class="faint">nothing yet</span>'}</div>
+      <div class="row-gap small"><span class="muted">Avoids:</span> ${chips(st.top_neg, 'r') || '<span class="faint">nothing yet</span>'}</div>`
+    : `<div class="small" style="color:var(--amber)">Needs at least 2 good and 2 bad examples (${st.pos} good, ${st.neg} bad so far).</div>`}
+  </div>` : '';
   const effOf = g => g.visits ? (g.ccu / (g.visits / 1000)) : 0;
   const days = iso => iso ? Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 864e5)) : null;
-  const B = v => `<b style="color:var(--text)">${v}</b>`;
-  const train = T ? `<div class="card ocard" style="border-color:rgba(99,102,241,.28)">
-      <div class="row-gap" style="justify-content:space-between"><b>${ic('spark', 15)} Train the AI</b><span class="small faint">It shows the games it's least sure about, so each click teaches the most.</span></div>
+  const train = !showTrain ? '' : (T ? `<div class="card ocard" style="border-color:rgba(99,102,241,.28)">
+      <div class="row-gap" style="justify-content:space-between"><b>${ic('spark', 15)} Train the AI</b><span class="small faint">Label games the AI is least sure about.</span></div>
       <div class="ohead">${thumb(T.id, 1)}<div class="meta"><a class="tname" style="font-size:16px" target="_blank" href="https://www.roblox.com/games/${T.placeId}">${esc(T.name)} ${ic('ext', 13)}</a>
         <div class="tsub">${esc(T.creator || '')}${T.genre ? ' · ' + esc(T.genre) : ''}</div></div>
         <span class="pill v">AI guess: ${T.ai_score}% good</span></div>
-      <div class="row-gap small muted num" style="gap:10px">
+      <div class="row-gap small muted num" style="gap:8px">
         <span class="pill g">${fmt(T.ccu)} CCU</span>
         <span class="pill">${short(T.visits)} visits</span>
         <span class="pill v">${effOf(T).toFixed(1)} CCU/1K</span>
-        ${T.favorites != null && T.visits ? `<span class="pill">${(T.favorites / T.visits * 1000).toFixed(0)} fav/1K</span>` : ''}
-        ${days(T.created) ? `<span class="pill">${days(T.created)}d old</span>` : ''}
-        ${days(T.updated) ? `<span class="pill">updated ${days(T.updated)}d ago</span>` : ''}</div>
-      ${T.description ? `<div class="small faint" style="max-height:60px;overflow:hidden">${esc(T.description)}</div>` : ''}
-      ${T.why && T.why.length ? `<div class="row-gap small"><span class="muted">AI leans good because:</span> ${T.why.map(w => `<span class="pill g">${esc(w)}</span>`).join('')}</div>` : ''}
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px">
-        <button class="btn btn-g" style="justify-content:center;height:42px" onclick="label(${T.id}, 1)">${ic('check', 15)}Good game${kbd('G')}</button>
-        <button class="btn btn-s" style="justify-content:center;height:42px;color:var(--red)" onclick="label(${T.id}, 0)">${ic('x', 15)}Bad game${kbd('B')}</button>
-        <button class="btn btn-q" style="height:42px" onclick="skipLabel()">Skip${kbd('→')}</button></div>
-      <div class="small faint">Good = you'd contact it (added to your queue). Bad = clone, dead, IP, or not worth it (hidden for good).</div>
-    </div>` : empty('Nothing left to label', 'Run a scan to bring in new games.');
+        ${days(T.created) ? `<span class="pill">${days(T.created)}d old</span>` : ''}</div>
+      ${T.why && T.why.length ? `<div class="row-gap small"><span class="muted">Signals:</span> ${T.why.map(w => `<span class="pill g">${esc(w)}</span>`).join('')}</div>` : ''}
+      <div class="train-acts">
+        <button class="btn btn-g" style="justify-content:center;height:40px" onclick="label(${T.id}, 1)">${ic('check', 15)}Good game${kbd('G')}</button>
+        <button class="btn btn-s" style="justify-content:center;height:40px;color:var(--red)" onclick="label(${T.id}, 0)">${ic('x', 15)}Bad game${kbd('B')}</button>
+        <button class="btn btn-q" style="height:40px" onclick="skipLabel()">Skip${kbd('→')}</button></div>
+    </div>` : empty('Nothing left to label', 'Run a scan to bring in new games.'));
   const col = v => v >= 70 ? 'var(--green)' : v >= 45 ? 'var(--amber)' : 'var(--red)';
-  const pickGrid = '28px minmax(0,1fr) 112px 76px 76px 264px';
-  const rows = P.picks.map((g, i) => `<div class="trow" style="grid-template-columns:${pickGrid}">
-      <span class="faint num mono">${i + 1}</span>
+  const rows = P.picks.map((g, i) => `<div class="trow pick-row">
+      <span class="faint num mono pick-rank">${i + 1}</span>
       <div class="tgame">${thumb(g.id)}<div style="min-width:0"><a class="tname" target="_blank" href="https://www.roblox.com/games/${g.placeId}">${esc(g.name)}</a>
         <div class="tsub">${g.why.map(esc).join(' · ') || esc(g.creator || '')}${g.against.length ? ` <span style="color:var(--amber)">· ${g.against.map(esc).join(', ')}</span>` : ''}</div></div></div>
-      <div class="health"><span style="color:${col(g.ai_score)}">${g.ai_score}<span class="faint" style="font-weight:500">/100</span></span>
+      <div class="health"><span style="color:${col(g.ai_score)}">AI ${g.ai_score}<span class="faint" style="font-weight:500">/100</span></span>
         <div class="bar"><i style="width:${g.ai_score}%;background:${col(g.ai_score)}"></i></div></div>
       <div class="tn tnum num">${fmt(g.ccu)}<small>CCU</small></div>
       <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
+      <div class="tmob num"><b>${fmt(g.ccu)} CCU</b><span>${short(g.visits)} visits</span></div>
       <div class="tact">${g.queued ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="queuePick(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
-        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>
-        <button class="btn btn-s btn-sm" title="Skip game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-q btn-sm" title="Skip game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}</button>
         <button class="btn btn-x btn-sm" title="Bad game (teaches the AI)" onclick="label(${g.id}, 0, true)">${ic('x', 14)}</button></div>
     </div>`).join('');
-  return `<div class="page-h"><div><h1>AI Picks</h1><p>Every scanned game ranked by how likely you'd call it good. The more you train it, the better it gets.</p></div>
-      <div class="row-gap"><div class="seg"><button class="${(S.psort || 'payout') === 'payout' ? 'on' : ''}" onclick="S.psort='payout';loadPicks()">Biggest expected payout</button>
-        <button class="${S.psort === 'chance' ? 'on' : ''}" onclick="S.psort='chance';loadPicks()">Best chance</button>
-        <button class="${S.psort === 'ccu' ? 'on' : ''}" onclick="S.psort='ccu';loadPicks()">Highest CCU ↓</button></div>
-      <button class="btn btn-p" onclick="queueTop(this)">${ic('plus', 14)}Queue top 10</button></div></div>
-    <div style="display:grid;gap:16px">${model}${train}
-      <div class="card tbl">${P.picks.length ? `<div class="thead" style="grid-template-columns:${pickGrid}"><span>#</span><span>Game &amp; Signals</span><span>AI Score</span><span>Players</span><span>Visits</span><span></span></div>` + rows : '<div class="empty">No games to rank yet. Run a scan.</div>'}</div></div>`;
+  return `<div class="page-h"><div><h1>AI Picks</h1><p>Scanned games ranked by fit and payout potential.</p></div>
+      <div class="row-gap">
+        <select class="sort-sel" aria-label="Sort AI picks" onchange="S.psort=this.value;loadPicks()">
+          <option value="payout" ${(S.psort || 'payout') === 'payout' ? 'selected' : ''}>Sort: Top payout</option>
+          <option value="chance" ${S.psort === 'chance' ? 'selected' : ''}>Sort: Best chance</option>
+          <option value="ccu" ${S.psort === 'ccu' ? 'selected' : ''}>Sort: Highest CCU</option>
+        </select>
+        <button class="btn btn-p btn-sm" onclick="queueTop(this)">${ic('plus', 14)}Queue top 10</button></div></div>
+    <div style="display:grid;gap:14px">${summaryBar}${model}${train}
+      <div class="card tbl">${P.picks.length ? `<div class="thead pick-head"><span>#</span><span>Game &amp; Signals</span><span>AI Score</span><span>Players</span><span>Visits</span><span></span></div>` + rows : '<div class="empty">No games to rank yet. Run a scan.</div>'}</div></div>`;
 }
 function label(uid, good, fromList) {
   const game = (S.tnext && S.tnext.id === uid ? S.tnext : null) || (S.picks?.picks || []).find(x => x.id === uid) || {};
@@ -1531,7 +1799,7 @@ async function queueTop(btn) {
 }
 document.addEventListener('keydown', e => {
   if (S.teach) return;
-  if (S.page !== 'picks' || typing() || e.ctrlKey || e.metaKey || e.altKey || !S.tnext) return;
+  if (S.page !== 'picks' || typing() || e.ctrlKey || e.metaKey || e.altKey || !S.tnext || (!S.showTrain && S.picks?.status?.ready)) return;
   const k = e.key.toLowerCase();
   if (k === 'g') label(S.tnext.id, 1); else if (k === 'b') label(S.tnext.id, 0); else if (k === 'arrowright') skipLabel(); else return;
   e.preventDefault();
@@ -1566,29 +1834,29 @@ function pWatch() {
         <span style="flex:1"></span>
         <button class="btn btn-p btn-sm" onclick="go('focus')">${ic('bolt', 13)}Contact now</button></div>
     </div>`).join('');
-  const row = r => `<div class="trow" style="grid-template-columns:minmax(0,1fr) 120px 110px 70px 70px">
+  const row = r => `<div class="trow watch-row">
       <div class="tgame">${thumb(r.universe_id)}<div style="min-width:0"><a class="tname" target="_blank" href="https://www.roblox.com/games/${r.place_id}">${esc(r.name)}</a>
         <div class="tsub">${esc(r.creator || '')}${r.age != null ? ' · ' + r.age + 'd old' : ''} · watching since ${ago(r.added_ts)}</div></div></div>
       <div>${spark(r.spark)}</div>
       <div class="tnum num">${fmt(r.base_ccu)} → ${fmt(r.last_ccu)}<small>CCU (start → now)</small></div>
-      <div>${growth(r.growth_24h)}</div>
-      <div class="tnum num" style="color:${r.ai_score >= 70 ? 'var(--green)' : r.ai_score >= 45 ? 'var(--amber)' : 'var(--text-2)'}">${r.ai_score ?? '–'}<small>AI</small></div>
+      <div class="row-gap">${growth(r.growth_24h)}<span class="tnum num" style="color:${r.ai_score >= 70 ? 'var(--green)' : r.ai_score >= 45 ? 'var(--amber)' : 'var(--text-2)'}">AI ${r.ai_score ?? '–'}</span></div>
     </div>`;
   const st = W.state;
-  return `<div class="page-h"><div><h1>Watchlist</h1><p>New games under ${W.max_age} days old that the AI follows every ${W.cycle_min} minutes. When one takes off, it lands here, in your queue, and pings you on Discord.</p></div>
-      <div class="row-gap"><button class="btn btn-s" onclick="watchAct('seed', this)">${ic('plus', 14)}Add from current scan</button>
-        <button class="btn btn-p" onclick="watchAct('check', this)">${ic('refresh', 14)}Check all now</button></div></div>
-    <div class="stats" style="margin-top:0">
-      ${stat('Watching', fmt(W.watching), 'young games being tracked')}
+  return `<div class="page-h"><div><h1>Watchlist</h1><p>Young games under ${W.max_age} days old tracked every ${W.cycle_min} minutes for breakouts.</p></div>
+      <div class="row-gap"><button class="btn btn-s btn-sm" onclick="watchAct('seed', this)">${ic('plus', 14)}Add from scan</button>
+        <button class="btn btn-p btn-sm" onclick="watchAct('check', this)">${ic('refresh', 14)}Check now</button></div></div>
+    <div class="stats stats-3" style="margin-top:0">
+      ${stat('Watching', fmt(W.watching), `${fmt(W.dropped)} dropped`)}
       ${stat('Breakouts today', W.breakouts_24h, `${W.breakouts_total} all time`, W.breakouts_24h ? 'var(--green)' : '')}
-      ${stat('Last check', st.last_ts ? ago(st.last_ts) : 'starting…', st.running ? 'checking now…' : `${st.checked || 0} games checked`)}
-      ${stat('Dropped', fmt(W.dropped), 'never took off, no longer tracked')}
+      ${stat('Last check', st.last_ts ? ago(st.last_ts) : 'starting…', st.running ? 'checking now…' : `${st.checked || 0} checked`)}
     </div>
     ${W.breakouts.length ? `<div class="sec-t" style="font-size:13px;margin-bottom:10px">${ic('spark', 14)} Breakouts</div><div style="display:grid;gap:12px;margin-bottom:22px">${bo}</div>` : ''}
     <div class="sec-t" style="font-size:13px;margin-bottom:10px">Rising fastest (24h)</div>
-    <div class="card" style="margin-bottom:22px">${W.rising.length ? W.rising.map(row).join('') : `<div class="empty"><b>Nothing tracked yet</b>The watchlist fills up as scans run. Click "Add from current scan" to start now.</div>`}</div>
+    <div class="card" style="margin-bottom:22px">${W.rising.length ? W.rising.map(row).join('') : `<div class="empty"><b>Nothing tracked yet</b>The watchlist fills up as scans run. Click "Add from scan" to start now.</div>`}</div>
     ${W.newest.length ? `<div class="sec-t" style="font-size:13px;margin-bottom:10px">Just added</div><div class="card">${W.newest.map(row).join('')}</div>` : ''}
-    <div class="small faint" style="margin-top:14px">Breakout = CCU tripled to 150+, or +80% in 24h at 100+ CCU, or crossed your CCU floor with strong stickiness, or an AI score of ${S.settings?.settings?.find?.(s => s.key === 'HOT_PICK_SCORE')?.value ?? 88}+ at 100+ CCU. Games that stay flat for 5 days are dropped.</div>`;
+    <details class="card note-det" style="margin-top:14px;margin-bottom:0"><summary>How breakouts are detected</summary>
+      <div>Breakout = CCU tripled to 150+, or +80% in 24h at 100+ CCU, or crossed your CCU floor with strong stickiness, or an AI score of ${S.settings?.settings?.find?.(s => s.key === 'HOT_PICK_SCORE')?.value ?? 88}+ at 100+ CCU. Games that stay flat for 5 days are dropped.</div>
+    </details>`;
 }
 async function watchAct(action, btn) {
   await busy(btn, async () => {
@@ -1666,8 +1934,10 @@ function chart(hist) {
 }
 function chartHover(e) {
   const box = document.getElementById('gd-chart'); const C = S.chart; if (!box || !C) return;
+  const pt = e.touches ? e.touches[0] : e;
+  if (!pt) return;
   const rect = box.getBoundingClientRect();
-  const sx = (e.clientX - rect.left) / rect.width * C.W;
+  const sx = (pt.clientX - rect.left) / rect.width * C.W;
   let best = C.hist[0];
   for (const h of C.hist) if (Math.abs(C.X(h[0]) - sx) < Math.abs(C.X(best[0]) - sx)) best = h;
   const px = C.X(best[0]), py = C.Y(best[1]);
@@ -1690,6 +1960,8 @@ function chartLeave() {
   if (g) g.style.display = 'none'; if (t) t.style.display = 'none';
 }
 document.addEventListener('mousemove', e => { if (e.target.closest && e.target.closest('#gd-chart')) chartHover(e); else if (S.chart) chartLeave(); });
+document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#gd-chart')) chartHover(e); }, {passive: true});
+document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#gd-chart')) chartHover(e); }, {passive: true});
 
 // Track whichever game the user clicked or selected so Discord /dmmessage auto-fills it
 function _gameMeta(uid, extra = {}) {
@@ -1909,49 +2181,43 @@ const VIEWS = [['rare','Rare'],['early','Early gems'],['rising','Rising'],['stro
 const GAME_SORTS = [['','View sort'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
 const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
 function pFind() {
-  const B = S.board, G = S.games, sc = S.scout;
-  const stat = (l, v, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div></div>`;
+  const G = S.games, sc = S.scout;
   return `
-  <div class="page-h"><div><h1>Find games</h1><p>Rising, alive, original games that partner studios want.</p></div>
-    <button class="btn btn-s" onclick="scanNow(this)">${ic('refresh')}Scan Roblox</button></div>
+  <div class="page-h"><div><h1>Browse &amp; check</h1><p>Rising, original games filtered to partner studio criteria.</p></div>
+    <button class="btn btn-s btn-sm" onclick="scanNow(this)">${ic('refresh')}Scan Roblox</button></div>
 
-  <div class="card" style="padding:14px">
-    <div class="row-gap" style="justify-content:space-between;margin-bottom:10px">
+  <div class="card" style="padding:12px 14px;margin-bottom:16px">
+    <div class="row-gap" style="justify-content:space-between;margin-bottom:9px">
       <div class="seg">
         <button class="${S.smode !== 'owner' ? 'on' : ''}" onclick="S.smode='game';render()">Check a game</button>
-        <button class="${S.smode === 'owner' ? 'on' : ''}" onclick="S.smode='owner';render()">Find an owner's contacts</button>
+        <button class="${S.smode === 'owner' ? 'on' : ''}" onclick="S.smode='owner';render()">Find owner contacts</button>
       </div>
-      <div class="small faint">Also look on ${SOURCES.map(([n,u]) => `<a class="link" target="_blank" href="${u}">${n}</a>`).join(' · ')}</div>
+      <div class="small faint">External: ${SOURCES.map(([n,u]) => `<a class="link" target="_blank" href="${u}">${n}</a>`).join(' · ')}</div>
     </div>
     <div class="search" style="background:rgba(11,14,23,.75);border:1px solid var(--line-2);border-radius:var(--r-sm)">${ic('find', 18)}
       <input id="scout-in" placeholder="${S.smode === 'owner' ? 'Roblox username, profile link, group link, or game link' : 'Paste a Roblox game link or place ID to check it'}" onkeydown="if(event.key==='Enter')this.nextElementSibling.click()">
-      <button class="btn btn-p" onclick="${S.smode === 'owner' ? 'ownerLookup(this)' : 'scoutUrl(this)'}">${S.smode === 'owner' ? 'Find contacts' : 'Check game'}</button>
+      <button class="btn btn-p btn-sm" onclick="${S.smode === 'owner' ? 'ownerLookup(this)' : 'scoutUrl(this)'}">${S.smode === 'owner' ? 'Find contacts' : 'Check'}</button>
     </div>
   </div>
   ${S.smode === 'owner' && S.finder ? finderResult() : ''}
-  ${sc ? `<div class="card" style="margin-top:14px;overflow:hidden">
+  ${sc ? `<div class="card" style="margin-bottom:16px;overflow:hidden">
       <div class="ohead" style="padding:16px">${thumb(sc.uid, 1)}<div class="meta">
         <a class="tname" target="_blank" href="https://www.roblox.com/games/${sc.game.rootPlaceId}">${esc(sc.game.name)}</a>
         <div class="tsub num">${fmt(sc.game.playing)} CCU · ${fmt(sc.game.visits)} visits · ${esc(sc.game.creator?.name)}</div></div>
-        ${sc.ev.decline ? '' : `<button class="btn btn-g" onclick="go('outreach')">In your queue →</button>`}
+        ${sc.ev.decline ? '' : `<button class="btn btn-g btn-sm" onclick="go('outreach')">In queue →</button>`}
         <button class="btn btn-s btn-sm" onclick="markContacted(${sc.uid}, this)">${ic('check', 13)}Contacted</button>
-        <button class="btn btn-s btn-sm" onclick="skipGame(${sc.uid}, this)">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-q btn-sm" onclick="skipGame(${sc.uid}, this)">${ic('skip', 13)}Skip</button>
         <button class="btn btn-x" onclick="S.scout=null;render()">${ic('x')}</button></div>
       <div class="detail" style="padding-left:16px;border-bottom:0">${verdictBox(sc)}${contactBox(sc.uid)}${otherGames(sc.other_games)}</div></div>` : ''}
-
-  <div class="stats">
-    ${stat('Matching games', G ? fmt(G.total_qualifying) : '–')}
-    ${stat('Ready to contact', B ? fmt(B.queue_total) : '–')}
-    ${stat('Follow-ups due', B ? B.followups.length : '–', B && B.followups.length ? 'var(--amber)' : '')}
-    ${stat('In conversation', B ? B.talking.length : '–')}
-  </div>
 
   <div class="row-gap" style="justify-content:space-between;margin-bottom:12px">
     <div class="seg">${VIEWS.map(([k,l]) => `<button class="${S.view===k?'on':''}" onclick="S.view='${k}';S.games=null;render();loadGames()">${l}</button>`).join('')}</div>
     <div class="row-gap">
-      <div class="seg">${GAME_SORTS.map(([k,l]) => `<button class="${(S.gsort||'')===k?'on':''}" onclick="S.gsort='${k}';S.games=null;render();loadGames(1)">${l}</button>`).join('')}</div>
+      <select class="sort-sel" aria-label="Sort games" onchange="S.gsort=this.value;S.games=null;render();loadGames(1)">
+        ${GAME_SORTS.map(([k,l]) => `<option value="${k}" ${(S.gsort||'')===k?'selected':''}>${l}</option>`).join('')}
+      </select>
       <label class="check small"><input type="checkbox" ${S.showContacted ? 'checked' : ''} onchange="S.showContacted=this.checked;loadGames()">Show contacted</label>
-      ${G ? `<span class="small faint">${G.total_qualifying} games · page ${G.page} of ${G.total_pages}</span>` : ''}</div>
+      ${G ? `<span class="small faint num">${fmt(G.total_qualifying)} games</span>` : ''}</div>
   </div>
   <div class="card tbl" id="games">${gamesList()}</div>`;
 }
@@ -1975,12 +2241,12 @@ function gamesList() {
       <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
       <div class="tn">${health(g.eff)}</div>
       <div class="tn">${gr}</div>
-      <div class="tmob num"><b>${fmt(g.ccu)} CCU</b><span>${short(g.visits)} visits</span><span>${g.eff.toFixed(1)}/1K</span></div>
+      <div class="tmob num"><b>${fmt(g.ccu)} CCU</b><span>${short(g.visits)} visits</span><span>${g.eff.toFixed(1)}/1K</span>${g.growth ? gr : ''}</div>
       <div class="tact">
-        <button class="btn btn-q btn-sm" onclick="checkGame(${g.id}, this)">${ic(open ? 'x' : 'eye', 14)}<span>${open ? 'Close' : 'Check'}</span></button>
+        <button class="btn btn-q btn-sm" title="Quick check &amp; contacts" onclick="checkGame(${g.id}, this)">${ic(open ? 'x' : 'eye', 14)}<span style="display:none">${open ? 'Close' : 'Check'}</span></button>
         ${st ? '' : `<button class="btn btn-p btn-sm" onclick="queueGame(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
-        ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>`}
-        <button class="btn btn-s btn-sm" title="Skip this game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}Skip</button>
+        ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>`}
+        <button class="btn btn-q btn-sm" title="Skip this game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}</button>
         <button class="btn btn-x btn-sm" title="Bad pick (hide and teach the scanner)" onclick="badPick(${g.id})">${ic('x', 14)}</button>
       </div></div>
       ${open ? `<div class="detail">${verdictBox(S.checks[g.id])}${contactBox(g.id)}${otherGames(S.checks[g.id].other_games)}
@@ -2172,14 +2438,14 @@ function oQueue() {
     <div class="seg"><button class="${(S.qsort || 'fit') === 'fit' ? 'on' : ''}" onclick="S.qsort='fit';loadBoard(true)">Best fit</button><button class="${S.qsort === 'ccu' ? 'on' : ''}" onclick="S.qsort='ccu';loadBoard(true)">CCU ↓</button></div>
   </div>`;
   return sortBar + B.queue.map(g => `<div class="card ocard">
-    ${head(g, scorePill(g.score))}${contactBox(g.uid)}
+    ${head(g, scorePill(g.score))}${contactBox(g.uid, true)}
     <div class="row-gap">
-      <button class="btn btn-s" onclick="checkGame(${g.uid}, this)">${ic('user', 14)}Find owner</button>
-      <input id="contact-${g.uid}" placeholder="Where you DM them, e.g. @name on Discord" style="flex:1;min-width:200px;height:35px" value="${esc(g.outreach.contact)}">
-      <button class="btn btn-p" onclick="copyOpener(${g.uid})">${ic('copy', 14)}Copy DM</button>
-      <button class="btn btn-g" onclick="sent(${g.uid}, 'opener')">${ic('check', 14)}I sent it</button>
-      <button class="btn btn-s" title="Mark already contacted" onclick="markContacted(${g.uid}, this)">${ic('check', 14)}Contacted</button>
-      <button class="btn btn-s" title="Skip this game" onclick="skipGame(${g.uid}, this)">${ic('skip', 14)}Skip</button>
+      <button class="btn btn-s btn-sm" onclick="checkGame(${g.uid}, this)">${ic('user', 14)}Find owner</button>
+      <input id="contact-${g.uid}" placeholder="Where you DM them, e.g. @name on Discord" style="flex:1;min-width:180px;height:34px" value="${esc(g.outreach.contact)}">
+      <button class="btn btn-p btn-sm" onclick="copyOpener(${g.uid})">${ic('copy', 14)}Copy DM</button>
+      <button class="btn btn-g btn-sm" onclick="sent(${g.uid}, 'opener')">${ic('check', 14)}I sent it</button>
+      <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark already contacted" onclick="markContacted(${g.uid}, this)">${ic('check', 13)}Contacted</button>
+      <button class="btn btn-q btn-sm" title="Skip this game" onclick="skipGame(${g.uid}, this)">${ic('skip', 13)}</button>
     </div></div>`).join('') +
     (B.queue_total > B.queue.length ? `<p class="small faint" style="text-align:center">Showing the top ${B.queue.length} of ${B.queue_total} by score</p>` : '');
 }
@@ -2200,7 +2466,7 @@ function oFollow() {
 function oWaiting() {
   const B = S.board;
   if (!B.waiting.length) return empty('Nobody waiting', 'Games you\'ve messaged show up here.');
-  return `<div class="card tbl">${B.waiting.map(g => `<div class="trow" style="grid-template-columns:1fr auto;min-height:66px">
+  return `<div class="card tbl">${B.waiting.map(g => `<div class="trow wait-row">
     <div class="tgame">${thumb(g.uid)}<div style="min-width:0"><a class="tname" target="_blank" href="${esc(g.url)}">${esc(g.name)}</a>
       <div class="tsub">${g.days_since != null ? g.days_since + ' days ago' : 'Contacted before tracking started'}${g.outreach.contact ? ' · ' + esc(g.outreach.contact) : ''}</div></div></div>
     <div class="tact"><button class="btn btn-s btn-sm" onclick="replied(${g.uid})">${ic('msg', 14)}They replied</button></div></div>`).join('')}</div>`;
@@ -2232,7 +2498,7 @@ function oScore() {
   const p = v => v == null ? '–' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%';
   const stat = (l, v, sub, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="small faint">${sub || ''}</div></div>`;
   const table = (title, rows, note) => `<div class="card" style="padding:18px"><b>${title}</b>${note ? `<div class="small faint">${note}</div>` : ''}
-    <div style="display:grid;gap:10px;margin-top:12px">${rows.length ? rows.map(r => `<div style="display:grid;grid-template-columns:minmax(0,1.4fr) 2fr 110px;gap:12px;align-items:center">
+    <div style="display:grid;gap:10px;margin-top:12px">${rows.length ? rows.map(r => `<div class="score-row">
       <span class="small">${esc(r.name)}</span>
       <div class="bar" style="margin:0;height:8px"><i style="width:${Math.min(100, (r.rate || 0) * 400)}%;background:var(--green)"></i></div>
       <span class="small num mono" style="text-align:right"><b>${p(r.rate)}</b> <span class="faint">${r.replied}/${r.sent}</span></span></div>`).join('')
@@ -2415,16 +2681,16 @@ function pDeals() {
   const D = S.deals;
   const stat = (l, v, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div></div>`;
   return `<div class="page-h"><div><h1>Deals</h1><p>You get paid when the studio closes the deal.</p></div></div>
-  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:0">
+  <div class="stats stats-3" style="margin-top:0">
     ${stat('Deals closed', D ? D.count : '–')}${stat('Total deal value', D ? '$' + fmt(D.total) : '–')}${stat('Your commission', D ? '$' + fmt(D.commissions) : '–', 'var(--green)')}
   </div>
-  <div class="card" style="padding:18px;margin-bottom:16px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end">
+  <div class="card deal-form">
     <div class="field"><label>Game</label><input id="d-game" value="${esc(S.dealPrefill || '')}" placeholder="Game name or link"></div>
     <div class="field"><label>Deal value ($)</label><input id="d-amt" type="number" min="0"></div>
     <div class="field"><label>Your cut ($)</label><input id="d-cut" type="number" min="0"></div>
     <button class="btn btn-g" onclick="addDeal(this)">${ic('plus', 14)}Add deal</button>
   </div>
-  ${!D ? '' : D.deals.length ? `<div class="card tbl">${D.deals.map(d => `<div class="trow" style="grid-template-columns:1fr auto auto auto;min-height:60px">
+  ${!D ? '' : D.deals.length ? `<div class="card tbl">${D.deals.map(d => `<div class="trow deal-row">
     <div><b>${esc(d.game)}</b><div class="tsub">${new Date(d.ts*1000).toLocaleDateString()}${d.user ? ' · ' + esc(d.user) : ''}</div></div>
     <span class="num mono muted">$${fmt(d.amount)}</span><span class="num mono" style="color:var(--green);font-weight:600">+$${fmt(d.my_cut)}</span>
     <button class="btn btn-x btn-sm" onclick="delDeal(${d.id})">${ic('x', 14)}</button></div>`).join('')}</div>` : empty('No deals yet', 'Close your first one and log it here.')}`;
@@ -2443,38 +2709,73 @@ const GROUP_HELP = {
   'Discord safety': 'RoScouts limits so your accounts don\'t get terminated.',
   'Follow-ups': 'When a silent lead comes back up.',
 };
+function animCard() {
+  const m = motionPref();
+  const opt = (v, l, d) => `<button class="${m === v ? 'on' : ''}" onclick="setMotion('${v}')" title="${d}">${l}</button>`;
+  return `<div class="card" style="padding:16px 20px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><b>Animations</b><div class="small muted">Page transitions, confetti, and loading effects.</div></div>
+      <div class="seg">${opt('on', 'On', 'Always animate')}${opt('auto', 'Follow system', 'Match OS reduced motion')}${opt('off', 'Off', 'No animations')}</div>
+    </div>`;
+}
+function tourCard() {
+  return `<div class="card" style="padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px">
+      <b>App tour</b><div class="small muted">A quick walkthrough of every page and keyboard shortcut.</div></div>
+      <button class="btn btn-s btn-sm" onclick="tourOpen()">Take the tour</button></div>`;
+}
+function studiosCard(X) {
+  return `<div class="card" style="margin-bottom:16px">
+    <div class="form-sec"><div><b>Partner studios</b><div class="small muted" style="margin-top:2px">Extra requirements added to each studio's ticket.</div>
+      <div class="small" style="margin-top:8px;color:var(--amber)">RoScouts rule: dashboard games may only be submitted to these partners.</div></div>
+      <div style="display:grid;gap:14px">
+        ${X.studios.map((s, i) => `<div class="field"><div class="row-gap" style="justify-content:space-between;margin-bottom:6px"><label style="margin:0">${esc(s.name)}</label>
+            <button class="btn btn-q btn-sm" onclick="delStudio(${i})">Remove</button></div>
+          <textarea rows="2" placeholder="Extra stats or rules this studio asks for" onchange="saveStudio(${i}, this.value)">${esc(s.wants)}</textarea></div>`).join('')}
+        <div class="row-gap"><input id="new-studio" placeholder="New studio name" style="flex:1"><button class="btn btn-s" onclick="addStudio()">${ic('plus', 14)}Add studio</button></div>
+      </div></div></div>`;
+}
 function pSettings() {
-  const X = S.settings; if (!X) return skel('rows');
-  const groups = {}; X.settings.forEach(s => (groups[s.group] = groups[s.group] || []).push(s));
-  const field = s => {
-    const id = 'set-' + s.key;
-    const changed = String(s.value) !== String(s.default);
-    const input = s.type === 'bool'
-      ? `<label class="switch"><input type="checkbox" id="${id}" ${s.value ? 'checked' : ''}><span></span></label>`
-      : `<input id="${id}" type="${s.type === 'int' ? 'number' : 'text'}" value="${esc(s.value)}">`;
-    return `<div class="field"><label for="${id}">${esc(s.label)}</label>${input}
-      ${s.help || changed ? `<div class="help">${esc(s.help)}${changed ? ` Default: ${esc(s.default)}.` : ''}</div>` : ''}</div>`;
-  };
-  return `<div class="page-h"><div><h1>Settings</h1><p>Stored in your local database. Click Save to apply.</p></div>
-      <button class="btn btn-p" onclick="saveSettings(this)">Save changes</button></div>
-    <div class="card" style="padding:16px 22px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-      <div><b>Quick presets</b><div class="small muted">The guide accepts any size of game as long as it isn't dead.</div></div>
-      <div class="row-gap">
-        <button class="btn btn-s" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:999999})">Early gems (100K–1M visits)</button>
-        <button class="btn btn-s" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:200000000, DEAD_CHECK:true})">All sizes (guide)</button>
-      </div></div>
-    <div class="card" style="margin-bottom:16px">${Object.entries(groups).map(([g, items]) => `<div class="form-sec">
-      <div><b>${esc(g)}</b><div class="small muted" style="margin-top:2px">${GROUP_HELP[g] || ''}</div></div>
-      <div class="form-grid">${items.map(field).join('')}</div></div>`).join('')}</div>
-    <div class="card">
-      <div class="form-sec"><div><b>Partner studios</b><div class="small muted" style="margin-top:2px">Paste each studio's extra requirements from its info channel. They're added to that studio's ticket.</div>
-        <div class="small" style="margin-top:8px;color:var(--amber)">RoScouts rule: games found on the RoScouts dashboard may only be submitted to these partners.</div></div>
-        <div style="display:grid;gap:14px">
-          ${X.studios.map((s, i) => `<div class="field"><div class="row-gap" style="justify-content:space-between;margin-bottom:6px"><label style="margin:0">${esc(s.name)}</label>
-              <button class="btn btn-q btn-sm" onclick="delStudio(${i})">Remove</button></div>
-            <textarea rows="2" placeholder="Extra stats or rules this studio asks for" onchange="saveStudio(${i}, this.value)">${esc(s.wants)}</textarea></div>`).join('')}
-          <div class="row-gap"><input id="new-studio" placeholder="New studio name" style="flex:1"><button class="btn btn-s" onclick="addStudio()">${ic('plus', 14)}Add studio</button></div>
-        </div></div></div>${viewsCard()}${learningCard()}${alertsCard()}`;
+  const X = S.settings, isAdm = S.user && S.user.role === 'admin';
+  const tab = (S.showDiscordTutorial || location.search.includes('tutorial=connect')) ? 'account' : (S.setTab || 'account');
+  const tabs = [['account', 'Account'], ['outreach', 'Outreach & AI'], ['scanner', 'Scanner & Alerts'], ['advanced', 'Advanced']];
+  if (isAdm) tabs.push(['team', 'Team']);
+  const tabBar = `<div class="dtabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="S.setTab='${k}';render()">${l}</button>`).join('')}</div>`;
+  const hdr = `<div class="page-h"><div><h1>Settings</h1><p>Manage your account, outreach script, scanner filters, and team access.</p></div>
+      ${tab === 'scanner' && X ? `<button class="btn btn-p" onclick="saveSettings(this)">Save changes</button>` : ''}</div>`;
+
+  let body = '';
+  if (tab === 'account') {
+    body = accountCard() + animCard() + tourCard() + resetCard()
+      + `<div class="home-foot"><a class="link" href="/classic">Open classic sniper dashboard →</a><a class="link" href="/tos" target="_blank">Terms of Service ↗</a></div>`;
+  } else if (tab === 'team') {
+    body = adminCard();
+  } else if (!X) {
+    body = skel('rows');
+  } else if (tab === 'outreach') {
+    body = dmScriptCard() + tasteCard() + studiosCard(X);
+  } else if (tab === 'scanner') {
+    const groups = {}; X.settings.forEach(s => (groups[s.group] = groups[s.group] || []).push(s));
+    const field = s => {
+      const id = 'set-' + s.key;
+      const changed = String(s.value) !== String(s.default);
+      const input = s.type === 'bool'
+        ? `<label class="switch"><input type="checkbox" id="${id}" ${s.value ? 'checked' : ''}><span></span></label>`
+        : `<input id="${id}" type="${s.type === 'int' ? 'number' : 'text'}" value="${esc(s.value)}">`;
+      return `<div class="field"><label for="${id}">${esc(s.label)}</label>${input}
+        ${s.help || changed ? `<div class="help">${esc(s.help)}${changed ? ` Default: ${esc(s.default)}.` : ''}</div>` : ''}</div>`;
+    };
+    body = `<div class="card" style="padding:16px 22px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+        <div><b>Quick presets</b><div class="small muted">The guide accepts any size of game as long as it isn't dead.</div></div>
+        <div class="row-gap">
+          <button class="btn btn-s btn-sm" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:999999})">Early gems (100K–1M)</button>
+          <button class="btn btn-s btn-sm" onclick="preset({MIN_CCU:300, MIN_VISITS:100000, MAX_VISITS:200000000, DEAD_CHECK:true})">All sizes (guide)</button>
+        </div></div>
+      <div class="card" style="margin-bottom:16px">${Object.entries(groups).map(([g, items]) => `<div class="form-sec">
+        <div><b>${esc(g)}</b><div class="small muted" style="margin-top:2px">${GROUP_HELP[g] || ''}</div></div>
+        <div class="form-grid">${items.map(field).join('')}</div></div>`).join('')}</div>${alertsCard()}`;
+  } else if (tab === 'advanced') {
+    body = viewsCard() + learningCard();
+  }
+  return hdr + tabBar + body;
 }
 async function loadSettings() {
   const [st, tr, al, vw] = await Promise.all([api('/api/settings'), api('/api/training').catch(() => null), api('/api/alerts').catch(() => null), api('/api/views').catch(() => null)]);
@@ -2535,7 +2836,7 @@ async function delFeedback(id) { await api('/api/training/delete', {id}); loadSe
 async function toggleAlert(view) { const r = await api('/api/alerts/toggle', {view}); S.alerts.alert_views = r.alert_views; toast(`${r.label}: alerts ${r.enabled ? 'on' : 'off'}`); }
 async function saveSettings(btn) {
   const values = {};
-  S.settings.settings.forEach(s => { const el = document.getElementById('set-' + s.key); values[s.key] = s.type === 'bool' ? el.checked : el.value; });
+  S.settings.settings.forEach(s => { const el = document.getElementById('set-' + s.key); if (el) values[s.key] = s.type === 'bool' ? el.checked : el.value; });
   await busy(btn, async () => { await api('/api/settings', {values}); toast('Saved. Restart the app after changing visit limits.'); S.games = null; loadSettings(); loadBoard(); });
 }
 async function preset(values) { await api('/api/settings', {values}); toast('Preset applied. Restart the app so scans use it.'); S.games = null; loadSettings(); }
@@ -2580,7 +2881,7 @@ navBtn = function ([k, l, i]) {
 };
 navHtml = function (full = true) {
   const main = NAV.map(navBtn).join('');
-  const set = `<a class="nav" href="/analytics" style="text-decoration:none">${ic('chart')}<span>Analytics</span></a>` + navBtn(['settings', 'Settings', 'gear']);
+  const set = navBtn(['settings', 'Settings', 'gear']);
   return full ? `<button class="search-btn" onclick="openSearch()">${ic('find', 15)}Search games<kbd>Ctrl K</kbd></button>${main}<div class="nav-divider"></div>${set}` : main + set;
 };
 
@@ -2619,47 +2920,52 @@ function pHome() {
   const left = Math.max(0, p.cap - p.used);
   const h = new Date().getHours();
   const hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const name = (S.settings?.settings || []).find?.(s => s.key === 'SCOUT_NAME')?.value;
+  const name = S.user?.display_name || S.user?.scout_name || (S.settings?.settings || []).find?.(s => s.key === 'SCOUT_NAME')?.value;
+  const cleanName = name && name !== 'Your Name' ? ', ' + esc(name) : '';
   const replies = B.talking.filter(g => (g.idle_days || 0) >= 1).length;
   const newBo = W ? W.breakouts_24h : 0;
-  const card = (cls, n, t, d, act, label) => `<button class="todo-card ${cls}" onclick="${act}">
-      <div class="n num">${n}</div><div class="t">${t}</div><div class="d">${d}</div><div class="go">${label} ${ic('arrow', 14)}</div></button>`;
+  const card = (cls, n, t, d, act) => `<button class="todo-card ${cls}" onclick="${act}">
+      <div class="t-head"><span>${t}</span>${ic('arrow', 14)}</div>
+      <div class="n num">${n}</div>
+      <div class="d">${d}</div></button>`;
   const cards = [
-    card(left ? 'main' : 'done', left, 'DMs left today', left ? (B.ready_total ? `${B.ready_total} queued ${B.ready_total === 1 ? 'game already has' : 'games already have'} a contact found. Start with the best one.` : `${B.queue_total} games queued. Scout now walks you through them one by one.`) : 'You hit today\'s safe limit. Do follow-ups and replies instead.', "go('focus')", 'Start scouting'),
-    card(B.followups.length ? 'warn' : 'done', B.followups.length, 'Follow-ups due', B.followups.length ? 'Owners who haven\'t answered in a few days. One friendly bump each.' : 'Nothing due right now.', "S.sub='followups';go('outreach')", 'Send follow-ups'),
-    card(newBo ? 'hot' : 'done', newBo, 'Breakouts today', newBo ? 'New games taking off right now. Be first to the owner.' : `Watching ${W ? fmt(W.watching) : '…'} new games for you.`, "go('watch')", 'See breakouts'),
-    card(replies ? 'warn' : 'done', B.talking.length, 'Conversations', replies ? `${replies} waiting on you for a day or more. Deals go cold fast.` : 'Owners you\'re talking to. Ask for stats, then submit tickets.', "S.sub='talking';go('outreach')", 'Open pipeline'),
+    card(left ? 'main' : 'done', left, 'DMs left today', left ? (B.ready_total ? `${B.ready_total} with contacts ready` : `${B.queue_total} queued`) : 'Daily limit reached', "go('focus')"),
+    card(B.followups.length ? 'warn' : 'done', B.followups.length, 'Follow-ups due', B.followups.length ? 'Waiting 3+ days' : 'All caught up', "S.sub='followups';go('outreach')"),
+    card(newBo ? 'hot' : 'done', newBo, 'Breakouts today', W ? `${fmt(W.watching)} games watched` : 'Watching live', "go('watch')"),
+    card(replies ? 'warn' : 'done', B.talking.length, 'Conversations', replies ? `${replies} waiting on you` : (B.talking.length ? 'Active in pipeline' : 'None active yet'), "S.sub='talking';go('outreach')"),
   ].join('');
   const st = B.stats || {};
-  const ringPct = Math.min(1, p.used / p.cap);
-  const R = 26, C = 2 * Math.PI * R;
-  const ring = `<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--line-2)" stroke-width="6"/>
-    <circle cx="32" cy="32" r="${R}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * ringPct} ${C}" transform="rotate(-90 32 32)"/>
-    <text x="32" y="37" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700" font-family="Inter">${p.used}</text></svg>`;
-  const picks = (P?.picks || []).slice(0, 5).map(g => `<div class="mini-row">${thumb(g.id)}
+  const picks = (P?.picks || []).slice(0, 4).map(g => `<div class="mini-row">${thumb(g.id)}
       <div style="flex:1;min-width:0"><a class="tname">${esc(g.name)}</a><div class="tsub">${fmt(g.ccu)} CCU · ${short(g.visits)} visits</div></div>
       <span class="pill ${g.ai_score >= 70 ? 'g' : 'a'}">${g.ai_score}</span></div>`).join('') || '<div class="empty small">Run a scan to get picks.</div>';
   const bos = (W?.breakouts || []).slice(0, 4).map(r => `<div class="mini-row">${thumb(r.universe_id)}
-      <div style="flex:1;min-width:0"><a class="tname">${esc(r.name)}</a><div class="tsub" style="color:var(--green)">${esc(r.breakout_reason)}</div></div></div>`).join('')
+      <div style="flex:1;min-width:0"><a class="tname">${esc(r.name)}</a><div class="tsub">${esc(r.breakout_reason)}</div></div>
+      <span class="pill g">${fmt(r.last_ccu)} CCU</span></div>`).join('')
     || `<div class="empty small">No breakouts yet. Watching ${W ? fmt(W.watching) : '…'} games.</div>`;
-  return `<div class="row-gap" style="justify-content:space-between;align-items:center">
-      <div><div class="hello">${hi}${name && name !== 'Your Name' ? ', ' + esc(name) : ''}</div>
-        <div class="muted" style="margin-top:4px">Here's what will make you money today.</div></div>
-      <div class="row-gap" style="gap:14px">${ring}<div><div style="font-weight:600">${p.used} of ${p.cap} DMs</div><div class="small faint">${st.rate != null ? Math.round(st.rate * 100) + '% reply rate · ' : ''}$${fmt(st.commission || 0)} earned</div></div></div>
+  const cta = B.queue_total
+    ? `<button class="btn btn-p" onclick="go('focus')">${ic('bolt', 14)}Start scouting</button>`
+    : `<button class="btn btn-p" onclick="go('find')">${ic('find', 14)}Find games</button>`;
+  return `<div class="page-h" style="margin-bottom:20px">
+      <div><div class="hello">${hi}${cleanName}</div>
+        <p>${p.used} of ${p.cap} DMs today${st.rate != null ? ` · ${Math.round(st.rate * 100)}% reply rate` : ''}${st.commission ? ` · $${fmt(st.commission)} earned` : ''}</p></div>
+      ${cta}
     </div>
     <div class="todo">${cards}</div>
     <div class="two">
       <div class="card"><div class="card-h"><span>${ic('spark', 15)} Top AI picks</span><button class="btn btn-q btn-sm" onclick="go('picks')">See all</button></div>${picks}</div>
       <div class="card"><div class="card-h"><span>${ic('eye', 15)} Latest breakouts</span><button class="btn btn-q btn-sm" onclick="go('watch')">Watchlist</button></div>${bos}</div>
     </div>
-    <div class="small faint" style="margin-top:18px">Tip: press <b>Ctrl K</b> anywhere to find a game by name. Click any game to see everything about it.</div>`;
+    <div class="home-foot">
+      <span>Press <kbd class="kbd" style="margin:0 3px 0 0">Ctrl K</kbd> to search · Click any game for details</span>
+      <button class="link small" onclick="tourOpen()">Take a quick tour</button>
+    </div>`;
 }
 
 // ---------- Quick search (Ctrl K) ----------
 document.body.insertAdjacentHTML('beforeend', `<div id="qs-back" onclick="if(event.target===this)closeSearch()"><div id="qs">
   <input id="qs-in" placeholder="Search any game or creator you've seen…" autocomplete="off">
   <div id="qs-list"></div>
-  <div class="qs-foot"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>`);
+  <div class="qs-foot"><span class="qs-kb">↑↓ to move</span><span class="qs-kb">Enter to open</span><span class="qs-kb">Esc to close</span><button class="btn btn-q btn-sm" style="margin-left:auto" onclick="closeSearch()">Close</button></div></div></div>`);
 S.qs = {items: [], i: 0, t: null};
 function openSearch() { $('#qs-back').classList.add('open'); const i = $('#qs-in'); i.value = ''; $('#qs-list').innerHTML = '<div class="empty small">Type at least 2 letters.</div>'; setTimeout(() => i.focus(), 10); }
 function closeSearch() { $('#qs-back').classList.remove('open'); }
@@ -2840,20 +3146,7 @@ document.addEventListener('pointermove', e => {
 });
 
 
-// Animations setting at the top of Settings
-{
-  const _ps = pSettings;
-  pSettings = function () {
-    const m = motionPref();
-    const opt = (v, l, d) => `<button class="${m === v ? 'on' : ''}" onclick="setMotion('${v}')" title="${d}">${l}</button>`;
-    const card = `<div class="card" style="padding:16px 20px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-        <div><b>Animations</b><div class="small muted">Page transitions, confetti, loading effects. "Follow my system" turns them off if Windows animation effects are off.</div></div>
-        <div class="seg">${opt('on', 'On', 'Always animate')}${opt('auto', 'Follow my system', 'Match Windows / macOS setting')}${opt('off', 'Off', 'No animations')}</div>
-      </div>`;
-    const html = _ps(), at = html.indexOf('<div class="card"');
-    return at > 0 ? html.slice(0, at) + card + html.slice(at) : card + html;
-  };
-}
+// Animations setting is integrated directly into Settings -> Account tab.
 
 // Speed: if the same refresh is already running, share it instead of asking the server twice
 function shareInflight(fn) {
@@ -2911,24 +3204,72 @@ navBtn = function ([k, l, i]) {
   let badge = '';
   const due = S.board ? S.board.followups.length : 0;
   if (k === 'outreach' && due) badge = `<span class="badge due">${due}</span>`;
-  if (k === 'focus' && S.board?.queue_total) badge = `<span class="badge">${S.board.queue_total}</span>`;
-  if (k === 'discover' && S.watch?.unseen) badge = `<span class="badge new">${S.watch.unseen} new</span>`;
+  if (k === 'focus' && S.board?.queue_total) badge = `<span class="badge">${S.board.queue_total > 99 ? '99+' : S.board.queue_total}</span>`;
+  if (k === 'discover' && S.watch?.unseen) badge = `<span class="badge new">${S.watch.unseen}</span>`;
   return `<button class="nav ${isOn(k) ? 'on' : ''}" onclick="go('${k}')">${ic(i)}<span>${l}</span>${badge}</button>`;
 };
 navHtml = function (full = true) {
   const main = NAV3.map(navBtn).join('');
   const adm = (S.user && S.user.role === 'admin') ? navBtn(['admin', 'Admin', 'shield']) : '';
-  if (!full) return main + adm + navBtn(['settings', 'Settings', 'gear']);
+  if (!full) {
+    const mobKeys = ['home', 'discover', 'focus', 'outreach'];
+    const mobItems = NAV3.filter(([k]) => mobKeys.includes(k)).map(([k, l, i]) =>
+      navBtn([k, k === 'focus' ? 'Scout' : l, i])
+    ).join('');
+    const moreOn = ['claude', 'deals', 'admin', 'settings'].includes(S.page);
+    return mobItems + `<button class="nav ${moreOn ? 'on' : ''}" onclick="toggleMobMenu()">${ic('menu')}<span>More</span></button>`;
+  }
   return main + `<div class="nav-divider"></div>`
     + adm
-    + `<button class="nav" onclick="dmbToggle()">${ic('msg')}<span>DM Bot</span></button>`
-    + `<a class="nav" href="/analytics" style="text-decoration:none">${ic('chart')}<span>Analytics</span></a>`
     + navBtn(['settings', 'Settings', 'gear']);
 };
+function toggleMobMenu() {
+  const back = document.getElementById('mob-drawer-back');
+  if (!back) return;
+  if (back.classList.contains('open')) { closeMobMenu(); return; }
+  renderMobDrawer();
+  back.classList.add('open');
+}
+function closeMobMenu() {
+  document.getElementById('mob-drawer-back')?.classList.remove('open');
+}
+function renderMobDrawer() {
+  const box = document.getElementById('mob-drawer');
+  if (!box) return;
+  const u = S.user;
+  const adm = u && u.role === 'admin';
+  const tile = (page, label, icon) => `<button class="mob-tile ${S.page === page ? 'on' : ''}" onclick="closeMobMenu();go('${page}')">${ic(icon)}<span>${label}</span></button>`;
+  let mutedSfx = false; try { mutedSfx = localStorage.getItem('dashy-sfx-muted') === '1'; } catch {}
+  box.innerHTML = `
+    <div class="mob-grab"></div>
+    <div class="row-gap" style="justify-content:space-between;align-items:center">
+      <div><b>Menu</b>${u ? `<div class="small faint">@${esc(u.username)} · ${esc(u.role || 'scout')}</div>` : ''}</div>
+      <button class="btn btn-x btn-sm" onclick="closeMobMenu()" aria-label="Close menu">${ic('x', 18)}</button>
+    </div>
+    <div class="mob-grid">
+      <button class="mob-tile" onclick="closeMobMenu();openSearch()">${ic('find')}<span>Search</span></button>
+      <button class="mob-tile" onclick="closeMobMenu();scanNow(this)">${ic('refresh')}<span>Scan Roblox</span></button>
+      ${tile('claude', 'Claude AI', 'spark')}
+      ${tile('deals', 'Deals', 'deal')}
+      ${tile('settings', 'Settings', 'gear')}
+      ${adm ? tile('admin', 'Admin', 'shield') : ''}
+      <a class="mob-tile" href="/classic">${ic('bolt')}<span>Classic view</span></a>
+      <button class="mob-tile" onclick="document.getElementById('sfx-toggle')?.click();renderMobDrawer()">${ic('bell')}<span>Sounds: ${mutedSfx ? 'Off' : 'On'}</span></button>
+    </div>
+    <div style="display:grid;gap:6px">
+      <label class="label" for="mob-account">Sending from</label>
+      <select id="mob-account" onchange="const a=$('#account');if(a){a.value=this.value;a.dispatchEvent(new Event('change'));}">${$('#account')?.innerHTML || '<option value="main">Main account</option><option value="alt">Alt account</option>'}</select>
+    </div>
+    ${u ? `<div class="row-gap" style="justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)">
+      <span class="small muted">Signed in as <b>${esc(u.display_name || u.username)}</b></span>
+      <button class="btn btn-s btn-sm" onclick="logout()">Sign out</button>
+    </div>` : `<a class="btn btn-p" style="justify-content:center" href="/login">Sign in</a>`}`;
+  const ma = document.getElementById('mob-account');
+  if (ma && $('#account')) ma.value = $('#account').value;
+}
 // Confetti only for a closed deal; everyday clicks stay quiet.
 { const _cf = confetti; confetti = function (x, y, n = 60) { if (n >= 100) _cf(x, y, n); }; }
-//The old dashboard link now lives at the bottom of Settings.
-{ const _ps3 = pSettings; pSettings = function () { return accountCard() + dmScriptCard() + tasteCard() + adminCard() + _ps3() + resetCard() + `<div class="small faint" style="margin-top:18px"><a class="link" href="/classic">Open the classic sniper dashboard →</a></div>`; }; }
+// Settings tabs integrate account, outreach, scanner, advanced, and admin sections cleanly.
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
@@ -2958,16 +3299,18 @@ function pClaude() {
   const cnt = t => ALL.filter(p => p.tier === t).length;
   const seg = `<div class="seg" style="margin-bottom:12px">${[['', 'All', ALL.length], ['A', 'Top picks', cnt('A')], ['C', 'Early gems', cnt('C')], ['N', 'Nite Studio', ALL.filter(p => p.nite).length], ['B', 'Backups', cnt('B')]]
     .map(([k, l, n]) => `<button class="${tf === k ? 'on' : ''}" onclick="S.ctier='${k}';render()">${l} <span class="faint">${n}</span></button>`).join('')}</div>`;
-  const when = C.generated ? new Date(C.generated * 1000).toLocaleString() : '';
+  const when = C.generated ? new Date(C.generated * 1000).toLocaleDateString() : '';
+  const methodHtml = (C.method || []).length
+    ? `<details class="card note-det"><summary>How Claude builds this list</summary><div>${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div></details>`
+    : '';
   const head = `<div class="page-h"><div><h1>Claude AI</h1>
-      <p class="faint">${ALL.length} games I'd scout first${when ? ` · picked ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden (you contacted or skipped them)` : ''}</p></div></div>
-    ${C.shared === false ? `<div class="small faint" style="margin:-4px 0 10px">Shared marks are off on this server (no Turso keys), so contacted/skip marks are only remembered in this browser.</div>` : ''}
-    <div class="card cl-note">${(C.method || []).map(m => `<div>${esc(m)}</div>`).join('')}</div>`;
+      <p class="faint">${ALL.length} curated picks${when ? ` · ${esc(when)}` : ''}${C.hidden ? ` · ${C.hidden} hidden` : ''}</p></div></div>
+    ${C.shared === false ? `<div class="small faint" style="margin:-4px 0 10px">Shared marks are off on this server, so marks are remembered in this browser.</div>` : ''}${methodHtml}`;
   if (!ALL.length) return head + `<div class="empty"><b>No picks yet</b>Ask Claude to build the list.</div>`;
-  const niteNote = tf === 'N' ? `<div class="small faint" style="margin:-4px 0 12px">For Nite Studio: new games (under 60 days) that are small (40+ CCU, up to 300K visits), loved (85%+ likes), sticky (1,500+ CCU per 1M visits) and not falling. Best potential first.</div>` : '';
-  if (tf === 'N' && !P.length) return head + seg + niteNote + `<div class="empty"><b>No Nite picks right now</b>New small games that fit show up here after each refresh.</div>`;
+  const niteNote = tf === 'N' ? `<div class="small faint" style="margin:-4px 0 12px">For Nite Studio: under 60d old, 40+ CCU, up to 300K visits, 85%+ likes, 1,500+ CCU per 1M visits.</div>` : '';
+  if (tf === 'N' && !P.length) return head + seg + niteNote + `<div class="empty"><b>No Nite picks right now</b>New small games show up here after each refresh.</div>`;
   return head + seg + niteNote + `<div class="cl-list">` + P.map(p => {
-    const nite = p.nite ? `<span class="pill" title="New small game with good potential (Nite Studio)">Nite pick${p.age != null ? ' · ' + p.age + 'd old' : ''}</span>` : '';
+    const nite = p.nite ? `<span class="pill" title="New small game with good potential (Nite Studio)">Nite${p.age != null ? ' · ' + p.age + 'd' : ''}</span>` : '';
     const tier = p.tier === 'A' ? '<span class="pill g">Top pick</span>' : p.tier === 'C' ? '<span class="pill v">Early gem</span>' : '<span class="pill a">Backup</span>';
     const gr = p.g3 == null ? '' : `<span class="pill ${p.g3 >= 0 ? 'g' : 'r'}">${p.g3 >= 0 ? '+' : ''}${Math.round(p.g3 * 100)}% 3d</span>`;
     return `<div class="cl-row">
@@ -2975,7 +3318,7 @@ function pClaude() {
       <div class="cl-main">
         <div class="tgame">${thumb(p.uid)}<div style="min-width:0">
           <a class="tname" href="javascript:void 0" onclick="openGame(${p.uid})" title="${esc(p.name)}">${esc(p.name)}</a>
-          <div class="tsub">${tier} ${nite} <span>${esc(p.creator || '')}</span> ${p.partner ? `<span class="faint">· send to ${esc(p.partner)}</span>` : ''}</div></div></div>
+          <div class="tsub">${tier} ${nite} <span>${esc(p.creator || '')}</span> ${p.partner ? `<span class="faint">· ${esc(p.partner)}</span>` : ''}</div></div></div>
         <div class="cl-why">${esc(p.why)}</div>
       </div>
       <div class="cl-stats num">
@@ -2986,10 +3329,10 @@ function pClaude() {
         <div class="cl-gr">${gr}</div>
       </div>
       <div class="cl-act">
-        <a class="btn btn-q btn-sm" target="_blank" href="https://www.roblox.com/games/${p.place_id}">${ic('ext', 13)}Roblox</a>
+        <a class="btn btn-q btn-sm" title="Open on Roblox" target="_blank" href="https://www.roblox.com/games/${p.place_id}">${ic('ext', 13)}</a>
         ${p.lead_status ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="claudeQueue(${p.uid}, this)">${ic('plus', 14)}Queue</button>`}
-        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="claudeDone(${p.uid}, this, 'contacted')">${ic('check', 13)}Contacted</button>
-        <button class="btn btn-s btn-sm" title="Skip this game" onclick="claudeDone(${p.uid}, this, 'skip')">${ic('skip', 13)}Skip</button>
+        <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="claudeDone(${p.uid}, this, 'contacted')">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-q btn-sm" title="Skip this game" onclick="claudeDone(${p.uid}, this, 'skip')">${ic('skip', 13)}</button>
       </div></div>`;
   }).join('') + `</div>`;
 }
@@ -3026,17 +3369,12 @@ window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'cl
 // Spotlights each part of the app in order. Opens once on first visit; replay from Settings or the Today tip.
 const TOUR_KEY = 'tourDone';
 const TOUR = [
-  {t: 'Welcome to Dashy', d: 'A quick tour of where everything lives. It takes about a minute. Use the arrow keys or the buttons, and press Esc to leave any time.'},
-  {nav: 'home', t: 'Today', d: 'Your daily to-do list: DMs left, follow-ups due, new breakouts and open conversations. Click a card to jump straight to that job.'},
-  {nav: 'discover', t: 'Discover', d: 'Where new games come from. <b>AI Picks</b> ranks games; press <span class="kbd">G</span> good or <span class="kbd">B</span> bad to train it (it needs 2 of each). <b>Watchlist</b> flags new games that suddenly take off. <b>Browse & check</b> lets you look up any game.'},
-  {nav: 'claude', t: 'Claude AI', d: 'A hand-reviewed shortlist built from live Roblox stats and your training labels. Mark a game as contacted or skip it to clear it from the list.'},
-  {nav: 'focus', t: 'Scout now', d: 'Work one game at a time. The owner and a DM script load for you. Keys: <span class="kbd">C</span> copy DM, <span class="kbd">S</span> I sent it, <span class="kbd">L</span> no contact yet, <span class="kbd">K</span> skip, <span class="kbd">←</span><span class="kbd">→</span> move.'},
-  {nav: 'outreach', t: 'Pipeline', d: 'Everyone you have messaged. Follow-ups show up here when an owner goes quiet, and conversations wait here until you close them. The red badge counts follow-ups due.'},
-  {nav: 'deals', t: 'Deals', d: 'Games you closed and the commission they earned.'},
-  {sel: '#nav .search-btn', t: 'Search', d: 'Press <span class="kbd">Ctrl</span><span class="kbd">K</span> anywhere to find a game by name. Click any game to open its full stats.'},
-  {sel: '#pace, #pace-mini', t: 'DM pacing', d: 'Discord bans accounts that DM too fast. Wait for <b>Ready to DM</b> before sending the next one, and keep within your daily limit.'},
-  {nav: 'settings', t: 'Settings', d: 'Your name, DM limits, scripts and account. You can replay this tour from here any time.'},
-  {t: 'You are set', d: 'Start on <b>Today</b> and work the cards top to bottom. Good luck sniping.'},
+  {nav: 'home', t: 'Today', d: 'Your daily overview: DMs left, follow-ups due, breakouts, and open deals. Click any card or <b>Start scouting</b> to begin.'},
+  {nav: 'discover', t: 'Discover & Claude AI', d: 'Find rising games via <b>Browse & check</b>, live <b>Watchlist</b> breakouts, <b>AI Picks</b>, and <b>Claude AI</b> curated picks.'},
+  {nav: 'focus', t: 'Scout now', d: 'Work one game at a time with contacts and DM scripts ready. Keys: <span class="kbd">C</span> copy, <span class="kbd">S</span> sent, <span class="kbd">L</span> later, <span class="kbd">K</span> skip.'},
+  {nav: 'outreach', t: 'Pipeline & Deals', d: 'Track follow-ups, collect analytics screenshots, submit partner studio tickets, and log closed deals.'},
+  {sel: '#pace, #pace-mini', t: 'Search & Pacing', d: 'Press <span class="kbd">Ctrl</span><span class="kbd">K</span> anytime to search. Watch your DM pacing limit here so accounts stay safe.'},
+  {nav: 'settings', t: 'Settings', d: 'Update your DM script, Discord link, scanner filters, and replay this tour anytime.'},
 ];
 let tourI = -1;
 function tourTarget(s) {
@@ -3116,14 +3454,7 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault(); e.stopImmediatePropagation();
 }, true);
-{ const _ps = pSettings; pSettings = function () {
-    return `<div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px">
-      <div style="font-weight:600">App tour</div><div class="small faint">A one-minute walkthrough of every page and the keyboard shortcuts.</div></div>
-      <button class="btn btn-s btn-sm" onclick="tourOpen()">Take the tour</button></div>` + _ps();
-  }; }
-{ const _ph = pHome; pHome = function () {
-    return _ph().replace('Click any game to see everything about it.</div>', 'Click any game to see everything about it. New here? <a class="link" href="javascript:tourOpen()">Take the tour</a>.</div>');
-  }; }
+// App tour is built cleanly into Today footer and Settings -> Account.
 // ===================== Guided tour (end) =====================
 
 // ===================== Account & Session =====================
@@ -3708,6 +4039,10 @@ function adminUserInspectorHtml() {
     if (location.hash.slice(1) === 'admin' && S.page !== 'admin') go('admin');
   });
 }
+{
+  const _goMob = go;
+  go = function (p) { closeMobMenu(); return _goMob(p); };
+}
 
 async function saveAccountProfile(btn) {
   await busy(btn, async () => {
@@ -3753,14 +4088,12 @@ loadUser();
     go(valid.includes(h) ? h : 'home');
   }
   const sp = document.getElementById('splash');
-  // Full intro once per browser session, a quick one after that, none with animations off
+  // Quick crisp entry without blocking the dashboard
   let first = true; try { first = !sessionStorage.getItem('introSeen'); sessionStorage.setItem('introSeen', '1'); } catch (e) {}
-  const hold = calm() ? 0 : first ? 1550 : 700;
-  if (!first && sp) sp.querySelectorAll('*').forEach(el => { el.style.animationDuration = '.35s'; el.style.animationDelay = '0s'; });
-  setTimeout(() => { if (sp) sp.classList.add('gone'); if (!calm()) { document.body.classList.add('revealing'); setTimeout(() => document.body.classList.remove('revealing'), 900); } }, hold);
-  setTimeout(() => sp && sp.remove(), hold + 650);
-  let seen = '1'; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
-  if (!seen) setTimeout(tourOpen, hold + 700);
+  const hold = calm() ? 0 : first ? 350 : 120;
+  if (sp) sp.querySelectorAll('*').forEach(el => { el.style.animationDuration = '.3s'; el.style.animationDelay = '0s'; });
+  setTimeout(() => { if (sp) sp.classList.add('gone'); }, hold);
+  setTimeout(() => sp && sp.remove(), hold + 450);
 })();
 
 </script>
@@ -3833,8 +4166,12 @@ html body #dmb input, html body #dmb select { background: var(--panel-2); color:
 html body #dmb button.a { background: var(--accent); border-radius: 8px; padding: 7px 12px; font-weight: 500; }
 html body #dmb pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; }
 html body #dmb .h { border-top-color: var(--line); }
-@media (min-width: 761px) { html body #dmb-btn { display: none; } }
-@media (max-width: 760px) { html body #dmb-btn { bottom: calc(76px + env(safe-area-inset-bottom)); right: 12px; } html body #dmb { left: 12px; right: 12px; width: auto; bottom: calc(124px + env(safe-area-inset-bottom)); } }
+html body #dmb-btn { display: none !important; }
+@media (max-width: 760px) {
+  html body #dmb { left: 12px; right: 12px; width: auto; bottom: calc(124px + env(safe-area-inset-bottom)); max-height: 62dvh; font-size: 14.5px; padding: 16px; }
+  html body #dmb input, html body #dmb select { font-size: 16px; padding: 10px 12px; min-height: 44px; }
+  html body #dmb button.a { min-height: 42px; padding: 9px 14px; font-size: 14px; }
+}
 /* Claude AI picks */
 .cl-note{padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:var(--text-3);line-height:1.6}
 .cl-list{display:flex;flex-direction:column;gap:8px}
@@ -3847,7 +4184,7 @@ html body #dmb .h { border-top-color: var(--line); }
 .cl-stats div{display:flex;flex-direction:column;align-items:flex-end;min-width:48px}
 .cl-stats b{font-size:13.5px;font-weight:600}
 .cl-stats small{font-size:10.5px;color:var(--text-3)}
-.cl-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+.cl-act{display:flex;gap:5px;flex-wrap:nowrap;justify-content:flex-end;align-items:center}
 @media (max-width: 1100px){.cl-row{grid-template-columns:28px minmax(0,1fr)}.cl-stats,.cl-act{grid-column:2}.cl-stats{justify-content:start;grid-template-columns:repeat(5,auto)}.cl-stats div{align-items:flex-start}.cl-act{justify-content:flex-start;max-width:none}}
 @media (max-width: 560px){.cl-row{grid-template-columns:minmax(0,1fr);padding:12px}.cl-rank{text-align:left}.cl-stats,.cl-act{grid-column:1}.cl-stats{display:flex;flex-wrap:wrap;gap:10px 14px}}
 
@@ -3867,23 +4204,7 @@ html[data-motion="off"] #tour .tour-hole,html[data-motion="off"] #tour .tour-car
 .logo{background:none!important;box-shadow:none!important;border-radius:0!important;}
 .logo svg.mark{width:100%!important;height:100%!important;stroke:none!important;}
 </style>
-<!-- dashy-sfx: subtle UI sounds (synthesized, no files). Mute state remembered. -->
-<style>
-#sfx-toggle { position: fixed; left: 16px; bottom: 16px; z-index: 9999; width: 38px; height: 38px; border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.1); background: rgba(17,17,27,.75); backdrop-filter: blur(8px); color: #a5b4fc;
-  display: grid; place-items: center; cursor: pointer; opacity: .7; transition: opacity .2s, transform .2s; padding: 0; }
-#sfx-toggle:hover { opacity: 1; transform: translateY(-2px); }
-#sfx-toggle svg { width: 18px; height: 18px; }
-#sfx-toggle .x { display: none; } #sfx-toggle.off .x { display: inline; } #sfx-toggle.off .w { display: none; }
-#sfx-toggle.off { color: #6b7280; }
-</style>
-<button id="sfx-toggle" type="button" aria-label="Toggle sound effects" title="Sound effects">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" fill-opacity=".25"/>
-    <path class="w" d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/>
-    <path class="x" d="M17 9l5 6M22 9l-5 6"/>
-  </svg>
-</button>
+<!-- dashy-sfx: subtle UI sounds (synthesized, no files). Button lives cleanly in the sidebar header. -->
 <script>
 (() => {
   const KEY = 'dashy-sfx-muted';

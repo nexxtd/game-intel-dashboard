@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Sign In · Dashy Scouting Suite</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23818cf8' stop-opacity='0'/><stop offset='1' stop-color='%23a5b4fc' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%236366f1' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%236366f1' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%236366f1' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23e0e7ff' stroke-width='2.2' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -303,7 +303,28 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .home-link { font-size: 13px; color: var(--text-2); width: fit-content; transition: color .2s, transform .3s; }
 .home-link:hover { color: #a5b4fc; text-decoration: none; transform: translateX(-3px); }
 html.calm *, html.calm *::before, html.calm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
-
+html, body { overflow-x: clip; max-width: 100%; }
+@media (max-width: 760px) {
+  html, body { font-size: 16px; }
+  .page { padding: 18px 12px 72px; align-items: flex-start; }
+  .card { padding: 20px 16px; border-radius: 16px; }
+  .m-brand { margin-bottom: 14px; }
+  .m-brand .logo { width: 34px; height: 34px; }
+  .m-brand .brand-name { font-size: 19px; }
+  .tab { height: 44px; font-size: 15px; }
+  .title { font-size: 22px; }
+  .sub { font-size: 14px; margin-bottom: 16px; }
+  label.f > span { font-size: 13.5px; }
+  input[type=text], input[type=password], input[type=email] { font-size: 16px; padding: 11px 13px; min-height: 46px; }
+  .inp-wrap input { padding-right: 46px; }
+  .eye { width: 40px; height: 40px; right: 4px; }
+  .pw-label { font-size: 12.5px; min-width: 64px; }
+  .check { font-size: 14px; }
+  .check input[type=checkbox] { width: 19px; height: 19px; }
+  .submit { height: 48px; font-size: 16px; }
+  .foot { font-size: 13.5px; }
+  .alert { font-size: 14px; padding: 12px 14px; }
+}
 </style>
 </head>
 <body>
