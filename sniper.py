@@ -12,7 +12,7 @@ import db
 VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "sort")
 RECOMMENDED_VIEWS = {
     "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
-    "increates": {"label": "🏢 Increates",         "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.4, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
+    "increates": {"label": "🏢 Increates",         "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
     "small":     {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "eff"},
     "strong":    {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
     "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "sort": "growth"},
@@ -23,7 +23,7 @@ RECOMMENDED_VIEWS = {
 }
 RESEARCH_NOTES = {
     "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
-    "increates": "Increates brief: stable 30+ days old, 300+ CCU, fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
+    "increates": "Increates brief: stable 30+ days old, 300+ CCU, 1.0+ CCU/1K visits (no bad ratios), fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
     "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
     "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
@@ -46,6 +46,12 @@ if not db.get_setting("views_best_v2"):
     if _saved_views:
         db.set_setting("views_json", _json.dumps(VIEW_RULES))
     db.set_setting("views_best_v2", "1")
+if not db.get_setting("views_increates_v2"):
+    if (VIEW_RULES.get("increates") or {}).get("min_eff") in (None, 0.4):
+        VIEW_RULES["increates"]["min_eff"] = 1.0
+    if _saved_views:
+        db.set_setting("views_json", _json.dumps(VIEW_RULES))
+    db.set_setting("views_increates_v2", "1")
 
 
 SORT_KEYS = ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc")
@@ -381,8 +387,16 @@ def like_ratio_of(uid: int | None) -> float | None:
     return (up / (up + dn)) if (up + dn) >= 20 else None
 
 
+def bad_ratio(ccu: int, visits: int, min_eff: float = 1.0) -> bool:
+    """True when CCU/visits is below min_eff (e.g. 1.0 = 1K CCU/1M) or golden-ratio dead floor."""
+    if not visits or (ccu / (visits / 1000.0)) < min_eff:
+        return True
+    import scoring
+    return bool(scoring.dead_check(ccu, visits))
+
+
 def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]:
-    """Filter for Increates brief: 30+ days old, 300+ CCU, healthy ratio, no slop/eggs."""
+    """Filter for Increates brief: 30+ days old, 300+ CCU, >=1.0 CCU/1K ratio, no slop/eggs."""
     r = VIEW_RULES.get("increates") or RECOMMENDED_VIEWS["increates"]
     ccu = g.get("playing") or 0
     v = g.get("visits") or 0
@@ -390,7 +404,7 @@ def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]
         return False, 0.0
     if r.get("max_visits") and v > r["max_visits"]:
         return False, 0.0
-    if efficiency(g) < (r.get("min_eff") or 0.4):
+    if bad_ratio(ccu, v, r.get("min_eff") if r.get("min_eff") is not None else 1.0):
         return False, 0.0
     age = created_age_days(g)
     need_age = r.get("min_age") or 30
@@ -616,6 +630,8 @@ def apply(view, games, sort: str | None = None):
             continue
         e = efficiency(g)
         if e < mine:
+            continue
+        if (view == "increates" or key == "increates") and bad_ratio(ccu, v, mine):
             continue
         if need_stable:
             stable, gr = _stability_and_trend(g)

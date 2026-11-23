@@ -2233,7 +2233,7 @@ function pFind() {
       <label class="check small"><input type="checkbox" ${S.showContacted ? 'checked' : ''} onchange="S.showContacted=this.checked;loadGames()">Show contacted</label>
       ${G ? `<span class="small faint num">${fmt(G.total_qualifying)} games</span>` : ''}</div>
   </div>
-  ${S.view === 'increates' ? `<div class="small muted" style="margin:-4px 0 12px;padding:8px 12px;border-radius:var(--r-sm);background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18)"><b>Increates filter:</b> Stable 30+ days old, 300+ CCU, fun &amp; growing games · slop eggs, hatchers, RNG, brainrot &amp; steal-a clones filtered out.</div>` : ''}
+  ${S.view === 'increates' ? `<div class="small muted" style="margin:-4px 0 12px;padding:8px 12px;border-radius:var(--r-sm);background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18)"><b>Increates filter:</b> Stable 30+ days old, 300+ CCU, 1.0+ CCU/1K visits (no bad ratios), fun &amp; growing games · slop eggs, hatchers, RNG, brainrot &amp; steal-a clones filtered out.</div>` : ''}
   <div class="card tbl" id="games">${gamesList()}</div>`;
 }
 function gamesList() {
