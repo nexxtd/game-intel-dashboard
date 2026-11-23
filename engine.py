@@ -29,7 +29,14 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
     hit = _cache.get(uid)
     if hit and not force and time.time() - hit[0] < CACHE_TTL:
         if not deep or hit[1].get("contacts") is not None:
-            return hit[1]
+            cached_r = hit[1]
+            live_ts = sniper._live_ts.get(uid, 0.0)
+            if live_ts > hit[0]:
+                fresh_g = next((x for x in (sniper._cache.get("games") or []) if x.get("id") == uid), None) or db.get_game_cache(uid)
+                if fresh_g:
+                    cached_r = {**cached_r, "game": fresh_g, "ev": evaluate(fresh_g, cached_r.get("passes"), db.get_votes_meta(uid))}
+                    _cache[uid] = (live_ts, cached_r)
+            return cached_r
     if game is None:
         g = await rbx.games([uid])
         if g and g[0].get("name") not in ("", None, "[TITLE UNAVAILABLE]"):
@@ -44,6 +51,7 @@ async def analyze(uid: int, game: dict | None = None, deep=True, force=False) ->
     if game.get("name") not in ("", None, "[TITLE UNAVAILABLE]"):
         db.snapshot(uid, game.get("playing") or 0, game.get("visits") or 0)
         db.save_games_meta([game])
+        sniper.touch_live_games([game])
 
     # Run gamepasses and votes lookup concurrently
     if deep:

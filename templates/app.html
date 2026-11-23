@@ -1687,7 +1687,7 @@ document.addEventListener('keydown', e => {
 S.trained = 0;
 async function loadPicks() {
   const [a, b] = await Promise.all([api('/api/picks?n=40&sort=' + (S.psort || 'payout') + '&filter=' + encodeURIComponent(S.pfilter || '')), api('/api/picks/next')]);
-  S.picks = a; S.tnext = b.game; if (S.page === 'picks') render();
+  S.picks = a; S._picksTs = Date.now(); S.tnext = b.game; if (S.page === 'picks') render();
 }
 const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
 function pPicks() {
@@ -1908,7 +1908,7 @@ try { if (window.Notification && Notification.permission === 'default') setTimeo
         transform: translateX(100%); transition: transform .25s cubic-bezier(.2,.8,.2,1); overflow-y: auto; box-shadow: -20px 0 60px -20px rgba(0,0,0,.7); }
   #gd.open { transform: none; }
   #gd .gd-hero { position: relative; padding: 22px 22px 18px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(124,108,255,.10), transparent); }
-  #gd .gd-close { position: absolute; top: 14px; right: 14px; }
+  #gd .gd-close { position: absolute; top: 14px; right: 14px; z-index: 2; }
   #gd .gd-sec { padding: 18px 22px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
   #gd .gd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   #gd .gd-kv { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -2133,7 +2133,32 @@ function renderGame(r) {
   fillThumbs();
   if (!r.partial) {
     selectGame(uid, {name: g?.name, owner: (r.contacts || {}).owner_name || cr?.name, placeId: g?.rootPlaceId, ccu: g?.playing});
+    syncDashGame(r);
   }
+}
+function syncDashGame(r) {
+  const g = r.game;
+  if (!g || !r.uid) return;
+  const uid = +r.uid, ccu = g.playing ?? 0, visits = g.visits ?? 0;
+  const eff = visits ? ccu / (visits / 1000) : 0;
+  const ai = r.pick?.ai_score;
+  let changed = false;
+  const patch = row => {
+    if (!row) return;
+    if (row.ccu !== ccu || row.visits !== visits || (ai != null && row.ai_score !== ai)) changed = true;
+    row.name = g.name || row.name;
+    row.ccu = ccu; row.visits = visits;
+    if ('eff' in row) { row.eff = eff; row.efficiency = eff; }
+    if ('per_m' in row && visits > 0) row.per_m = Math.round(ccu / (visits / 1e6));
+    if (ai != null && 'ai_score' in row) row.ai_score = ai;
+    if (r.lead_status !== undefined && 'lead_status' in row) row.lead_status = r.lead_status;
+  };
+  (S.picks?.picks || []).filter(x => +x.id === uid).forEach(patch);
+  if (S.tnext && +S.tnext.id === uid) patch(S.tnext);
+  (S.games?.games || []).filter(x => +x.id === uid).forEach(patch);
+  (S.claude?.picks || []).filter(x => +x.uid === uid).forEach(patch);
+  (S.board?.queue || []).filter(x => +x.uid === uid).forEach(patch);
+  if (changed && !typing() && ['picks', 'find', 'home', 'claude', 'focus'].includes(S.page)) render();
 }
 function closeGame() { S.gdOpen = null; $('#gd').classList.remove('open'); $('#gd-back').classList.remove('open'); }
 async function sendDiscord(uid, btn) {
@@ -2946,7 +2971,8 @@ function dtabs() {
 
 // ---------- Today ----------
 async function loadHome() {
-  await Promise.all([loadBoard(), pollBreakouts(), S.picks ? null : api('/api/picks?n=6').then(r => { S.picks = r; }).catch(() => {})]);
+  const stalePicks = !S.picks || Date.now() - (S._picksTs || 0) > 30000;
+  await Promise.all([loadBoard(), pollBreakouts(), stalePicks ? api('/api/picks?n=6').then(r => { S.picks = r; S._picksTs = Date.now(); }).catch(() => {}) : null]);
   if (S.page === 'home') render();
 }
 function pHome() {

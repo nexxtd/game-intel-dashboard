@@ -918,10 +918,20 @@ async def api_picks(request: web.Request) -> web.Response:
     picker.ensure_trained()
     sort_mode = request.query.get("sort", "payout")
     initial_rows = picker.picks(_flt_games(games), min(100, n + 20), sort_mode)
-    if initial_rows:
-        await sniper.sync_live_games(rbx, [r["uid"] for r in initial_rows if r.get("uid")], max_age=25.0)
+    cand_ids = [int(r.get("id") or r.get("uid")) for r in initial_rows if (r.get("id") or r.get("uid"))]
+    if cand_ids:
+        live_map = await sniper.sync_live_games(rbx, cand_ids[:50], max_age=25.0)
         games = await sniper.pool(rbx)
+        if live_map:
+            games = [live_map.get(g.get("id"), g) for g in games]
     rows = picker.picks(_flt_games(games), n, sort_mode)
+    # If re-ranking promoted rows beyond the first 50, sync any remaining stale rows and re-score once
+    extra_ids = [int(r["id"]) for r in rows if r.get("id") and r["id"] not in set(cand_ids[:50])]
+    if extra_ids:
+        live_extra = await sniper.sync_live_games(rbx, extra_ids[:50], max_age=25.0)
+        if live_extra:
+            games = [live_extra.get(g.get("id"), g) for g in (await sniper.pool(rbx))]
+            rows = picker.picks(_flt_games(games), n, sort_mode)
     return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
 
 
@@ -976,8 +986,9 @@ async def api_claude_picks(request: web.Request) -> web.Response:
 async def api_picks_next(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
     nxt = picker.next_to_label(games)
-    if nxt and nxt.get("uid"):
-        await sniper.sync_live_games(rbx, [int(nxt["uid"])], max_age=20.0)
+    nxt_uid = (nxt.get("id") or nxt.get("uid")) if nxt else None
+    if nxt_uid:
+        await sniper.sync_live_games(rbx, [int(nxt_uid)], max_age=20.0)
         games = await sniper.pool(rbx)
         nxt = picker.next_to_label(games)
     return web.json_response({"game": nxt, "status": picker.status()})
@@ -1113,6 +1124,8 @@ async def api_game(request: web.Request) -> web.Response:
     w = db.DB.execute("SELECT status, base_ccu, added_ts, breakout_reason FROM watchlist WHERE universe_id=?", (uid,)).fetchone()
     hist = db.history(uid, days=14)
     place = g.get("rootPlaceId")
+    if not is_prefetch:
+        bust_read_cache()
     return web.json_response({
         "uid": uid, "game": g, "ev": r["ev"], "ai": r.get("ai") or {}, "contacts": r.get("contacts") or {},
         "other_games": r.get("other_games") or [],

@@ -187,6 +187,29 @@ _live_ts: dict[int, float] = {}
 _live_lock: asyncio.Lock | None = None
 
 
+def touch_live_games(valid_games: list[dict]) -> None:
+    """Propagate freshly fetched live Roblox stats into _cache['games'], SQLite, and EGM overlay."""
+    if not valid_games:
+        return
+    now = time.time()
+    rejected_set = db.all_rejected_uids()
+    clean = [g for g in valid_games if g.get("id") and not blocked(g, rejected_set=rejected_set)]
+    for g in valid_games:
+        if g.get("id"):
+            _live_ts[g["id"]] = now
+    if clean:
+        db.save_games_cache(clean)
+        existing_map = {g["id"]: g for g in (_cache.get("games") or [])}
+        for g in clean:
+            existing_map[g["id"]] = g
+        _cache["games"] = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
+        try:
+            import egm_feed
+            egm_feed.update_local(clean)
+        except Exception:
+            pass
+
+
 def _evict_disqualified(uids: set[int] | list[int], permanent_ban_uids: set[int] | list[int] | None = None) -> int:
     """Remove games that no longer qualify from in-memory pool, games_cache, and uncontacted leads queue."""
     uid_set = {int(u) for u in uids if u}
@@ -195,6 +218,11 @@ def _evict_disqualified(uids: set[int] | list[int], permanent_ban_uids: set[int]
         return 0
     if _cache.get("games"):
         _cache["games"] = [g for g in _cache["games"] if g.get("id") not in uid_set]
+    try:
+        import egm_feed
+        egm_feed.drop_local(uid_set)
+    except Exception:
+        pass
     removed = 0
     if ban_set:
         db._ban_blocked_uids(ban_set)
@@ -235,14 +263,12 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                     valid_games = []
                     bad_uids = set()
                     content_ban_uids = set()
-                    returned_ids = set()
                     for u in stale:
                         _live_ts[u] = now
                     for g in live_list:
                         gid = g.get("id")
                         if not gid:
                             continue
-                        returned_ids.add(gid)
                         if (g.get("visits") or 0) > config.MAX_VISITS:
                             _known_big_ids.add(gid)
                         if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
@@ -256,11 +282,7 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                     if bad_uids:
                         _evict_disqualified(bad_uids, permanent_ban_uids=content_ban_uids)
                     if valid_games:
-                        db.save_games_cache(valid_games)
-                        existing_map = {g["id"]: g for g in (_cache.get("games") or []) if g.get("id") not in bad_uids}
-                        for g in valid_games:
-                            existing_map[g["id"]] = g
-                        _cache["games"] = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
+                        touch_live_games(valid_games)
     pool_map = {g["id"]: g for g in (_cache.get("games") or [])}
     out = {}
     for u in clean_uids:

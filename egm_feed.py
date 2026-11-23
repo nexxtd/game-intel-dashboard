@@ -148,6 +148,25 @@ def merge_into_pool(games: list[dict], force: bool = False) -> list[dict]:
     return games + add if add else games
 
 
+def drop_local(uids: set[int] | list[int]) -> None:
+    """Keep locally evicted games from being re-injected by _state['extra']."""
+    uid_set = {int(u) for u in uids if u}
+    if not uid_set:
+        return
+    _state["bad"] |= uid_set
+    if _state["extra"]:
+        _state["extra"] = [g for g in _state["extra"] if g.get("id") not in uid_set]
+
+
+def update_local(valid_games: list[dict]) -> None:
+    """Refresh matching entries in _state['extra'] when live stats arrive."""
+    if not valid_games or not _state["extra"]:
+        return
+    by_id = {g["id"]: g for g in valid_games if g.get("id")}
+    if by_id:
+        _state["extra"] = [by_id.get(g.get("id"), g) for g in _state["extra"]]
+
+
 def delete(uids: list[int], why: str = "") -> int:
     """Remove games EGM rejected or dropped, so no AI page shows them again."""
     t = _t()
