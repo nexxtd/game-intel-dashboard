@@ -1755,7 +1755,7 @@ function pPicks() {
       <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
       <div class="tmob num"><b>${fmt(g.ccu)} CCU</b><span>${short(g.visits)} visits</span></div>
       <div class="tact">${g.queued ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="queuePick(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
-        <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>
         <button class="btn btn-q btn-sm" title="Skip game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}</button>
         <button class="btn btn-x btn-sm" title="Bad game (teaches the AI)" onclick="label(${g.id}, 0, true)">${ic('x', 14)}</button></div>
     </div>`).join('');
@@ -2258,7 +2258,7 @@ function gamesList() {
       <div class="tact">
         <button class="btn btn-q btn-sm" title="Quick check &amp; contacts" onclick="checkGame(${g.id}, this)">${ic(open ? 'x' : 'eye', 14)}<span style="display:none">${open ? 'Close' : 'Check'}</span></button>
         ${st ? '' : `<button class="btn btn-p btn-sm" onclick="queueGame(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
-        ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>`}
+        ${st === 'contacted' ? '<span class="pill g">Contacted</span>' : `<button class="btn btn-g btn-sm" title="Mark contacted" onclick="markContacted(${g.id}, this)">${ic('check', 13)}Contacted</button>`}
         <button class="btn btn-q btn-sm" title="Skip this game" onclick="skipGame(${g.id}, this)">${ic('skip', 13)}</button>
         <button class="btn btn-x btn-sm" title="Bad pick (hide and teach the scanner)" onclick="badPick(${g.id})">${ic('x', 14)}</button>
       </div></div>
@@ -2457,7 +2457,7 @@ function oQueue() {
       <input id="contact-${g.uid}" placeholder="Where you DM them, e.g. @name on Discord" style="flex:1;min-width:180px;height:34px" value="${esc(g.outreach.contact)}">
       <button class="btn btn-p btn-sm" onclick="copyOpener(${g.uid})">${ic('copy', 14)}Copy DM</button>
       <button class="btn btn-g btn-sm" onclick="sent(${g.uid}, 'opener')">${ic('check', 14)}I sent it</button>
-      <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark already contacted" onclick="markContacted(${g.uid}, this)">${ic('check', 13)}Contacted</button>
+      <button class="btn btn-s btn-sm" title="Mark already contacted" onclick="markContacted(${g.uid}, this)">${ic('check', 13)}Contacted</button>
       <button class="btn btn-q btn-sm" title="Skip this game" onclick="skipGame(${g.uid}, this)">${ic('skip', 13)}</button>
     </div></div>`).join('') +
     (B.queue_total > B.queue.length ? `<p class="small faint" style="text-align:center">Showing the top ${B.queue.length} of ${B.queue_total} by score</p>` : '');
@@ -3357,7 +3357,7 @@ function pClaude() {
       <div class="cl-act">
         <a class="btn btn-q btn-sm" title="Open on Roblox" target="_blank" href="https://www.roblox.com/games/${p.place_id}">${ic('ext', 13)}</a>
         ${p.lead_status ? '<span class="pill v">Queued</span>' : `<button class="btn btn-p btn-sm" onclick="claudeQueue(${p.uid}, this)">${ic('plus', 14)}Queue</button>`}
-        <button class="btn btn-q btn-sm" style="color:var(--green)" title="Mark contacted" onclick="claudeDone(${p.uid}, this, 'contacted')">${ic('check', 13)}Contacted</button>
+        <button class="btn btn-g btn-sm" title="Mark contacted" onclick="claudeDone(${p.uid}, this, 'contacted')">${ic('check', 13)}Contacted</button>
         <button class="btn btn-q btn-sm" title="Skip this game" onclick="claudeDone(${p.uid}, this, 'skip')">${ic('skip', 13)}</button>
       </div></div>`;
   }).join('') + `</div>`;
