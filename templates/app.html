@@ -661,7 +661,10 @@ h1, h2, h3, .brand, .page-h h1, .hello { font-family: 'Inter', system-ui, sans-s
 .side-top .scan-btn:hover { color: var(--text); }
 .search-btn { height: 34px; padding: 0 10px; margin: 0 !important; border-radius: var(--r-sm); background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
 .search-btn svg.i { width: 15px; height: 15px; }
-.nav { height: 34px; padding: 0 10px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 500; gap: 10px; color: var(--text-2); }
+.nav { height: 34px; padding: 0 9px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 500; gap: 8px; color: var(--text-2); }
+.nav-rec { font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: var(--accent-soft); color: #a5b4fc; border: 1px solid rgba(99,102,241,.24); line-height: 15px; flex: none; }
+.nav-soon { margin-left: auto; font-size: 9.5px; font-weight: 500; padding: 1px 6px; border-radius: 99px; background: var(--panel-2); color: var(--text-3); border: 1px solid var(--line); line-height: 15px; flex: none; }
+.mobile-nav .nav-rec { display: none; }
 .nav::before { display: none !important; }
 .nav svg.i { width: 16px; height: 16px; color: var(--text-3); }
 .nav:hover { background: var(--hover); color: var(--text); }
@@ -3206,7 +3209,9 @@ navBtn = function ([k, l, i]) {
   if (k === 'outreach' && due) badge = `<span class="badge due">${due}</span>`;
   if (k === 'focus' && S.board?.queue_total) badge = `<span class="badge">${S.board.queue_total > 99 ? '99+' : S.board.queue_total}</span>`;
   if (k === 'discover' && S.watch?.unseen) badge = `<span class="badge new">${S.watch.unseen}</span>`;
-  return `<button class="nav ${isOn(k) ? 'on' : ''}" onclick="go('${k}')">${ic(i)}<span>${l}</span>${badge}</button>`;
+  const rec = k === 'discover' ? '<span class="nav-rec">Recommended</span>' : '';
+  const soon = (k === 'claude' && typeof CLAUDE_COMING_SOON !== 'undefined' && CLAUDE_COMING_SOON) ? '<span class="nav-soon">Soon</span>' : '';
+  return `<button class="nav ${isOn(k) ? 'on' : ''}" onclick="go('${k}')">${ic(i)}<span>${l}</span>${rec}${soon}${badge}</button>`;
 };
 navHtml = function (full = true) {
   const main = NAV3.map(navBtn).join('');
@@ -3249,7 +3254,7 @@ function renderMobDrawer() {
     <div class="mob-grid">
       <button class="mob-tile" onclick="closeMobMenu();openSearch()">${ic('find')}<span>Search</span></button>
       <button class="mob-tile" onclick="closeMobMenu();scanNow(this)">${ic('refresh')}<span>Scan Roblox</span></button>
-      ${tile('claude', 'Claude AI', 'spark')}
+      <button class="mob-tile ${S.page === 'claude' ? 'on' : ''}" onclick="closeMobMenu();go('claude')">${ic('spark')}<span>Claude AI</span><span class="nav-soon">Soon</span></button>
       ${tile('deals', 'Deals', 'deal')}
       ${tile('settings', 'Settings', 'gear')}
       ${adm ? tile('admin', 'Admin', 'shield') : ''}
@@ -3274,6 +3279,7 @@ function renderMobDrawer() {
 
 // ===================== Claude AI picks (start) =====================
 // A hand-reviewed list Claude built from live Roblox stats, your training labels, settings and the RoScouts rules.
+const CLAUDE_COMING_SOON = true;
 NAV3.splice(2, 0, ['claude', 'Claude AI', 'spark']);
 // Games you marked here stay hidden in this browser even if the server forgot the mark
 // (Vercel without Turso loses marks on every restart/redeploy).
@@ -3284,6 +3290,7 @@ function clHidden() {
 }
 function clHide(uid) { try { const m = clHidden(); m[uid] = Date.now(); localStorage.setItem(CL_KEY, JSON.stringify(m)); } catch (e) {} }
 async function loadClaude() {
+  if (CLAUDE_COMING_SOON) return;
   try { S.claude = await api('/api/claude'); } catch (e) { S.claude = {picks: [], error: String(e)}; }
   const h = clHidden(), before = (S.claude.picks || []).length;
   S.claude.picks = (S.claude.picks || []).filter(p => !h[p.uid]);
@@ -3291,6 +3298,16 @@ async function loadClaude() {
   if (S.page === 'claude') render();
 }
 function pClaude() {
+  if (CLAUDE_COMING_SOON) {
+    return `<div class="page-h"><div><div class="row-gap"><h1>Claude AI</h1><span class="pill v">Coming soon</span></div>
+      <p class="faint">Curated game picks reviewed by Claude.</p></div></div>
+      <div class="card empty" style="padding:56px 24px">
+        <div style="margin-bottom:10px;color:#a5b4fc">${ic('spark', 28)}</div>
+        <b>Claude AI is coming soon</b>
+        <div class="small muted" style="max-width:420px;margin:6px auto 18px">We're putting the finishing touches on Claude's curated picks. Use Discover or Scout now in the meantime.</div>
+        <button class="btn btn-p btn-sm" onclick="go('discover')">${ic('compass', 14)}Go to Discover</button>
+      </div>`;
+  }
   const C = S.claude;
   if (!C) return `<div class="page-h"><div><h1>Claude AI</h1></div></div>` + skel('rows');
   const ALL = C.picks || [], tf = S.ctier || '';
