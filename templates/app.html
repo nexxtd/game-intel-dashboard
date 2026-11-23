@@ -645,7 +645,7 @@ h1, h2, h3, .brand, .page-h h1, .hello { font-family: 'Inter', system-ui, sans-s
 ::selection { background: rgba(99,102,241,.35); }
 
 /* sidebar */
-.shell { grid-template-columns: 232px minmax(0, 1fr); }
+.shell { grid-template-columns: 260px minmax(0, 1fr); }
 .side { background: var(--bg); border-right: 1px solid var(--line); padding: 16px 12px; }
 .brand { padding: 4px 6px 14px; gap: 10px; align-items: center; }
 .brand-top { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
@@ -661,8 +661,9 @@ h1, h2, h3, .brand, .page-h h1, .hello { font-family: 'Inter', system-ui, sans-s
 .side-top .scan-btn:hover { color: var(--text); }
 .search-btn { height: 34px; padding: 0 10px; margin: 0 !important; border-radius: var(--r-sm); background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
 .search-btn svg.i { width: 15px; height: 15px; }
-.nav { height: 34px; padding: 0 9px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 500; gap: 8px; color: var(--text-2); }
-.nav-rec { font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: var(--accent-soft); color: #a5b4fc; border: 1px solid rgba(99,102,241,.24); line-height: 15px; flex: none; }
+.nav { width: 100%; min-width: 0; overflow: hidden; height: 34px; padding: 0 9px; border-radius: var(--r-sm); font-size: 13.5px; font-weight: 500; gap: 6px; color: var(--text-2); }
+.nav > span:nth-of-type(1) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-rec { font-size: 9px; font-weight: 600; padding: 1px 5px; border-radius: 99px; background: var(--accent-soft); color: #a5b4fc; border: 1px solid rgba(99,102,241,.24); line-height: 15px; flex: none; }
 .nav-soon { margin-left: auto; font-size: 9.5px; font-weight: 500; padding: 1px 6px; border-radius: 99px; background: var(--panel-2); color: var(--text-3); border: 1px solid var(--line); line-height: 15px; flex: none; }
 .mobile-nav .nav-rec { display: none; }
 .nav::before { display: none !important; }
@@ -928,12 +929,12 @@ body.revealing .shell { animation: appIn .8s var(--ease-out) both; }
 .ripple { display: block !important; background: rgba(255,255,255,.22) !important; }
 
 /* ---- sidebar: sliding active indicator ---- */
-#nav { position: relative; }
+#nav { position: relative; grid-template-columns: minmax(0, 1fr); width: 100%; }
 .nav-glider { position: absolute; left: 0; right: 0; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid rgba(99,102,241,.3);
   pointer-events: none; z-index: 0; transition: transform .45s var(--ease-spring), height .3s var(--ease-out), opacity .2s; opacity: 0; }
 .nav-glider::before { content: ''; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 #nav.glide .nav { position: relative; z-index: 1; }
-#nav.glide .nav.on { background: transparent !important; box-shadow: none !important; }
+#nav.glide .nav.on { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 #nav .nav .i { transition: transform .3s var(--ease-spring); }
 #nav .nav:hover .i { transform: scale(1.15) rotate(-6deg); }
 
@@ -1375,9 +1376,19 @@ function go(p) {
   S.page = p; if (location.hash.slice(1) !== p) location.hash = p;
   render(); ({focus: loadBoard, picks: loadPicks, watch: loadWatch, find: loadGames, outreach: loadBoard, deals: loadDeals, settings: loadSettings})[p]();
 }
+function syncNav() {
+  const nav = $('#nav');
+  if (nav) {
+    const old = nav.querySelector('.nav-glider');
+    nav.innerHTML = navHtml(true);
+    if (old && !nav.querySelector('.nav-glider')) nav.prepend(old);
+  }
+  const mnav = $('#mnav');
+  if (mnav) mnav.innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+  if (typeof glide === 'function') requestAnimationFrame(glide);
+}
 function render() {
-  $('#nav').innerHTML = navHtml(true);
-  $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+  syncNav();
   $('#page').innerHTML = ({focus: pFocus, picks: pPicks, watch: pWatch, find: pFind, outreach: pOutreach, deals: pDeals, settings: pSettings})[S.page]();
   pacingTick(); fillThumbs();
 }
@@ -1878,8 +1889,7 @@ async function pollBreakouts() {
       try { if (window.Notification && Notification.permission === 'granted') new Notification('Watchlist breakout', {body: W.breakouts[0].name + ': ' + W.breakouts[0].breakout_reason}); } catch (e) {}
     }
     S.lastBreakouts = W.breakouts_total;
-    $('#nav').innerHTML = navHtml(true);
-    $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+    syncNav();
     if (S.page === 'watch' && !typing()) render();
   } catch (e) {}
 }
@@ -2634,7 +2644,7 @@ async function loadBoard(force) {
     const it = g.outreach.intel;
     if (it && it.owner !== undefined && !S.contacts[g.uid]) S.contacts[g.uid] = {...it, owner_name: it.owner};
   }
-  $('#nav').innerHTML = navHtml(true); $('#mnav').innerHTML = navHtml(false).replace(/<span class="step">.*?<\/span>/g, '');
+  syncNav();
   if (force || (['outreach', 'focus', 'find'].includes(S.page) && !typing())) render(); else pacingTick();
 }
 
@@ -2896,8 +2906,7 @@ go = function (p) {
   render(); (_loaders()[p] || loadBoard)();
 };
 render = function () {
-  $('#nav').innerHTML = navHtml(true);
-  $('#mnav').innerHTML = navHtml(false);
+  syncNav();
   const pages = {home: pHome, focus: pFocus, picks: pPicks, watch: pWatch, find: pFind, outreach: pOutreach, deals: pDeals, settings: pSettings};
   const body = (pages[S.page] || pHome)();
   $('#page').innerHTML = (DISCOVER.includes(S.page) ? dtabs() : '') + body;
