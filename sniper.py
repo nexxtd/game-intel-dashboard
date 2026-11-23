@@ -9,19 +9,21 @@ import db
 # ---------------- Scan views (editable on the Settings page) ----------------
 # Efficiency = CCU per 1,000 total visits (stickiness: session length x return rate).
 # "recommended" values come from the research notes in RESEARCH_NOTES below.
-VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "max_age", "min_growth", "sort")
+VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "sort")
 RECOMMENDED_VIEWS = {
-    "main":   {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "max_age": None, "min_growth": None, "sort": "best"},
-    "small":  {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "eff"},
-    "strong": {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "max_age": None, "min_growth": None, "sort": "ccu"},
-    "rising": {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "max_age": None, "min_growth": 0.30, "sort": "growth"},
-    "fresh":  {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "max_age": 45,   "min_growth": None, "sort": "eff"},
-    "rare":   {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "max_age": None, "min_growth": None, "sort": "best"},
-    "early":  {"label": "🐣 Early gems",        "min_ccu": 40,  "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "max_age": None, "min_growth": None, "sort": "best"},
-    "gems":   {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "max_age": None, "min_growth": None, "sort": "ccu"},
+    "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
+    "increates": {"label": "🏢 Increates",         "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.4, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
+    "small":     {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "eff"},
+    "strong":    {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
+    "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "sort": "growth"},
+    "fresh":     {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "min_age": None, "max_age": 45,   "min_growth": None, "no_slop": False, "sort": "eff"},
+    "rare":      {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
+    "early":     {"label": "🐣 Early gems",        "min_ccu": 40,  "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
+    "gems":      {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
 }
 RESEARCH_NOTES = {
     "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
+    "increates": "Increates brief: stable 30+ days old, 300+ CCU, fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
     "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
     "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
@@ -46,7 +48,7 @@ if not db.get_setting("views_best_v2"):
     db.set_setting("views_best_v2", "1")
 
 
-SORT_KEYS = ("best", "eff", "ccu", "growth", "visits", "visits_asc")
+SORT_KEYS = ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc")
 
 
 def best_score(ccu: float, visits: float) -> float:
@@ -78,9 +80,12 @@ def save_views(new: dict) -> dict:
         cur = VIEW_RULES[k]
         cur["label"] = str(r.get("label") or cur["label"])[:60]
         for f, typ in (("min_ccu", int), ("max_ccu", int), ("min_visits", int), ("max_visits", int),
-                       ("min_eff", float), ("max_age", int), ("min_growth", float)):
+                       ("min_eff", float), ("min_age", int), ("max_age", int), ("min_growth", float)):
             if f in r:
                 cur[f] = _num(r[f], typ)
+        if "no_slop" in r:
+            v_ns = r["no_slop"]
+            cur["no_slop"] = v_ns if isinstance(v_ns, bool) else str(v_ns).strip().lower() in ("1", "true", "yes", "on")
         if r.get("sort") in SORT_KEYS:
             cur["sort"] = r["sort"]
         VIEWS[k] = _as_tuple(cur)
@@ -97,7 +102,7 @@ def reset_views() -> dict:
     return save_views({})
 
 
-PRIORITY = ["rare", "early", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
+PRIORITY = ["rare", "early", "increates", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
 
 def _early_gem(g) -> bool:
     """Small game that fits the Early gems view (e.g. 80 CCU on 20K visits). These skip the global
@@ -271,16 +276,66 @@ def _is_skip_uid(uid: int, now: float | None = None) -> bool:
     return ((now if now is not None else time.time()) - ts) < EVALUATED_TTL_S
 
 
+import re as _re
+
+_SLOP_TITLE_RE = _re.compile(
+    r"(\beggs?\b|\bhatch(?:er|ers|ing|ed)?\b|🥚|🐣|"
+    r"\bsteal\s+(?:a|an|the|my|your)\b|"
+    r"\b(?:brainrot|brain\s+rot|skibidi|obunga|tung\s+tung|tralalero)\b|"
+    r"\b(?:rng|gacha)\b|\bspin\s+(?:a|an|the|to|for)\b|\broll\s+(?:for|to\s+be)\b|"
+    r"\bclicker\b|\btap(?:ping)?\s+sim(?:ulator)?\b|\bpets?\s+sim(?:ulator)?\b|"
+    r"\+1\s+\w+\s+(?:every|per|each)\b|\bevery\s+(?:second|step)\b|^\s*(?:\[[^\]]*\]\s*)*\+1\b|"
+    r"\bmodded\b|\[mod\]|\bfree\s+admin\b|\buncopylocked\b|\bragdoll\s+engine\b)",
+    _re.I,
+)
+_SLOP_DESC_RE = _re.compile(
+    r"(\b(?:hatch(?:ing|er|ers)?|open(?:ing)?|buy(?:ing)?|find(?:ing)?|collect(?:ing)?|steal(?:ing)?|grow(?:ing)?)\s+(?:\w+\s+){0,2}eggs?\b|"
+    r"\b(?:rare|secret|mythic|legendary|golden|pet|lucky|dream)\s+eggs?\b|"
+    r"\bhatch(?:ing|er|ers)?\s+(?:\w+\s+){0,2}(?:pets?|chickens?|dragons?|monsters?|titans?|snakes?)\b|"
+    r"\begg\s+(?:hunt|hatch|hatcher|hatching|sim|simulator|roll|incremental)\b|"
+    r"\b(?:brainrot|brain\s+rot|steal\s+a\s+pet)\b)",
+    _re.I,
+)
+
+
+def is_slop(g: dict | str) -> tuple[bool, str | None]:
+    """Detect egg hatchers, pet/RNG/brainrot/steal-a slop clones, and uncopylocked kits."""
+    if isinstance(g, dict):
+        name = str(g.get("name") or "")
+        desc = str(g.get("description") or "")
+        if g.get("copyingAllowed"):
+            return True, "uncopylocked clone"
+    else:
+        name, desc = str(g or ""), ""
+    m = _SLOP_TITLE_RE.search(name)
+    if m:
+        return True, f"slop title: {m.group(0)}"
+    if "🥚" in desc[:220] or "🐣" in desc[:220]:
+        return True, "egg slop description"
+    md = _SLOP_DESC_RE.search(desc)
+    if md:
+        return True, f"slop description: {md.group(0)}"
+    return False, None
+
+
 def efficiency(g):
     v = g.get("visits") or 0
     return (g.get("playing") or 0) / (v / 1000) if v else 0.0
 
 
-def age_days(g):
+def created_age_days(g) -> int | None:
+    cr = g.get("created") if isinstance(g, dict) else None
+    if not cr:
+        return None
     try:
-        return (datetime.now(timezone.utc) - datetime.fromisoformat(g["created"].replace("Z", "+00:00"))).days
+        return max(0, (datetime.now(timezone.utc) - datetime.fromisoformat(str(cr).replace("Z", "+00:00"))).days)
     except Exception:
-        return 9999
+        return None
+
+
+def age_days(g):
+    d = created_age_days(g)
+    return d if d is not None else 9999
 
 
 def growth(g):
@@ -289,6 +344,63 @@ def growth(g):
     if len(h) < 2 or not h[0][1]:
         return 0.0
     return ((g.get("playing") or 0) - h[0][1]) / h[0][1]
+
+
+def _stability_and_trend(g: dict, uid: int | None = None) -> tuple[bool, float]:
+    """Check whether snapshot history shows steady/growing CCU (not spiked-and-died or collapsing)."""
+    gid = uid or g.get("id")
+    ccu = g.get("playing") or 0
+    gr = growth(g) if gid else 0.0
+    if not gid:
+        return True, gr
+    h14 = db.history(gid, days=14)
+    if not gr and len(h14) >= 2 and h14[0][1]:
+        half = max(1, len(h14) // 2)
+        base = sorted(x[1] for x in h14[:half])[half // 2]
+        if base > 0:
+            gr = (ccu - base) / base
+    if len(h14) >= 4 and (h14[-1][0] - h14[0][0]) >= 12 * 3600:
+        half = len(h14) // 2
+        first_avg = sum(x[1] for x in h14[:half]) / half
+        recent_avg = sum(x[1] for x in h14[half:]) / (len(h14) - half)
+        peak = max(x[1] for x in h14)
+        if peak > 3 * max(recent_avg, 1):
+            return False, gr
+        if first_avg > 0 and (recent_avg - first_avg) / first_avg < -0.30:
+            return False, gr
+    return True, gr
+
+
+def like_ratio_of(uid: int | None) -> float | None:
+    if not uid:
+        return None
+    vm = db.get_votes_meta(int(uid))
+    if not vm:
+        return None
+    up, dn = vm.get("upVotes") or 0, vm.get("downVotes") or 0
+    return (up / (up + dn)) if (up + dn) >= 20 else None
+
+
+def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]:
+    """Filter for Increates brief: 30+ days old, 300+ CCU, healthy ratio, no slop/eggs."""
+    r = VIEW_RULES.get("increates") or RECOMMENDED_VIEWS["increates"]
+    ccu = g.get("playing") or 0
+    v = g.get("visits") or 0
+    if v > config.MAX_VISITS or ccu < (r.get("min_ccu") or 300):
+        return False, 0.0
+    if r.get("max_visits") and v > r["max_visits"]:
+        return False, 0.0
+    if efficiency(g) < (r.get("min_eff") or 0.4):
+        return False, 0.0
+    age = created_age_days(g)
+    need_age = r.get("min_age") or 30
+    if age is None or age < need_age:
+        return False, 0.0
+    if r.get("no_slop", True) and is_slop(g)[0]:
+        return False, 0.0
+    if require_snapshots:
+        return _stability_and_trend(g)
+    return True, 0.0
 
 
 async def refresh_pool(rbx, force=False):
@@ -476,8 +588,10 @@ def apply(view, games, sort: str | None = None):
     r = VIEW_RULES[view]
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
-    mine, max_age, min_gr = r["min_eff"] or 0.0, r["max_age"], r["min_growth"]
+    mine, min_age, max_age, min_gr = r["min_eff"] or 0.0, r.get("min_age"), r["max_age"], r["min_growth"]
+    no_slop = bool(r.get("no_slop"))
     key = sort if sort in SORT_KEYS else r["sort"]
+    need_stable = (view == "increates" or key == "increates" or min_age is not None)
     rejected_set = db.all_rejected_uids()
     try:
         import picker
@@ -493,13 +607,23 @@ def apply(view, games, sort: str | None = None):
             continue
         if blocked(g, rejected_set=rejected_set):
             continue
-        if max_age and age_days(g) > max_age:
+        age = created_age_days(g)
+        if min_age is not None and (age is None or age < min_age):
             continue
-        gr = growth(g) if (min_gr is not None or key == "growth") else 0
-        if min_gr is not None and gr < min_gr:
+        if max_age and (age if age is not None else 9999) > max_age:
+            continue
+        if no_slop and is_slop(g)[0]:
             continue
         e = efficiency(g)
         if e < mine:
+            continue
+        if need_stable:
+            stable, gr = _stability_and_trend(g)
+            if not stable:
+                continue
+        else:
+            gr = growth(g) if (min_gr is not None or key == "growth") else 0
+        if min_gr is not None and gr < min_gr:
             continue
         # Rank boost from trained ML picker instead of noisy keyword substrings
         bonus = 0.0
@@ -509,10 +633,22 @@ def apply(view, games, sort: str | None = None):
                 bonus = ((ai_sc - 50) / 50.0) * 1.5
             except Exception:
                 pass
-        out.append((g, e, gr, bonus))
+        inc_sc = 0.0
+        if key == "increates":
+            lr = like_ratio_of(g.get("id"))
+            inc_sc = (
+                best_score(ccu, v)
+                + max(-0.5, min(1.0, gr)) * 1.2
+                + (((lr - 0.70) * 1.5) if lr is not None else 0.0)
+                + bonus * 0.25
+                + min(age or 30, 90) / 180.0
+            )
+        out.append((g, e, gr, bonus, inc_sc))
 
     if key == "best":
         sk = lambda x: -(best_score(x[0].get("playing") or 0, x[0].get("visits") or 0) + x[3] * 0.1)
+    elif key == "increates":
+        sk = lambda x: -x[4]
     elif key == "eff":
         sk = lambda x: -(x[1] + x[3])
     elif key == "ccu":

@@ -39,7 +39,7 @@ PROFILES = {
         "deals": {"buyout", "stake", "partner", "grow"},
         "ccu": (300, 10 ** 9),
         "formats": [],
-        "note": "Offers minority, majority or full buyout, so it fits any owner goal.",
+        "note": "Wants stable 30+ day / fun growing games (no slop/eggs); offers minority, majority or full buyout.",
     },
     "Locked In": {
         "deals": {"buyout", "stake"},
@@ -103,6 +103,18 @@ def rank(info: dict, goal: str = "", names: list[str] | None = None) -> list[dic
                 why.append("owner can keep a share")
             if p["deals"] == {"buyout"}:
                 fit -= 15
+        if name == "Increates":
+            try:
+                import sniper
+                if sniper.is_slop(info)[0]:
+                    fit -= 35
+                    why.append("slop/egg pattern")
+            except Exception:
+                pass
+            age_d = info.get("age_days")
+            if age_d is not None and age_d >= 30:
+                fit += 10
+                why.append("30+ days stable")
         out.append({"name": name, "fit": max(1, min(100, fit)), "why": "; ".join(why) or p["note"],
                     "note": p["note"]})
     out.sort(key=lambda x: -x["fit"])

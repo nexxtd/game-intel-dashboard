@@ -439,12 +439,36 @@ def set_admin_password(name: str, password: str) -> dict:
 
 
 def set_disabled(user_id: int, disabled: bool) -> None:
-    if int(user_id) in ADMINS.values():
+    uid = int(user_id)
+    if uid in ADMINS.values():
         raise ValueError("Admins can't be switched off here.")
     U = _udb()
-    U.execute("UPDATE users SET disabled=?, pw_changed_ts=? WHERE id=?", (1 if disabled else 0, int(time.time()), int(user_id)))
+    row = U.execute("SELECT role FROM users WHERE id=?", (uid,)).fetchone()
+    if disabled and row and row[0] == "admin":
+        raise ValueError("Remove Admin role before disabling this user.")
+    U.execute("UPDATE users SET disabled=?, pw_changed_ts=? WHERE id=?", (1 if disabled else 0, int(time.time()), uid))
     U.commit()
-    _forget_user(user_id)
+    _forget_user(uid)
+
+
+def set_role(user_id: int, role: str) -> dict:
+    """Promote a user to admin or demote them back to scout."""
+    uid = int(user_id)
+    role = (role or "").strip().lower()
+    if role not in ("admin", "scout"):
+        raise ValueError("Role must be 'admin' or 'scout'.")
+    if uid in ADMINS.values() and role != "admin":
+        raise ValueError("Primary admins can't be demoted here.")
+    U = _udb()
+    if not U.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone():
+        raise ValueError("User not found.")
+    if role == "admin":
+        U.execute("UPDATE users SET role='admin' WHERE id=?", (uid,))
+    else:
+        U.execute("UPDATE users SET role='scout', pw_changed_ts=? WHERE id=?", (int(time.time()), uid))
+    U.commit()
+    _forget_user(uid)
+    return _select_user_by_id(uid)
 
 
 # ---------------- session cookies ----------------

@@ -77,7 +77,7 @@ async def api_games(request: web.Request) -> web.Response:
         view = "rare"
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("best", "eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc"):
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -119,6 +119,7 @@ async def api_games(request: web.Request) -> web.Response:
 
         e = item[1]
         gr = item[2] if len(item) > 2 else 0
+        lr = sniper.like_ratio_of(g["id"])
 
         # Quick summary for the grid
         all_qualifying.append({
@@ -130,6 +131,8 @@ async def api_games(request: web.Request) -> web.Response:
             "eff": round(e, 2),
             "efficiency": round(e, 2),
             "growth": round(gr, 2),
+            "age_days": sniper.created_age_days(g),
+            "like": round(lr * 100) if lr is not None else None,
             "creator": g.get("creator", {}),
             "lead_status": lead[3] if lead else None,
             "lead_score": lead[2] if lead else None,
@@ -304,15 +307,48 @@ async def api_scout_url(request: web.Request) -> web.Response:
     })
 
 
+AUTO_SCAN_INTERVAL_S = 300  # 5 minutes
+
+
+def _last_scan_ts() -> int:
+    try:
+        db_last = int(db.get_setting("last_auto_scan_ts") or 0)
+    except Exception:
+        db_last = 0
+    return max(int(state.get("last_scan") or 0), db_last)
+
+
 async def api_scan(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    auto = bool(body.get("auto"))
+    now = int(time.time())
+    last_scan = _last_scan_ts()
+
     if state["scanning"]:
         return web.json_response({
             "status": "already_running",
+            "skipped": auto,
             "added": 0,
             "message": "Scan already in progress. Please wait a moment..."
         })
 
+    cooldown = AUTO_SCAN_INTERVAL_S if auto else (0 if _is_admin(request) else 60)
+    if cooldown and (now - last_scan) < cooldown:
+        rem = max(1, cooldown - (now - last_scan))
+        return web.json_response({
+            "status": "fresh",
+            "skipped": True,
+            "added": 0,
+            "total_leads": len(db.leads()),
+            "next_in_s": rem,
+            "message": f"Already scanned recently (next scan in {rem}s).",
+        })
+
     found = await run_scan(limit=8, only_new=False)
+    db.set_setting("last_auto_scan_ts", str(int(time.time())))
     added = state.get("last_added", 0)
     total_leads = len(db.leads())
     msg = (
@@ -322,6 +358,7 @@ async def api_scan(request: web.Request) -> web.Response:
     )
     return web.json_response({
         "status": "completed",
+        "skipped": False,
         "added": added,
         "total_leads": total_leads,
         "found_count": len(found),
@@ -558,7 +595,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
         page_size = 24
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("best", "eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc"):
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -872,17 +909,19 @@ async def _xgb_auto():
 
 async def api_picks(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
+    flt = request.query.get("filter", "").strip().lower()
+    _flt_games = (lambda gs: [g for g in gs if sniper.increates_ok(g, require_snapshots=True)[0]]) if flt == "increates" else (lambda gs: gs)
     try:
         n = max(1, min(100, int(request.query.get("n", 30))))
     except ValueError:
         n = 30
     picker.ensure_trained()
     sort_mode = request.query.get("sort", "payout")
-    initial_rows = picker.picks(games, min(100, n + 20), sort_mode)
+    initial_rows = picker.picks(_flt_games(games), min(100, n + 20), sort_mode)
     if initial_rows:
         await sniper.sync_live_games(rbx, [r["uid"] for r in initial_rows if r.get("uid")], max_age=25.0)
         games = await sniper.pool(rbx)
-    rows = picker.picks(games, n, sort_mode)
+    rows = picker.picks(_flt_games(games), n, sort_mode)
     return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
 
 
@@ -1813,7 +1852,7 @@ async def _flush_shared(resp: web.StreamResponse | None) -> None:
 _ADMIN_ONLY = {
     ("POST", "/api/settings"), ("POST", "/api/views"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
     ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
-    ("POST", "/api/scan"), ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
+    ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
     ("GET", "/api/admin/dashboard"), ("GET", "/api/admin/user_detail"),
 }
@@ -2206,6 +2245,13 @@ async def api_admin_users(request: web.Request) -> web.Response:
                     return _no_store({"error": "Password cannot be empty"}, 400)
                 u = await _in_thread(auth.reset_user_password, uid, pw)
                 return _no_store({"ok": True, "user": u, "message": f"Password reset for @{u['username']}"})
+            elif act == "set_role":
+                uid = int(b["id"])
+                role = str(b.get("role") or "").strip().lower()
+                if uid == int(user["id"]) and role != "admin":
+                    return _no_store({"error": "You can't remove your own admin role."}, 400)
+                u = await _in_thread(auth.set_role, uid, role)
+                return _no_store({"ok": True, "user": u, "message": f"@{u['username']} is now {u['role']}"})
             else:
                 await _in_thread(auth.set_disabled, int(b["id"]), bool(b.get("disabled", True)))
         except (KeyError, TypeError, ValueError) as e:
@@ -2601,6 +2647,23 @@ def create_app() -> web.Application:
     return app
 
 
+async def _auto_scan_loop():
+    await asyncio.sleep(60)
+    while True:
+        try:
+            now = int(time.time())
+            if not state["scanning"] and (now - _last_scan_ts()) >= AUTO_SCAN_INTERVAL_S:
+                await run_scan(limit=8, only_new=False)
+                db.set_setting("last_auto_scan_ts", str(int(time.time())))
+                bust_read_cache()
+                import shared
+                if shared.enabled():
+                    await asyncio.to_thread(shared.flush)
+        except Exception as e:
+            print("auto scan loop error:", e)
+        await asyncio.sleep(AUTO_SCAN_INTERVAL_S)
+
+
 async def start_server(port: int | None = None):
     p = port or config.WEB_PORT
     app = create_app()
@@ -2624,6 +2687,7 @@ async def start_server(port: int | None = None):
     if started_any:
         picker.ensure_trained()
         asyncio.create_task(sniper.pool(rbx))
+        asyncio.create_task(_auto_scan_loop())
         asyncio.create_task(pipeline.prefetch_loop())
         asyncio.create_task(watch.loop(rbx))
         asyncio.create_task(_pull_marks_loop())

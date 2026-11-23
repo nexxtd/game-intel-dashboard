@@ -1686,7 +1686,7 @@ document.addEventListener('keydown', e => {
 // ================= AI PICKS =================
 S.trained = 0;
 async function loadPicks() {
-  const [a, b] = await Promise.all([api('/api/picks?n=40&sort=' + (S.psort || 'payout')), api('/api/picks/next')]);
+  const [a, b] = await Promise.all([api('/api/picks?n=40&sort=' + (S.psort || 'payout') + '&filter=' + encodeURIComponent(S.pfilter || '')), api('/api/picks/next')]);
   S.picks = a; S.tnext = b.game; if (S.page === 'picks') render();
 }
 const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
@@ -1761,6 +1761,7 @@ function pPicks() {
     </div>`).join('');
   return `<div class="page-h"><div><h1>AI Picks</h1><p>Scanned games ranked by fit and payout potential.</p></div>
       <div class="row-gap">
+        <div class="seg"><button class="${!S.pfilter ? 'on' : ''}" onclick="S.pfilter='';loadPicks()">All</button><button class="${S.pfilter === 'increates' ? 'on' : ''}" onclick="S.pfilter='increates';loadPicks()">Increates</button></div>
         <select class="sort-sel" aria-label="Sort AI picks" onchange="S.psort=this.value;loadPicks()">
           <option value="payout" ${(S.psort || 'payout') === 'payout' ? 'selected' : ''}>Sort: Top payout</option>
           <option value="chance" ${S.psort === 'chance' ? 'selected' : ''}>Sort: Best chance</option>
@@ -2190,8 +2191,8 @@ document.addEventListener('click', e => {
 }, true);
 
 // ================= 1. FIND =================
-const VIEWS = [['rare','Rare'],['early','Early gems'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
-const GAME_SORTS = [['','View sort'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
+const VIEWS = [['rare','Rare'],['early','Early gems'],['increates','Increates'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
+const GAME_SORTS = [['','View sort'],['increates','Increates (30d+ & growing)'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
 const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
 function pFind() {
   const G = S.games, sc = S.scout;
@@ -2232,6 +2233,7 @@ function pFind() {
       <label class="check small"><input type="checkbox" ${S.showContacted ? 'checked' : ''} onchange="S.showContacted=this.checked;loadGames()">Show contacted</label>
       ${G ? `<span class="small faint num">${fmt(G.total_qualifying)} games</span>` : ''}</div>
   </div>
+  ${S.view === 'increates' ? `<div class="small muted" style="margin:-4px 0 12px;padding:8px 12px;border-radius:var(--r-sm);background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18)"><b>Increates filter:</b> Stable 30+ days old, 300+ CCU, fun &amp; growing games · slop eggs, hatchers, RNG, brainrot &amp; steal-a clones filtered out.</div>` : ''}
   <div class="card tbl" id="games">${gamesList()}</div>`;
 }
 function gamesList() {
@@ -2246,10 +2248,11 @@ function gamesList() {
     const pill = st === 'new' ? '<span class="pill v">Queued</span>' : st ? `<span class="pill">${esc(st)}</span>` : '';
     const gr = g.growth ? `<span class="pill ${g.growth > 0 ? 'g' : 'r'}">${g.growth > 0 ? '+' : ''}${Math.round(g.growth*100)}%</span>` : '<span class="faint">—</span>';
     const open = S.open[g.id] && S.checks[g.id];
+    const metaBits = [g.creator?.name || '', g.age_days != null ? `${g.age_days}d` : '', g.like != null ? `${g.like}% likes` : ''].filter(Boolean);
     return `<div class="trow">
       <div class="tgame">${thumb(g.id)}<div style="min-width:0">
         <a class="tname" target="_blank" href="https://www.roblox.com/games/${g.placeId}" title="${esc(g.name)}">${esc(g.name)}</a>
-        <div class="tsub" style="display:flex;gap:8px;align-items:center">${pill}<span style="overflow:hidden;text-overflow:ellipsis">${esc(g.creator?.name || '')}</span></div></div></div>
+        <div class="tsub" style="display:flex;gap:8px;align-items:center">${pill}<span style="overflow:hidden;text-overflow:ellipsis">${esc(metaBits.join(' · '))}</span></div></div></div>
       <div class="tn tnum num">${fmt(g.ccu)}<small>CCU</small></div>
       <div class="tn tnum num">${short(g.visits)}<small>visits</small></div>
       <div class="tn">${health(g.eff)}</div>
@@ -2366,15 +2369,28 @@ async function skipGame(uid, btn) {
     else if (S.page === 'find') loadGames(S.games?.page);
   });
 }
-async function scanNow(btn) {
-  await busy(btn, async () => {
-    toast('Scanning Roblox…');
-    const r = await api('/api/scan', {});
-    toast(r.message);
-    if (S.page === 'picks') loadPicks();
-    loadGames();
-    loadBoard();
-  });
+async function scanNow(btn, auto = false) {
+  if (auto && S._autoScanning) return;
+  if (auto) S._autoScanning = true;
+  try {
+    await busy(btn, async () => {
+      if (!auto) toast('Scanning Roblox…');
+      const r = await api('/api/scan', auto ? {auto: true} : {});
+      if (r.skipped) {
+        if (!auto && r.message) toast(r.message);
+        return;
+      }
+      if (!auto || r.added > 0) toast(r.message);
+      if (S.page === 'picks') loadPicks();
+      if (!auto) loadGames();
+      else if (S.page === 'find' || (S.page === 'discover' && S.dtab === 'find')) loadGames((S.games && S.games.page) || 1);
+      loadBoard();
+    });
+  } catch (e) {
+    if (!auto) throw e;
+  } finally {
+    if (auto) S._autoScanning = false;
+  }
 }
 
 // ================= 2. OUTREACH =================
@@ -2794,18 +2810,19 @@ async function loadSettings() {
   const [st, tr, al, vw] = await Promise.all([api('/api/settings'), api('/api/training').catch(() => null), api('/api/alerts').catch(() => null), api('/api/views').catch(() => null)]);
   S.settings = st; S.training = tr; S.alerts = al; S.views = vw; if (S.page === 'settings') render();
 }
-const VIEW_ORDER = ['main', 'small', 'strong', 'rising', 'fresh', 'rare', 'early', 'gems'];
+const VIEW_ORDER = ['main', 'increates', 'small', 'strong', 'rising', 'fresh', 'rare', 'early', 'gems'];
 function viewsCard() {
   const V = S.views; if (!V) return '';
   const n = (k, f, step) => `<input type="number" ${step ? `step="${step}"` : ''} data-v="${k}" data-f="${f}" value="${V.views[k][f] ?? ''}" placeholder="any" style="padding:6px 8px">`;
   const row = k => { const r = V.views[k]; return `<div style="display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)">
       <div class="row-gap" style="justify-content:space-between"><input data-v="${k}" data-f="label" value="${esc(r.label)}" style="max-width:260px;font-weight:600">
-        <select data-v="${k}" data-f="sort" style="width:auto">${[['best', 'Sort: best (low visits, high CCU)'], ['eff', 'Sort: efficiency'], ['ccu', 'Sort: players'], ['growth', 'Sort: growth'], ['visits', 'Sort: visits']].map(([v, l]) => `<option value="${v}" ${r.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px" class="vgrid">
+        <select data-v="${k}" data-f="sort" style="width:auto">${[['best', 'Sort: best (low visits, high CCU)'], ['increates', 'Sort: Increates (30d+ & growing)'], ['eff', 'Sort: efficiency'], ['ccu', 'Sort: players'], ['growth', 'Sort: growth'], ['visits', 'Sort: visits']].map(([v, l]) => `<option value="${v}" ${r.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px" class="vgrid">
         <label class="small faint">Min CCU${n(k, 'min_ccu')}</label><label class="small faint">Max CCU${n(k, 'max_ccu')}</label>
         <label class="small faint">Min visits${n(k, 'min_visits')}</label><label class="small faint">Max visits${n(k, 'max_visits')}</label>
-        <label class="small faint">Min efficiency${n(k, 'min_eff', '0.1')}</label><label class="small faint">Max age (days)${n(k, 'max_age')}</label>
-        <label class="small faint">Min 24h growth${n(k, 'min_growth', '0.05')}</label></div>
+        <label class="small faint">Min efficiency${n(k, 'min_eff', '0.1')}</label><label class="small faint">Min age (days)${n(k, 'min_age')}</label>
+        <label class="small faint">Max age (days)${n(k, 'max_age')}</label><label class="small faint">Min 24h growth${n(k, 'min_growth', '0.05')}</label>
+        <label class="small faint">Slop filter<select data-v="${k}" data-f="no_slop" style="padding:6px 8px"><option value="" ${!r.no_slop ? 'selected' : ''}>Allow all</option><option value="1" ${r.no_slop ? 'selected' : ''}>Hide slop/eggs</option></select></label></div>
       <div class="small faint">${ic('spark', 12)} ${esc(V.notes[k] || '')}</div></div>`; };
   return `<div class="card" style="margin-top:16px"><div class="form-sec">
     <div><b>Scan views</b><div class="small muted" style="margin-top:2px">What each tab on Find games shows. Efficiency = CCU per 1,000 visits (0.6 = 600 CCU per 1M visits). Leave a box empty for "any". Growth 0.3 = +30% in 24h.</div>
@@ -2865,6 +2882,13 @@ setInterval(() => {
   if (S.page === 'picks' || (S.page === 'discover' && S.dtab === 'picks')) loadPicks();
   if (S.page === 'claude') loadClaude();
 }, 30000);   // auto-refresh live game stats and remove disqualified games every 30s
+const AUTO_SCAN_MS = 5 * 60 * 1000;
+function runAutoScan() {
+  if (!S.user || typing()) return;
+  scanNow(document.querySelector('.scan-btn'), true);
+}
+setInterval(runAutoScan, AUTO_SCAN_MS);
+setTimeout(runAutoScan, 15000);
 
 // ===================== REDESIGN v2: Today, simpler nav, Discover tabs, quick search =====================
 IC.home = '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>';
@@ -3692,6 +3716,7 @@ function adminCard() {
   const rows = (A.users || []).map(x => `<div class="row-gap" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
       <div style="min-width:0"><b>${esc(x.display_name || x.username)}</b> <span class="small faint">@${esc(x.username)} · ${esc(x.role)}${x.last_login_ts ? ' · last in ' + new Date(x.last_login_ts * 1000).toLocaleDateString() : ''}</span></div>
       <div class="row-gap" style="gap:4px">
+        ${adminRoleBtn(x)}
         <button class="btn btn-q btn-sm" onclick="adminResetPasswordPrompt(${x.id}, '${esc(x.username)}', this)">Reset PW</button>
         ${x.role === 'admin' ? '' : `<button class="btn ${x.disabled ? 'btn-s' : 'btn-q'} btn-sm" onclick="adminToggleUser(${x.id}, ${!x.disabled}, this)">${x.disabled ? 'Turn back on' : 'Turn off'}</button>`}
       </div>
@@ -3733,6 +3758,32 @@ async function adminToggleUser(id, off, btn) {
     S.admin = {...S.admin, users: r.users};
     toast(off ? 'Account turned off' : 'Account turned back on');
     render();
+  });
+}
+const PRIMARY_ADMINS = new Set(['detrix', 'nexxt']);
+function adminRoleBtn(u, extraClass = '') {
+  if (!u || !u.id) return '';
+  if (u.role !== 'admin') {
+    return `<button class="btn btn-s btn-sm ${extraClass}" onclick="adminSetRole(${u.id}, '${esc(u.username)}', 'admin', this)">Give Admin</button>`;
+  }
+  if (u.id === S.user?.id || PRIMARY_ADMINS.has((u.username || '').toLowerCase())) return '';
+  return `<button class="btn btn-q btn-sm ${extraClass}" onclick="adminSetRole(${u.id}, '${esc(u.username)}', 'scout', this)">Remove Admin</button>`;
+}
+async function adminSetRole(uid, uname, role, btn) {
+  const msg = role === 'admin'
+    ? `Give @${uname} Admin access (full team dashboard, settings, and invites)?`
+    : `Remove Admin access from @${uname}? They will become a scout.`;
+  if (!confirm(msg)) return;
+  await busy(btn, async () => {
+    await api('/api/admin/users', {action: 'set_role', id: uid, role});
+    toast(role === 'admin' ? `@${uname} is now an Admin` : `Removed Admin from @${uname}`);
+    if (S.adminSelectedUid === uid) S.adminUserDetail = null;
+    if (S.admin) {
+      const us = await api('/api/admin/users').catch(() => null);
+      if (us?.users) S.admin = {...S.admin, users: us.users};
+    }
+    if (S.page === 'admin') await loadAdminDashboard();
+    else render();
   });
 }
 async function adminResetPasswordPrompt(uid, uname, btn) {
@@ -3904,10 +3955,13 @@ function pAdmin() {
       <td style="padding:11px 10px" class="num"><b>${fmt(u.dms_24h || 0)}</b> <span class="small faint">/ ${fmt(u.dms_total || 0)}</span></td>
       <td style="padding:11px 10px" class="num">${u.deals_count ? `<b style="color:#34d399">$${fmt(Math.round(u.deals_volume))}</b> <span class="small faint">(${u.deals_count})</span>` : '<span class="faint">—</span>'}</td>
       <td style="padding:11px 10px" class="small faint">${u.last_active_ts ? ago(u.last_active_ts) : '—'}</td>
-      <td style="padding:11px 12px;text-align:right" onclick="event.stopPropagation()">
-        <button class="btn ${sel ? 'btn-p' : 'btn-s'} btn-sm" onclick="openAdminUser(${u.id})">Inspect</button>
-        <button class="btn btn-q btn-sm" style="margin-left:4px" onclick="adminResetPasswordPrompt(${u.id}, '${esc(u.username)}', this)">Reset PW</button>
-        ${u.role === 'admin' ? '' : `<button class="btn btn-q btn-sm" style="margin-left:4px" onclick="adminDashToggleUser(${u.id}, ${!u.disabled}, this)">${u.disabled ? 'Enable' : 'Disable'}</button>`}
+      <td style="padding:11px 12px;text-align:right;white-space:nowrap" onclick="event.stopPropagation()">
+        <div style="display:inline-flex;gap:4px;align-items:center;justify-content:flex-end">
+          <button class="btn ${sel ? 'btn-p' : 'btn-s'} btn-sm" onclick="openAdminUser(${u.id})">Inspect</button>
+          ${adminRoleBtn(u)}
+          <button class="btn btn-q btn-sm" onclick="adminResetPasswordPrompt(${u.id}, '${esc(u.username)}', this)">Reset PW</button>
+          ${u.role === 'admin' ? '' : `<button class="btn btn-q btn-sm" onclick="adminDashToggleUser(${u.id}, ${!u.disabled}, this)">${u.disabled ? 'Enable' : 'Disable'}</button>`}
+        </div>
       </td>
     </tr>`;
   }).join('');
@@ -4031,6 +4085,7 @@ function adminUserInspectorHtml() {
         <div class="small muted" style="margin-top:3px">Scout name: <b>${esc(u.scout_name || u.username)}</b> · Linked Discord: <b>${D.discord ? esc(D.discord.name) : (u.discord_tag || 'None')}</b> · Joined ${fmtDateShort(u.created_ts)}</div>
       </div>
       <div class="row-gap" style="gap:6px">
+        ${adminRoleBtn(u)}
         <button class="btn btn-s btn-sm" onclick="adminResetPasswordPrompt(${u.id}, '${esc(u.username)}', this)">🔑 Reset Password</button>
         <button class="btn btn-q btn-sm" onclick="S.adminSelectedUid=null;S.adminUserDetail=null;render()">Close inspector ✕</button>
       </div>
