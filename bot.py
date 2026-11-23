@@ -354,7 +354,7 @@ async def refresh_cmd(i: discord.Interaction):
 
 
 # ---------------- sniper views ----------------
-@tree.command(description="Sniper views: rare / early / increates / rising / strong / fresh / small / gems / main")
+@tree.command(description="Sniper views: rare / early / increates / indigo / rising / strong / fresh / small / gems / main")
 @app_commands.choices(view=[app_commands.Choice(name=v[0], value=k) for k, v in sniper.VIEWS.items()])
 async def snipe(i: discord.Interaction, view: app_commands.Choice[str], top: int = 20):
     await i.response.defer(thinking=True)

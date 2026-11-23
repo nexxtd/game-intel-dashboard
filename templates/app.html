@@ -1761,7 +1761,7 @@ function pPicks() {
     </div>`).join('');
   return `<div class="page-h"><div><h1>AI Picks</h1><p>Scanned games ranked by fit and payout potential.</p></div>
       <div class="row-gap">
-        <div class="seg"><button class="${!S.pfilter ? 'on' : ''}" onclick="S.pfilter='';loadPicks()">All</button><button class="${S.pfilter === 'increates' ? 'on' : ''}" onclick="S.pfilter='increates';loadPicks()">Increates</button></div>
+        <div class="seg"><button class="${!S.pfilter ? 'on' : ''}" onclick="S.pfilter='';loadPicks()">All</button><button class="${S.pfilter === 'increates' ? 'on' : ''}" onclick="S.pfilter='increates';loadPicks()">Increates</button><button class="${S.pfilter === 'indigo' ? 'on' : ''}" onclick="S.pfilter='indigo';loadPicks()">Indigo</button></div>
         <select class="sort-sel" aria-label="Sort AI picks" onchange="S.psort=this.value;loadPicks()">
           <option value="payout" ${(S.psort || 'payout') === 'payout' ? 'selected' : ''}>Sort: Top payout</option>
           <option value="chance" ${S.psort === 'chance' ? 'selected' : ''}>Sort: Best chance</option>
@@ -2216,7 +2216,7 @@ document.addEventListener('click', e => {
 }, true);
 
 // ================= 1. FIND =================
-const VIEWS = [['rare','Rare'],['early','Early gems'],['increates','Increates'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
+const VIEWS = [['rare','Rare'],['early','Early gems'],['increates','Increates'],['indigo','Indigo'],['rising','Rising'],['strong','Strong'],['fresh','New'],['small','Small'],['gems','Mid-size'],['main','All']];
 const GAME_SORTS = [['','View sort'],['increates','Increates (30d+ & growing)'],['best','Best (low visits, high CCU)'],['ccu','CCU ↓'],['eff','Efficiency ↓'],['growth','24h ↓'],['visits','Visits ↓']];
 const SOURCES = [['RoTrends','https://www.rotrends.com/'],['AtlasDev','https://atlasdev.gg/'],['Creator Exchange','https://creatorexchange.io/feed'],['Roblox charts','https://www.roblox.com/charts']];
 function pFind() {
@@ -2259,6 +2259,7 @@ function pFind() {
       ${G ? `<span class="small faint num">${fmt(G.total_qualifying)} games</span>` : ''}</div>
   </div>
   ${S.view === 'increates' ? `<div class="small muted" style="margin:-4px 0 12px;padding:8px 12px;border-radius:var(--r-sm);background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18)"><b>Increates filter:</b> Stable 30+ days old, 1.0+ CCU/1K visits (no bad ratios or CCU floor), fun &amp; growing games · slop eggs, hatchers, RNG, brainrot &amp; steal-a clones filtered out.</div>` : ''}
+  ${S.view === 'indigo' ? `<div class="small muted" style="margin:-4px 0 12px;padding:8px 12px;border-radius:var(--r-sm);background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.22)"><b>Indigo filter:</b> Active games with healthy CCU/visit ratio as long as they are not Egg, UGC, or Incrementals.</div>` : ''}
   <div class="card tbl" id="games">${gamesList()}</div>`;
 }
 function gamesList() {
@@ -2835,7 +2836,7 @@ async function loadSettings() {
   const [st, tr, al, vw] = await Promise.all([api('/api/settings'), api('/api/training').catch(() => null), api('/api/alerts').catch(() => null), api('/api/views').catch(() => null)]);
   S.settings = st; S.training = tr; S.alerts = al; S.views = vw; if (S.page === 'settings') render();
 }
-const VIEW_ORDER = ['main', 'increates', 'small', 'strong', 'rising', 'fresh', 'rare', 'early', 'gems'];
+const VIEW_ORDER = ['main', 'increates', 'indigo', 'small', 'strong', 'rising', 'fresh', 'rare', 'early', 'gems'];
 function viewsCard() {
   const V = S.views; if (!V) return '';
   const n = (k, f, step) => `<input type="number" ${step ? `step="${step}"` : ''} data-v="${k}" data-f="${f}" value="${V.views[k][f] ?? ''}" placeholder="any" style="padding:6px 8px">`;
@@ -2847,7 +2848,8 @@ function viewsCard() {
         <label class="small faint">Min visits${n(k, 'min_visits')}</label><label class="small faint">Max visits${n(k, 'max_visits')}</label>
         <label class="small faint">Min efficiency${n(k, 'min_eff', '0.1')}</label><label class="small faint">Min age (days)${n(k, 'min_age')}</label>
         <label class="small faint">Max age (days)${n(k, 'max_age')}</label><label class="small faint">Min 24h growth${n(k, 'min_growth', '0.05')}</label>
-        <label class="small faint">Slop filter<select data-v="${k}" data-f="no_slop" style="padding:6px 8px"><option value="" ${!r.no_slop ? 'selected' : ''}>Allow all</option><option value="1" ${r.no_slop ? 'selected' : ''}>Hide slop/eggs</option></select></label></div>
+        <label class="small faint">Slop filter<select data-v="${k}" data-f="no_slop" style="padding:6px 8px"><option value="" ${!r.no_slop ? 'selected' : ''}>Allow all</option><option value="1" ${r.no_slop ? 'selected' : ''}>Hide slop/eggs</option></select></label>
+        <label class="small faint">Indigo filter<select data-v="${k}" data-f="no_egg_ugc_inc" style="padding:6px 8px"><option value="" ${!r.no_egg_ugc_inc ? 'selected' : ''}>Off</option><option value="1" ${r.no_egg_ugc_inc ? 'selected' : ''}>No Egg/UGC/Inc</option></select></label></div>
       <div class="small faint">${ic('spark', 12)} ${esc(V.notes[k] || '')}</div></div>`; };
   return `<div class="card" style="margin-top:16px"><div class="form-sec">
     <div><b>Scan views</b><div class="small muted" style="margin-top:2px">What each tab on Find games shows. Efficiency = CCU per 1,000 visits (0.6 = 600 CCU per 1M visits). Leave a box empty for "any". Growth 0.3 = +30% in 24h.</div>

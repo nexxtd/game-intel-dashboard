@@ -9,21 +9,23 @@ import db
 # ---------------- Scan views (editable on the Settings page) ----------------
 # Efficiency = CCU per 1,000 total visits (stickiness: session length x return rate).
 # "recommended" values come from the research notes in RESEARCH_NOTES below.
-VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "sort")
+VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "no_egg_ugc_inc", "sort")
 RECOMMENDED_VIEWS = {
-    "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
-    "increates": {"label": "🏢 Increates",         "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
-    "small":     {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "eff"},
-    "strong":    {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
-    "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "sort": "growth"},
-    "fresh":     {"label": "🆕 Brand new",         "min_ccu": 100, "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "min_age": None, "max_age": 45,   "min_growth": None, "no_slop": False, "sort": "eff"},
-    "rare":      {"label": "💎 Rare finds",        "min_ccu": 150, "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
-    "early":     {"label": "🐣 Early gems",        "min_ccu": 40,  "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
-    "gems":      {"label": "🪙 Mid-size gems",     "min_ccu": 300, "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
+    "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
+    "increates": {"label": "🏢 Increates",         "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "no_egg_ugc_inc": False, "sort": "increates"},
+    "indigo":    {"label": "🟣 Indigo",            "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": True,  "sort": "ccu"},
+    "small":     {"label": "🌱 Small games",       "min_ccu": 51,   "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "eff"},
+    "strong":    {"label": "💪 Stronger games",    "min_ccu": 300,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "ccu"},
+    "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "no_egg_ugc_inc": False, "sort": "growth"},
+    "fresh":     {"label": "🆕 Brand new",         "min_ccu": 100,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "min_age": None, "max_age": 45,   "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "eff"},
+    "rare":      {"label": "💎 Rare finds",        "min_ccu": 150,  "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
+    "early":     {"label": "🐣 Early gems",        "min_ccu": 40,   "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
+    "gems":      {"label": "🪙 Mid-size gems",     "min_ccu": 300,  "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "ccu"},
 }
 RESEARCH_NOTES = {
     "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
     "increates": "Increates brief: stable 30+ days old, 1.0+ CCU/1K visits (no bad ratios or CCU floor), fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
+    "indigo": "Indigo brief: healthy active games across any size as long as they are not Egg, UGC, or Incrementals.",
     "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
     "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
@@ -90,9 +92,10 @@ def save_views(new: dict) -> dict:
                        ("min_eff", float), ("min_age", int), ("max_age", int), ("min_growth", float)):
             if f in r:
                 cur[f] = _num(r[f], typ)
-        if "no_slop" in r:
-            v_ns = r["no_slop"]
-            cur["no_slop"] = v_ns if isinstance(v_ns, bool) else str(v_ns).strip().lower() in ("1", "true", "yes", "on")
+        for bf in ("no_slop", "no_egg_ugc_inc"):
+            if bf in r:
+                v_b = r[bf]
+                cur[bf] = v_b if isinstance(v_b, bool) else str(v_b).strip().lower() in ("1", "true", "yes", "on")
         if r.get("sort") in SORT_KEYS:
             cur["sort"] = r["sort"]
         VIEWS[k] = _as_tuple(cur)
@@ -110,7 +113,7 @@ def reset_views() -> dict:
     return save_views({})
 
 
-PRIORITY = ["rare", "early", "increates", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
+PRIORITY = ["rare", "early", "increates", "indigo", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
 
 def _early_gem(g) -> bool:
     """Small game that fits the Early gems view (e.g. 80 CCU on 20K visits). These skip the global
@@ -125,11 +128,11 @@ def _early_gem(g) -> bool:
 
 
 def below_floor(g: dict) -> bool:
-    """True when a game is below global MIN_CCU / MIN_VISITS and not rescued by Early gems or Increates."""
+    """True when a game is below global MIN_CCU / MIN_VISITS and not rescued by Early gems, Increates, or Indigo."""
     v, ccu = g.get("visits") or 0, g.get("playing") or 0
     if v >= getattr(config, "MIN_VISITS", 100_000) and ccu >= getattr(config, "MIN_CCU", 300):
         return False
-    return not (_early_gem(g) or increates_ok(g)[0])
+    return not (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g))
 
 
 def blocked(g, rejected_set=None):
@@ -310,9 +313,16 @@ def _is_skip_uid(uid: int, now: float | None = None) -> bool:
 
 import re as _re
 
+_EGG_TITLE_RE = _re.compile(r"(\beggs?\b|\bhatch(?:er|ers|ing|ed)?\b|🥚|🐣)", _re.I)
+_EGG_DESC_RE = _re.compile(
+    r"(\b(?:hatch(?:ing|er|ers)?|open(?:ing)?|buy(?:ing)?|find(?:ing)?|collect(?:ing)?|steal(?:ing)?|grow(?:ing)?)\s+(?:\w+\s+){0,2}eggs?\b|"
+    r"\b(?:rare|secret|mythic|legendary|golden|pet|lucky|dream)\s+eggs?\b|"
+    r"\bhatch(?:ing|er|ers)?\s+(?:\w+\s+){0,2}(?:pets?|chickens?|dragons?|monsters?|titans?|snakes?)\b|"
+    r"\begg\s+(?:hunt|hatch|hatcher|hatching|sim|simulator|roll|incremental)\b)",
+    _re.I,
+)
 _SLOP_TITLE_RE = _re.compile(
-    r"(\beggs?\b|\bhatch(?:er|ers|ing|ed)?\b|🥚|🐣|"
-    r"\bsteal\s+(?:a|an|the|my|your)\b|"
+    r"(\bsteal\s+(?:a|an|the|my|your)\b|"
     r"\b(?:brainrot|brain\s+rot|skibidi|obunga|tung\s+tung|tralalero)\b|"
     r"\b(?:rng|gacha)\b|\bspin\s+(?:a|an|the|to|for)\b|\broll\s+(?:for|to\s+be)\b|"
     r"\bclicker\b|\btap(?:ping)?\s+sim(?:ulator)?\b|\bpets?\s+sim(?:ulator)?\b|"
@@ -320,14 +330,24 @@ _SLOP_TITLE_RE = _re.compile(
     r"\bmodded\b|\[mod\]|\bfree\s+admin\b|\buncopylocked\b|\bragdoll\s+engine\b)",
     _re.I,
 )
-_SLOP_DESC_RE = _re.compile(
-    r"(\b(?:hatch(?:ing|er|ers)?|open(?:ing)?|buy(?:ing)?|find(?:ing)?|collect(?:ing)?|steal(?:ing)?|grow(?:ing)?)\s+(?:\w+\s+){0,2}eggs?\b|"
-    r"\b(?:rare|secret|mythic|legendary|golden|pet|lucky|dream)\s+eggs?\b|"
-    r"\bhatch(?:ing|er|ers)?\s+(?:\w+\s+){0,2}(?:pets?|chickens?|dragons?|monsters?|titans?|snakes?)\b|"
-    r"\begg\s+(?:hunt|hatch|hatcher|hatching|sim|simulator|roll|incremental)\b|"
-    r"\b(?:brainrot|brain\s+rot|steal\s+a\s+pet)\b)",
+_SLOP_DESC_RE = _re.compile(r"\b(?:brainrot|brain\s+rot|steal\s+a\s+pet)\b", _re.I)
+_UGC_RE = _re.compile(
+    r"(\bugc\b|\bfree\s+limiteds?\b|\blimited\s+ugc\b|\bugc\s+(?:items?|limiteds?|obby|game|spin|afk)\b|"
+    r"\bcatalog\s+avatar\b|\bavatar\s+(?:creator|editor)\b|\boutfit\s+(?:loader|creator|ideas)\b|"
+    r"\bdonations?\s+(?:game|booth|pls)\b|\bpls\s+donate\b|\bjust\s+donate\b)",
     _re.I,
 )
+_INC_RE = _re.compile(r"(\bincrementals?\b|\bupgrade\s+tree\b|\bprestige\s+tree\b|\bbutton\s+sim(?:ulator)?\b)", _re.I)
+
+
+def _egg_match(name: str, desc: str) -> str | None:
+    m = _EGG_TITLE_RE.search(name)
+    if m:
+        return f"egg title: {m.group(0)}"
+    if "🥚" in desc[:220] or "🐣" in desc[:220]:
+        return "egg opening description"
+    md = _EGG_DESC_RE.search(desc)
+    return f"egg description: {md.group(0)}" if md else None
 
 
 def is_slop(g: dict | str) -> tuple[bool, str | None]:
@@ -339,15 +359,51 @@ def is_slop(g: dict | str) -> tuple[bool, str | None]:
             return True, "uncopylocked clone"
     else:
         name, desc = str(g or ""), ""
+    egg = _egg_match(name, desc)
+    if egg:
+        return True, egg
     m = _SLOP_TITLE_RE.search(name)
     if m:
         return True, f"slop title: {m.group(0)}"
-    if "🥚" in desc[:220] or "🐣" in desc[:220]:
-        return True, "egg slop description"
     md = _SLOP_DESC_RE.search(desc)
     if md:
         return True, f"slop description: {md.group(0)}"
     return False, None
+
+
+def is_indigo_excluded(g: dict | str) -> tuple[bool, str | None]:
+    """Exclude Egg, UGC, and Incremental games per Indigo's requirement."""
+    if isinstance(g, dict):
+        name = str(g.get("name") or "")
+        desc = str(g.get("description") or "")
+        genre = str(g.get("genre_l1") or g.get("genre") or "").lower()
+    else:
+        name, desc, genre = str(g or ""), "", ""
+    egg = _egg_match(name, desc)
+    if egg:
+        return True, f"Excluded for Indigo (Egg): {egg}"
+    txt = f"{name} {desc}"
+    if genre == "shopping" or _UGC_RE.search(txt):
+        return True, "Excluded for Indigo (UGC)"
+    if _INC_RE.search(txt):
+        return True, "Excluded for Indigo (Incremental)"
+    return False, None
+
+
+def indigo_ok(g: dict) -> bool:
+    """Filter for Indigo brief: active healthy-ratio game that is not Egg, UGC, or Incrementals."""
+    r = VIEW_RULES.get("indigo") or RECOMMENDED_VIEWS["indigo"]
+    ccu = g.get("playing") or 0
+    v = g.get("visits") or 0
+    if v > config.MAX_VISITS or ccu < (r.get("min_ccu") or 1):
+        return False
+    if r.get("max_visits") and v > r["max_visits"]:
+        return False
+    if bad_ratio(ccu, v, r.get("min_eff") if r.get("min_eff") is not None else 0.6):
+        return False
+    if r.get("no_egg_ugc_inc", True) and is_indigo_excluded(g)[0]:
+        return False
+    return True
 
 
 def efficiency(g):
@@ -585,9 +641,9 @@ async def refresh_pool(rbx, force=False):
         # Keep clean qualifying games sorted by playing
         ranked = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
         games = ranked[:2000]
-        # Keep small sticky games too, or the CCU cap above pushes every early gem / Increates pick out of the pool
+        # Keep small sticky games too, or the CCU cap above pushes early gems / Increates / Indigo picks out
         kept = {g["id"] for g in games}
-        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0]) and g["id"] not in kept][:600]
+        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g)) and g["id"] not in kept][:600]
 
         # High-speed batch record seen and persistent cache for clean games
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
@@ -636,7 +692,7 @@ def apply(view, games, sort: str | None = None):
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
     mine, min_age, max_age, min_gr = r["min_eff"] or 0.0, r.get("min_age"), r["max_age"], r["min_growth"]
-    no_slop = bool(r.get("no_slop"))
+    no_slop, no_indigo = bool(r.get("no_slop")), bool(r.get("no_egg_ugc_inc"))
     key = sort if sort in SORT_KEYS else r["sort"]
     need_stable = (view == "increates" or key == "increates" or min_age is not None)
     rejected_set = db.all_rejected_uids()
@@ -661,10 +717,12 @@ def apply(view, games, sort: str | None = None):
             continue
         if no_slop and is_slop(g)[0]:
             continue
+        if no_indigo and is_indigo_excluded(g)[0]:
+            continue
         e = efficiency(g)
         if e < mine:
             continue
-        if (view == "increates" or key == "increates") and bad_ratio(ccu, v, mine):
+        if (view in ("increates", "indigo") or key == "increates") and bad_ratio(ccu, v, mine):
             continue
         if need_stable:
             stable, gr = _stability_and_trend(g)

@@ -21,7 +21,7 @@ PROFILES = {
         "deals": {"partner", "grow"},
         "ccu": (3000, 10 ** 9),
         "formats": ["+1", "evolution", "anime", "tower", "soccer", "survive", "nuke", "ragdoll", "glow", "edit"],
-        "note": "Growth partner, owner keeps the game; reviews DAU, retention, monetization.",
+        "note": "Growth partner, owner keeps the game; accepts games as long as they are not Egg, UGC, or Incrementals.",
     },
     "Creator Exchange": {
         "deals": {"partner", "grow", "buyout"},
@@ -115,6 +115,15 @@ def rank(info: dict, goal: str = "", names: list[str] | None = None) -> list[dic
             if age_d is not None and age_d >= 30:
                 fit += 10
                 why.append("30+ days stable")
+        if name == "Indigo":
+            try:
+                import sniper
+                excl, excl_why = sniper.is_indigo_excluded(info)
+                if excl:
+                    fit -= 35
+                    why.append(excl_why or "excluded category")
+            except Exception:
+                pass
         out.append({"name": name, "fit": max(1, min(100, fit)), "why": "; ".join(why) or p["note"],
                     "note": p["note"]})
     out.sort(key=lambda x: -x["fit"])

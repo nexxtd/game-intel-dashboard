@@ -910,7 +910,11 @@ async def _xgb_auto():
 async def api_picks(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
     flt = request.query.get("filter", "").strip().lower()
-    _flt_games = (lambda gs: [g for g in gs if sniper.increates_ok(g, require_snapshots=True)[0]]) if flt == "increates" else (lambda gs: gs)
+    _FLT = {
+        "increates": lambda gs: [g for g in gs if sniper.increates_ok(g, require_snapshots=True)[0]],
+        "indigo": lambda gs: [g for g in gs if sniper.indigo_ok(g) and not sniper.blocked(g)],
+    }
+    _flt_games = _FLT.get(flt, lambda gs: gs)
     try:
         n = max(1, min(100, int(request.query.get("n", 30))))
     except ValueError:
