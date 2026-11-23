@@ -37,9 +37,9 @@ PROFILES = {
     },
     "Increates": {
         "deals": {"buyout", "stake", "partner", "grow"},
-        "ccu": (300, 10 ** 9),
+        "ccu": (1, 10 ** 9),
         "formats": [],
-        "note": "Wants stable 30+ day / fun growing games (no slop/eggs); offers minority, majority or full buyout.",
+        "note": "Wants stable 30+ day / fun growing games (no bad ratios or slop/eggs); offers minority, majority or full buyout.",
     },
     "Locked In": {
         "deals": {"buyout", "stake"},

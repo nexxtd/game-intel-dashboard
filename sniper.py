@@ -12,7 +12,7 @@ import db
 VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "sort")
 RECOMMENDED_VIEWS = {
     "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "best"},
-    "increates": {"label": "🏢 Increates",         "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
+    "increates": {"label": "🏢 Increates",         "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "sort": "increates"},
     "small":     {"label": "🌱 Small games",       "min_ccu": 51,  "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "eff"},
     "strong":    {"label": "💪 Stronger games",    "min_ccu": 300, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "sort": "ccu"},
     "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "sort": "growth"},
@@ -23,7 +23,7 @@ RECOMMENDED_VIEWS = {
 }
 RESEARCH_NOTES = {
     "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
-    "increates": "Increates brief: stable 30+ days old, 300+ CCU, 1.0+ CCU/1K visits (no bad ratios), fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
+    "increates": "Increates brief: stable 30+ days old, 1.0+ CCU/1K visits (no bad ratios or CCU floor), fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
     "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
     "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
@@ -46,12 +46,13 @@ if not db.get_setting("views_best_v2"):
     if _saved_views:
         db.set_setting("views_json", _json.dumps(VIEW_RULES))
     db.set_setting("views_best_v2", "1")
-if not db.get_setting("views_increates_v2"):
-    if (VIEW_RULES.get("increates") or {}).get("min_eff") in (None, 0.4):
+if not db.get_setting("views_increates_v3"):
+    if "increates" in VIEW_RULES:
         VIEW_RULES["increates"]["min_eff"] = 1.0
+        VIEW_RULES["increates"]["min_ccu"] = None
     if _saved_views:
         db.set_setting("views_json", _json.dumps(VIEW_RULES))
-    db.set_setting("views_increates_v2", "1")
+    db.set_setting("views_increates_v3", "1")
 
 
 SORT_KEYS = ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc")
@@ -96,7 +97,8 @@ def save_views(new: dict) -> dict:
             cur["sort"] = r["sort"]
         VIEWS[k] = _as_tuple(cur)
     db.set_setting("views_json", _json.dumps(VIEW_RULES))
-    floor = min((r["min_ccu"] or 0) for r in VIEW_RULES.values())
+    ccus = [r["min_ccu"] for r in VIEW_RULES.values() if r.get("min_ccu")]
+    floor = min(ccus) if ccus else config.MIN_CCU
     if floor < config.MIN_CCU:
         db.save_user_setting("MIN_CCU", max(1, floor))
     return VIEW_RULES
@@ -122,16 +124,21 @@ def _early_gem(g) -> bool:
     return ccu / (v / 1000) >= (r.get("min_eff") or 0)
 
 
+def below_floor(g: dict) -> bool:
+    """True when a game is below global MIN_CCU / MIN_VISITS and not rescued by Early gems or Increates."""
+    v, ccu = g.get("visits") or 0, g.get("playing") or 0
+    if v >= getattr(config, "MIN_VISITS", 100_000) and ccu >= getattr(config, "MIN_CCU", 300):
+        return False
+    return not (_early_gem(g) or increates_ok(g)[0])
+
+
 def blocked(g, rejected_set=None):
     if isinstance(g, dict):
         name = g.get("name") or ""
         desc = g.get("description") or ""
         uid = g.get("id")
         v = g.get("visits") or 0
-        ccu = g.get("playing") or 0
-        if v > config.MAX_VISITS:
-            return True
-        if (v < getattr(config, "MIN_VISITS", 100_000) or ccu < getattr(config, "MIN_CCU", 300)) and not _early_gem(g):
+        if v > config.MAX_VISITS or below_floor(g):
             return True
     else:
         name = str(g or "")
@@ -161,12 +168,9 @@ def purge_bad_from_cache():
     return before - len(clean)
 
 
-# Pre-load cache from SQLite immediately on module import (< 3ms), filtering out blocked and rejected
-_initial_rejected = db.all_rejected_uids()
-_initial_cached = [g for g in db.load_games_cache(min_ccu=min(config.MIN_CCU, 40), min_visits=min(config.MIN_VISITS, 5_000), limit=3500) if not blocked(g, rejected_set=_initial_rejected)]
 _cache = {
     "ts": 0,  # Force background refresh on first request so stale DB snapshots update immediately
-    "games": _initial_cached,
+    "games": [],
     "lock": asyncio.Lock(),
     "refreshing": False
 }
@@ -396,11 +400,11 @@ def bad_ratio(ccu: int, visits: int, min_eff: float = 1.0) -> bool:
 
 
 def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]:
-    """Filter for Increates brief: 30+ days old, 300+ CCU, >=1.0 CCU/1K ratio, no slop/eggs."""
+    """Filter for Increates brief: 30+ days old, >=1.0 CCU/1K ratio (no 300 CCU floor), no slop/eggs."""
     r = VIEW_RULES.get("increates") or RECOMMENDED_VIEWS["increates"]
     ccu = g.get("playing") or 0
     v = g.get("visits") or 0
-    if v > config.MAX_VISITS or ccu < (r.get("min_ccu") or 300):
+    if v > config.MAX_VISITS or ccu < (r.get("min_ccu") or 1):
         return False, 0.0
     if r.get("max_visits") and v > r["max_visits"]:
         return False, 0.0
@@ -415,6 +419,14 @@ def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]
     if require_snapshots:
         return _stability_and_trend(g)
     return True, 0.0
+
+
+# Pre-load cache from SQLite after all helpers above are defined (< 3ms)
+_initial_rejected = db.all_rejected_uids()
+_cache["games"] = [
+    g for g in db.load_games_cache(min_ccu=1, min_visits=1_000, limit=3500)
+    if not blocked(g, rejected_set=_initial_rejected)
+]
 
 
 async def refresh_pool(rbx, force=False):
@@ -551,10 +563,9 @@ async def refresh_pool(rbx, force=False):
         # Keep clean qualifying games sorted by playing
         ranked = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
         games = ranked[:2000]
-        # Keep small sticky games too, or the CCU cap above pushes every early gem out of the pool
+        # Keep small sticky games too, or the CCU cap above pushes every early gem / Increates pick out of the pool
         kept = {g["id"] for g in games}
-        games += [g for g in ranked[2000:] if (g.get("visits") or 0) <= 100_000 and (g.get("playing") or 0) >= 40
-                  and efficiency(g) >= 1.0 and g["id"] not in kept][:600]
+        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0]) and g["id"] not in kept][:600]
 
         # High-speed batch record seen and persistent cache for clean games
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
@@ -585,7 +596,7 @@ async def pool(rbx, max_age=300):
         return _cache["games"]
 
     # Cold start: try loading from SQLite persistent cache first!
-    persisted = db.load_games_cache(min_ccu=min(config.MIN_CCU, 40), min_visits=min(config.MIN_VISITS, 5_000), limit=3500)
+    persisted = db.load_games_cache(min_ccu=1, min_visits=1_000, limit=3500)
     if persisted:
         rejected_set = db.all_rejected_uids()
         _cache["games"] = [g for g in persisted if not blocked(g, rejected_set=rejected_set)]

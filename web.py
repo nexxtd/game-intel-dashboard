@@ -111,7 +111,7 @@ async def api_games(request: web.Request) -> web.Response:
             continue
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v > config.MAX_VISITS or (ccu < config.MIN_CCU and not sniper._early_gem(g)):
+        if v > config.MAX_VISITS or sniper.below_floor(g):
             continue
         lead = db.get_lead(g["id"])
         if not show_contacted and lead and lead[3] == "contacted":
@@ -609,7 +609,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
             continue
         ccu = g.get("playing") or 0
         v = g.get("visits") or 0
-        if v > config.MAX_VISITS or ccu < config.MIN_CCU:
+        if v > config.MAX_VISITS or sniper.below_floor(g):
             continue
         lead = db.get_lead(g["id"])
         if not show_contacted and lead and lead[3] == "contacted":
@@ -958,7 +958,7 @@ async def api_claude_picks(request: web.Request) -> web.Response:
                 continue
             ccu = int(live_g.get("playing") or 0)
             visits = int(live_g.get("visits") or 0)
-            if visits > config.MAX_VISITS or (ccu < config.MIN_CCU and not sniper._early_gem(live_g)):
+            if visits > config.MAX_VISITS or sniper.below_floor(live_g):
                 continue
             per_m = int(round(ccu / (visits / 1_000_000))) if visits > 0 else 0
             p = {
