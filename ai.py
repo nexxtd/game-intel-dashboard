@@ -252,7 +252,7 @@ def enabled():
 def _feedback_block():
     rows = db.recent_feedback(30)
     if not rows:
-        return "No specific human scout reviews yet. Strictly enforce default RoScouts golden ratio guidelines."
+        return "No specific human scout reviews yet. Strictly enforce the default golden ratio guidelines."
 
     good_examples = []
     bad_examples = []
@@ -492,7 +492,7 @@ def _heuristic_negotiation_reply(dev_msg: str, game_name: str = "your game", dev
 
     elif any(w in low for w in ["scam", "bot", "fake", "legit", "proof", "trust", "who are you", "virus"]):
         reply = (
-            f"Totally fair to ask — Discord has a ton of spam bots. I'm real, and RoScouts works directly with verified funds and established gaming studios like "
+            f"Totally fair to ask — Discord has a ton of spam bots. I'm real, I'm an independent scout and I introduce games to established gaming studios and funds like "
             f"INDG Capital (https://www.indg.vc/), Misfits Gaming (https://studio.misfitsgaming.gg/), Creator Exchange (https://creatorexchange.io/portfolio), "
             f"Xolbor (https://www.xolbor.io/), Increates (https://increates.com/), Locked (https://www.locked.dev/), and Looped Gaming (https://www.loopedgaming.com/). "
             f"We never ask for account credentials or place files; any deal is handled through standard legal contracts and escrow/bank wire. Happy to verify anything you need!"

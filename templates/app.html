@@ -2487,7 +2487,7 @@ function replyBox(key, game, dev) {
   return `<div style="display:grid;gap:8px">
     <textarea id="rep-${key}" rows="3" placeholder="Paste what the owner said…">${esc(R?.msg || '')}</textarea>
     <div class="row-gap"><button class="btn btn-p btn-sm" onclick="getReply('${key}', ${JSON.stringify(game || '').replace(/"/g, '&quot;')}, ${JSON.stringify(dev || '').replace(/"/g, '&quot;')}, this)">${ic('spark', 13)}Write my reply</button>
-      <span class="small faint">Uses the RoScouts negotiation guide.</span></div>
+      <span class="small faint">Uses the negotiation guide.</span></div>
     ${R?.reply ? `<div class="contact">
       ${R.analysis ? `<div class="small muted"><b>What they mean:</b> ${esc(R.analysis)}</div>` : ''}
       <div style="white-space:pre-wrap">${esc(R.reply)}</div>
@@ -2717,7 +2717,7 @@ const GROUP_HELP = {
   'You': 'How you appear in scripts.',
   'What counts as a lead': 'Which games the scanner keeps.',
   'Scanning': 'How often the bot scans.',
-  'Discord safety': 'RoScouts limits so your accounts don\'t get terminated.',
+  'Discord safety': 'Safe limits so your accounts don\'t get terminated.',
   'Follow-ups': 'When a silent lead comes back up.',
 };
 function animCard() {
@@ -2735,8 +2735,7 @@ function tourCard() {
 }
 function studiosCard(X) {
   return `<div class="card" style="margin-bottom:16px">
-    <div class="form-sec"><div><b>Partner studios</b><div class="small muted" style="margin-top:2px">Extra requirements added to each studio's ticket.</div>
-      <div class="small" style="margin-top:8px;color:var(--amber)">RoScouts rule: dashboard games may only be submitted to these partners.</div></div>
+    <div class="form-sec"><div><b>Partner studios</b><div class="small muted" style="margin-top:2px">Extra requirements added to each studio's ticket.</div></div>
       <div style="display:grid;gap:14px">
         ${X.studios.map((s, i) => `<div class="field"><div class="row-gap" style="justify-content:space-between;margin-bottom:6px"><label style="margin:0">${esc(s.name)}</label>
             <button class="btn btn-q btn-sm" onclick="delStudio(${i})">Remove</button></div>
@@ -3203,7 +3202,7 @@ function renderMobDrawer() {
 // ===================== REDESIGN v3: simpler layout (end) =====================
 
 // ===================== Claude AI picks (start) =====================
-// A hand-reviewed list Claude built from live Roblox stats, your training labels, settings and the RoScouts rules.
+// A hand-reviewed list Claude built from live Roblox stats, your training labels, settings and the scouting rules.
 const CLAUDE_COMING_SOON = true;
 // Claude AI tab hidden until it ships (v5)
 // Games you marked here stay hidden in this browser even if the server forgot the mark
@@ -3470,7 +3469,7 @@ async function saveTaste(btn) {
 
 const DEFAULT_DM_TPL = `Hey [User],
 
-I'm [Your Name] from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
+I'm [Your Name], an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
 
 [Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
 
@@ -3524,7 +3523,7 @@ async function resetDmScript(btn) {
     const el = $('#dm-script-in');
     if (el) el.value = r.text;
     if (S.focus) S.focus.all = null;
-    toast('Reset to default RoScouts DM script.');
+    toast('Reset to default DM script.');
   });
 }
 function resetCard() {

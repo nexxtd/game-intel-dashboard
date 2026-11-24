@@ -1,6 +1,6 @@
 # EGM scouting standard
 
-This is the document every goldfish reviewer gets, and the only one. It is distilled from the RoScouts
+This is the document every goldfish reviewer gets, and the only one. It is distilled from the
 scouting guide, the partner playbook and the scout's own 200+ good/bad labels. A goldfish sees this file and
 the game cards, nothing else: no chat history, no training rows, no elephant reasoning beyond the claim it checks.
 

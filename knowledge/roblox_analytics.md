@@ -7,7 +7,7 @@ named. When you are not sure a figure is current, say so instead of guessing.
 ## 0. How to work
 
 1. Identify what you are looking at: which analytics page, which date range, daily or 7-day view,
-   which filter (all users, a source, a platform). A 7-day rolling chart hides spikes; RoScouts asks
+   which filter (all users, a source, a platform). A 7-day rolling chart hides spikes; scouts ask
    for **daily** views for exactly that reason.
 2. Read the numbers, then check they agree with each other (section 9). Numbers that don't add up mean a
    wrong filter, a cropped screenshot, or an edited one.
@@ -16,7 +16,7 @@ named. When you are not sure a figure is current, say so instead of guessing.
    which partners fit and why, and the exact screenshots or questions still missing.
 5. Never invent numbers you can't see. If a screenshot is unreadable or a page is missing, ask for it.
 
-## 1. The full analytics pack RoScouts asks owners for
+## 1. The full analytics pack to ask owners for
 
 - **Overview benchmarks, daily view, full page** (including the benchmark snapshots under the charts)
 - **Acquisition**: overall and **Home Recommendations**, full page
@@ -69,7 +69,7 @@ this first because it removes the "is 12% D1 good?" question.
 deserves traffic, and it is what buyers expect to keep and grow. Roblox's recommendation ranking uses
 signals from players who arrived through recommendations: QPTR, 7-day playtime per user, 7-day play days
 per user, 7-day spend days per user, 7-day Robux per user, and 7-day co-play (playing with friends).
-RoScouts' own bar for HR traffic: **D1 retention from Home Recs >= 15%** and **HR ARPDAU >= 0.50 Robux**.
+The bar for HR traffic: **D1 retention from Home Recs >= 15%** and **HR ARPDAU >= 0.50 Robux**.
 
 Warning signs: traffic mostly **sponsored/ads** (stops when the ad budget stops), one huge off-platform
 spike (a YouTuber/TikTok video) with nothing after, or search-only traffic for a copied name.

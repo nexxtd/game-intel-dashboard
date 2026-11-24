@@ -1,5 +1,5 @@
 """Ready-to-send messages for n8n (WhatsApp alerts). Read-only on Roblox's public API, notify-only:
-nothing here sends DMs, logs into Roblox or touches the RoScouts dashboard.
+nothing here sends DMs or logs into Roblox.
 
 GET /api/n8n/alerts   breakouts not sent yet: games on the watchlist that are taking off right now.
                       Checks live player counts itself, so it works even when the PC is off.

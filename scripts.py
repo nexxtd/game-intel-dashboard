@@ -1,4 +1,4 @@
-"""Outreach Pitch Scripts for RoScouts.
+"""Outreach Pitch Scripts.
 Single standard prompt connecting Roblox creators with partners.
 """
 import re
@@ -19,7 +19,7 @@ PARTNERS = "Our Partners (Portfolios):\n" + "\n".join(PARTNERS_LIST)
 
 DEFAULT_DM_SCRIPT = """Hey [User],
 
-I'm [Your Name] from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
+I'm [Your Name], an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
 
 [Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
 
@@ -122,13 +122,13 @@ def format_dm_template(tpl: str, user: str, game: str, scout: str, ccu: str, hoo
     return out.replace(", holding around a steady number of players is no joke", " to me")
 
 
-# Discord flags accounts that send the same text to many new people. The RoScouts guide
+# Discord flags accounts that send the same text to many new people. The scouting guide
 # says to rotate at least 2-3 different scripts, so these are deliberately different
 # in structure, not just a word or two. All are truthful (no fake offers, no pricing).
 OPENER_TEMPLATES = [
     """Hey {user},
 
-I'm {scout} from RoScouts. We connect Roblox creators with partners for acquisitions, funding, and scaling support.
+I'm {scout}, an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
 
 {game} caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
 
@@ -144,29 +144,29 @@ I scout games for a few studios that partner with Roblox devs (buyouts, funding,
 
     """Hey {user}, hope you're doing well.
 
-Quick one: I work with RoScouts and we've been watching {game}, it's doing really nicely. Some of our partner studios are looking at games like yours for acquisition, investment or LiveOps partnerships.
+Quick one: I'm an independent Roblox scout and I've been watching {game}, it's doing really nicely. Some of the studios I work with are looking at games like yours for acquisition, investment or LiveOps partnerships.
 
     No pressure at all, just let me know if you'd like to hear more.
 
 {partners}""",
 
     # --- Short, no links. A wall of links from a stranger reads as spam; links go in message #2 (PARTNERS_REPLY). ---
-    """Hey {user}! I'm {scout} from RoScouts. I scout Roblox games for a few studios and {game} stood out, holding around {ccu} players is no joke.
+    """Hey {user}! I'm {scout}, I scout Roblox games for a few studios and {game} stood out, holding around {ccu} players is no joke.
 
 Are you the right person to talk to about funding, LiveOps help or a buyout offer for it?""",
 
     """Hi {user}, quick question: are you the owner of {game}?
 
-I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support or acquisitions. Happy to share details if you're open to it, and totally fine if not.""",
+I'm {scout}, an independent Roblox scout. I connect Roblox devs with studios for funding, LiveOps support or acquisitions. Happy to share details if you're open to it, and totally fine if not.""",
 
     # --- Game-specific first line (the AI "hook"), no links. Shows you actually looked at the game. ---
     """Hey {user}! {game} {hook}, really liked it.
 
-I'm {scout}, I scout games for RoScouts. A few of our partner studios do funding, LiveOps help or buyouts for games like yours. Are you the right person to talk to about that?""",
+I'm {scout}, an independent Roblox game scout. A few of the studios I work with do funding, LiveOps help or buyouts for games like yours. Are you the right person to talk to about that?""",
 
     """Hi {user}, been checking out {game}, it {hook}.
 
-I'm {scout} from RoScouts. We connect Roblox devs with studios for funding, LiveOps support (you keep ownership) or acquisitions. Would you be open to a quick chat? Totally fine if not.""",
+I'm {scout}, an independent Roblox scout. I connect Roblox devs with studios for funding, LiveOps support (you keep ownership) or acquisitions. Would you be open to a quick chat? Totally fine if not.""",
 ]
 OPENER_NAMES = ["Default DM script", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?",
                 "Game line: right person?", "Game line: quick chat?"]
@@ -241,7 +241,7 @@ def active_names() -> list[str]:
     return [OPENER_NAMES[i] for i in ACTIVE_OPENERS]
 
 
-# ---------------- When the owner replies (from the RoScouts guide) ----------------
+# ---------------- When the owner replies (from the scouting guide) ----------------
 GO_TO = ("Before getting into further negotiations, I need to see some stats first. "
          "Would you be able to give me the analytics role on the game? If not, screenshots work too.")
 

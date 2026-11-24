@@ -5,7 +5,7 @@ Find game -> Contact owner -> Get stats -> Submit ticket -> Get paid.
 Everything here is a tracker and a copy-paste helper. Nothing in this module sends
 Discord messages for you: automating a user account (self-bot) is against Discord's
 Terms of Service and gets accounts terminated. Instead the desk tells you WHEN it's
-safe to send the next DM (per the RoScouts activity limits), rotates scripts so you
+safe to send the next DM (per safe Discord activity limits), rotates scripts so you
 never send the same text twice in a row, and logs what you did.
 """
 import contextvars
@@ -84,7 +84,7 @@ def _dm_scope() -> tuple[str, tuple]:
         return " AND (user_id=? OR user_id IS NULL)", (me,)
     return " AND user_id=?", (me,)
 
-# ---------------- RoScouts Discord activity guidelines ----------------
+# ---------------- Discord activity guidelines ----------------
 # Main: 3-5 min between DMs, suggested 10/day (hard ceiling ~20).
 # Alt:  5-10 messages per 12h window.
 # Limits come from the Settings page (config.MAIN_DM_CAP etc.).

@@ -1,4 +1,4 @@
-"""Rule-based scouting engine that encodes the RoScouts guidelines."""
+"""Rule-based scouting engine that encodes the scouting guidelines."""
 from datetime import datetime, timezone
 import config
 import db
@@ -31,7 +31,7 @@ def trend(uid):
     return "stable", change
 
 
-# Golden Ratio from the RoScouts guide, as CCU per 1M total visits.
+# Golden Ratio from the scouting guide, as CCU per 1M total visits.
 #   GOOD new: 800 CCU / 250K  = 3200     BAD new: 150 CCU / 3M  = 50
 #   GOOD old: 4000 CCU / 25M  = 160      BAD old: 300 CCU / 50M = 6
 # A bigger game naturally has a lower ratio, so the bar drops as visits grow.
@@ -149,7 +149,7 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
         else:
             flags.append(f"⚠️ HR ARPDAU: {hr_arpdau:.2f} (Below {config.MIN_HR_ARPDAU:.2f} target)")
 
-    # score 0-100: combine RoScouts rules + trained AI Picker match score
+    # score 0-100: combine scouting rules + trained AI Picker match score
     score = 0
     ai_match = None
     p_info = None

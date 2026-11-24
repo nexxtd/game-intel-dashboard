@@ -13,7 +13,7 @@ What you get:
 - **Send to WhatsApp** button on every game in the app.
 
 Everything uses official APIs only: Meta's WhatsApp Business Cloud API and Discord's bot API. Nothing
-automates your personal WhatsApp or Discord account, logs into Roblox, or touches the RoScouts dashboard.
+automates your personal WhatsApp or Discord account, or logs into Roblox.
 
 ## 1. Meta (WhatsApp Business Cloud API)
 

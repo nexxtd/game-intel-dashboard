@@ -1,4 +1,4 @@
-"""Partner routing: which RoScouts partner studio a game should be submitted to first.
+"""Partner routing: which partner studio a game should be submitted to first.
 
 Profiles come from each partner's own public website (read 2026-11-16). The numbers there are
 self-reported, and no partner publishes hard acquisition thresholds, so this ranks by fit

@@ -84,7 +84,7 @@ def build_embed(r: dict) -> discord.Embed:
             if c.get("other_user_games_checked"):
                 checked_notes.append(f"{c['other_user_games_checked']} user games")
             extra = f" (checked {', '.join(checked_notes)})" if checked_notes else ""
-            lines.append(f"💬 Discord: not public{extra} → try dashboard.roscouts.com contact")
+            lines.append(f"💬 Discord: not public{extra} → try the game's group or socials")
         if c.get("socials"):
             lines += [f"🔗 {s}" for s in c["socials"][:3]]
         if c.get("search_hints"):
@@ -490,7 +490,7 @@ async def on_interaction(i: discord.Interaction):
         await i.response.defer(ephemeral=True, thinking=True)
         r = await analyze(uid)
         pitch_text = dm_text(r)
-        await i.followup.send(f"📨 **RoScouts Outreach DM Script:**\n```\n{pitch_text}\n```", ephemeral=True)
+        await i.followup.send(f"📨 **Outreach DM Script:**\n```\n{pitch_text}\n```", ephemeral=True)
     elif action == "good":
         await i.response.defer(ephemeral=True)
         gl = await rbx.games([uid])

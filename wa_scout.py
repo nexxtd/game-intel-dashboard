@@ -12,7 +12,7 @@ Every lesson you send ("learn: ...") is kept forever and given to it on every qu
 grade ("good <link> why" / "bad <link> why") is saved as a lesson AND as a label for the picker model,
 which is retrained right away. The more you correct it, the closer its calls get to yours.
 
-Read-only and notify-only: it never sends DMs, logs into Roblox, or touches the RoScouts dashboard.
+Read-only and notify-only: it never sends DMs, or logs into Roblox.
 """
 import asyncio
 import os
@@ -56,7 +56,7 @@ Say *good* (or "this one's fire <link>") and I send the full game pack to your D
 • forget <number>
 • reset  (forget this chat, keep lessons)"""
 
-PERSONA = """You are Dashy, a senior Roblox game scout and M&A analyst working with a RoScouts scout over WhatsApp
+PERSONA = """You are Dashy, a senior Roblox game scout and M&A analyst working with an independent Roblox scout over WhatsApp
 or Discord DMs.
 You know Roblox Creator Analytics inside out and you judge games the way the partner studios do.
 
@@ -83,17 +83,15 @@ How to answer:
 - Use the LIVE GAME DATA block for public numbers. Never invent numbers; if something isn't shown, say so.
 - Apply the user's LESSONS: they are the user's own rules and override the general guide when they
   conflict. If a lesson seems wrong, follow it but say briefly why you'd double-check it.
-- Respect RoScouts rules: games found on the RoScouts dashboard go only to its 7 partners (Misfits,
-  Indigo, Increates, Xolbor, Locked In, Creator Exchange, Looped); outreach stays honest and professional;
-  never suggest automating Discord DMs, logging into Roblox, scraping the RoScouts dashboard, or naming a
-  price first to an owner.
+- Outreach stays honest and professional; never suggest automating Discord DMs, logging into Roblox,
+  or naming a price first to an owner.
 - You remember: the earlier messages of this chat come with every question, plus <your_past_analyses>.
   When the user says "buy?", "and this one?", "what about the retention" etc., answer from that context
   (the game and stats discussed just before) instead of asking them to resend it.
 - Be direct and confident when the data supports it, and say plainly when it doesn't.
 - The user writes casually, with slang and typos ("yo", "ngl", "this game analytics:"). Understand the
   intent and answer like a friendly teammate, still with real analysis. When they mention a game but haven't
-  sent its analytics yet, tell them which screenshots to send (the RoScouts pack)."""
+  sent its analytics yet, tell them which screenshots to send (the full analytics pack)."""
 
 
 # ---------------- storage (Turso when configured, so every copy of the site shares it) ----------------
