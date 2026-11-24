@@ -100,6 +100,10 @@ async def api_games(request: web.Request) -> web.Response:
             rule = sniper.custom_rule({})
     elif view not in sniper.VIEWS:
         view = "rare"
+    if rule is None:
+        mine = (await _in_thread(_personal_views, request.get("user"))).get(view)
+        if mine:
+            rule = {**sniper.VIEW_RULES[view], **mine}
 
     sort = request.query.get("sort", "").strip().lower() or None
     if sort not in sniper.SORT_KEYS:
@@ -129,11 +133,12 @@ async def api_games(request: web.Request) -> web.Response:
         r[0]: r for r in db.DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()
     }
 
+    my_skips = await _in_thread(_my_skips, request.get("user"))
     qualifying = []
     for item in filtered:
         g = item[0]
         uid = g["id"]
-        if uid in rejected_set or sniper.blocked(g, rejected_set=rejected_set):
+        if uid in my_skips or uid in rejected_set or sniper.blocked(g, rejected_set=rejected_set):
             continue
         v = g.get("visits") or 0
         if v > config.MAX_VISITS or sniper.below_floor(g):
@@ -172,6 +177,7 @@ async def api_games(request: web.Request) -> web.Response:
             "creator": g.get("creator", {}),
             "lead_status": lead[3] if lead else None,
             "lead_score": lead[2] if lead else None,
+            "icon": _icon_cache.get(g["id"]),
         }
         try:
             row["ai_score"] = picker.score(g).get("ai_score")
@@ -479,6 +485,11 @@ async def api_delete_lead(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
 
+    user = request.get("user") or {}
+    if user.get("role") != "admin":
+        # a scout's skip only hides the game for them; the shared pool stays as it is for everyone else
+        await _in_thread(_add_skip, user, uid)
+        return web.json_response({"ok": True, "uid": uid, "personal": True})
     db.delete_lead(uid)
     sniper.purge_bad_from_cache()
     return web.json_response({"ok": True, "uid": uid, "total": len(db.leads())})
@@ -974,6 +985,9 @@ async def api_picks(request: web.Request) -> web.Response:
     if cand_ids:
         _bg_sync(cand_ids[:50], max_age=45.0)
     st = nite_model.status() if flt == "nite" else picker.status()
+    skipped = await _in_thread(_my_skips, request.get("user"))
+    if skipped:
+        rows = [r for r in rows if (r.get("id") if isinstance(r, dict) else None) not in skipped]
     return web.json_response({"status": st, "picks": rows, "pool": len(games), "filter": flt})
 
 
@@ -1308,7 +1322,103 @@ async def api_watch(request: web.Request) -> web.Response:
 
 
 # ---------------- Scan views ----------------
+_PERSONAL: dict[str, tuple[float, object]] = {}
+
+
+def _kv_json(key: str, default):
+    hit = _PERSONAL.get(key)
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    try:
+        val = json.loads(auth._kv_get(key) or "null")
+    except Exception:
+        val = None
+    if val is None:
+        val = default
+    _PERSONAL[key] = (time.time(), val)
+    return val
+
+
+def _kv_json_set(key: str, val) -> None:
+    auth._kv_set(key, json.dumps(val))
+    _PERSONAL[key] = (time.time(), val)
+
+
+def _personal_views(user: dict | None) -> dict:
+    """A scout's own edits to the built-in views (admins edit the team defaults instead)."""
+    if not user or user.get("role") == "admin":
+        return {}
+    v = _kv_json(f"views:{int(user['id'])}", {})
+    return v if isinstance(v, dict) else {}
+
+
+def _my_skips(user: dict | None) -> set:
+    """Games a scout skipped for themselves (admins' skips remove the game for everyone)."""
+    if not user or user.get("role") == "admin":
+        return set()
+    v = _kv_json(f"skips:{int(user['id'])}", [])
+    return set(v) if isinstance(v, list) else set()
+
+
+def _add_skip(user: dict, uid: int) -> None:
+    key = f"skips:{int(user['id'])}"
+    cur = [x for x in (_kv_json(key, []) or []) if x != uid]
+    cur.append(uid)
+    _kv_json_set(key, cur[-5000:])
+
+
+async def api_my_filters(request: web.Request) -> web.Response:
+    """Each scout's own saved filters, kept on the server so they follow them to any device."""
+    user = request.get("user") or {}
+    key = f"myfilters:{int(user['id'])}"
+    if request.method == "POST":
+        try:
+            b = await request.json()
+        except ValueError:
+            return web.json_response({"error": "Bad request"}, status=400)
+        items = []
+        for f in (b.get("filters") or [])[:30]:
+            if not isinstance(f, dict):
+                continue
+            items.append({"id": str(f.get("id") or "")[:20] or str(int(time.time() * 1000)),
+                          "name": str(f.get("name") or "My filter")[:40],
+                          "rule": sniper.clean_view_fields(f.get("rule") or {}) | {"label": str(f.get("name") or "My filter")[:40]}})
+        await _in_thread(_kv_json_set, key, items)
+        return web.json_response({"filters": items}, headers={"Cache-Control": "no-store"})
+    items = await _in_thread(_kv_json, key, [])
+    return web.json_response({"filters": items if isinstance(items, list) else []}, headers={"Cache-Control": "no-store"})
+
+
 async def api_views(request: web.Request) -> web.Response:
+    user = request.get("user") or {}
+    is_admin = user.get("role") == "admin"
+    if request.method == "POST" and not is_admin:
+        # scouts save their own copy; the team defaults stay as the admins set them
+        try:
+            b = await request.json()
+        except ValueError:
+            return web.json_response({"error": "Bad request"}, status=400)
+        key = f"views:{int(user['id'])}"
+        if b.get("reset"):
+            await _in_thread(_kv_json_set, key, {})
+        else:
+            mine = {}
+            for k, r in (b.get("views") or {}).items():
+                if k in sniper.VIEW_RULES:
+                    diff = {f: v for f, v in sniper.clean_view_fields(r).items() if sniper.VIEW_RULES[k].get(f) != v}
+                    if diff:
+                        mine[k] = diff
+            await _in_thread(_kv_json_set, key, mine)
+    if not is_admin:
+        mine = await _in_thread(_personal_views, user)
+        rules = {k: {**r, **mine.get(k, {})} for k, r in sniper.VIEW_RULES.items()}
+        return web.json_response({"views": rules, "notes": sniper.RESEARCH_NOTES, "recommended": sniper.RECOMMENDED_VIEWS,
+                                  "min_ccu": config.MIN_CCU, "max_visits": config.MAX_VISITS, "personal": True,
+                                  "changed": sorted(mine.keys())}, headers={"Cache-Control": "no-store"})
+    return await _api_views_admin(request)
+
+
+async def _api_views_admin(request: web.Request) -> web.Response:
     if request.method == "POST":
         try:
             b = await request.json()
@@ -1403,6 +1513,14 @@ async def api_save_settings(request: web.Request) -> web.Response:
 
 
 _icon_cache: dict[int, str | None] = {}
+# Icon links survive restarts: kept in scout.db (the site's copy comes from the PC's upload), so a fresh
+# server doesn't have to ask Roblox again before it can show pictures.
+try:
+    db.DB.execute("CREATE TABLE IF NOT EXISTS icon_cache (uid INTEGER PRIMARY KEY, url TEXT NOT NULL, ts INTEGER NOT NULL)")
+    _icon_cache.update({r[0]: r[1] for r in db.DB.execute(
+        "SELECT uid, url FROM icon_cache WHERE ts > ?", (int(time.time()) - 14 * 86400,)).fetchall()})
+except Exception as _e:
+    print("icon_cache table:", _e)
 _SHOWCASE: dict = {"ts": 0, "data": None}
 
 
@@ -1469,16 +1587,32 @@ async def api_icons(request: web.Request) -> web.Response:
     ids = [int(x) for x in request.query.get("ids", "").split(",") if x.strip().isdigit()][:100]
     if len(_icon_cache) > 20_000:  # keep memory bounded on a long-running server
         _icon_cache.clear()
-    need = [i for i in ids if i not in _icon_cache]
-    for k in range(0, len(need), 50):
-        chunk = need[k:k + 50]
+    need = [i for i in ids if not _icon_cache.get(i)]
+
+    async def _fetch(chunk):
+        # WebP is ~4x smaller than PNG at the same size, so pictures arrive much sooner
         d = await rbx.get("https://thumbnails.roblox.com/v1/games/icons",
-                          universeIds=",".join(map(str, chunk)), size="150x150", format="Png")
-        got = {i["targetId"]: i.get("imageUrl") for i in (d or {}).get("data", [])}
-        for i in chunk:
-            _icon_cache[i] = got.get(i)
+                          universeIds=",".join(map(str, chunk)), size="150x150", format="Webp")
+        return {i["targetId"]: i.get("imageUrl") for i in (d or {}).get("data", []) if i.get("state") == "Completed"}
+
+    if need:
+        results = await asyncio.gather(*[_fetch(need[k:k + 50]) for k in range(0, len(need), 50)], return_exceptions=True)
+        now = int(time.time())
+        rows = []
+        for got in results:
+            if isinstance(got, dict):
+                for uid, url in got.items():
+                    if url:   # "Pending" icons are not cached, so they are retried next time
+                        _icon_cache[uid] = url
+                        rows.append((uid, url, now))
+        if rows:
+            try:
+                db.DB.executemany("INSERT OR REPLACE INTO icon_cache(uid, url, ts) VALUES (?,?,?)", rows)
+                db.DB.commit()
+            except Exception as e:
+                print("icon_cache save:", e)
     return web.json_response({str(i): _icon_cache.get(i) for i in ids},
-                             headers={"Cache-Control": "max-age=3600"})
+                             headers={"Cache-Control": "private, max-age=3600"})
 
 
 async def api_desk(request: web.Request) -> web.Response:
@@ -1497,7 +1631,15 @@ async def api_desk(request: web.Request) -> web.Response:
     ]
     if active_uids:
         _bg_sync(active_uids[:50], max_age=45.0)
-    return web.json_response(pipeline.board(queue_size=n, sort=sort, user_id=_user_id(request)))
+    board = pipeline.board(queue_size=n, sort=sort, user_id=_user_id(request))
+    skipped = await _in_thread(_my_skips, request.get("user"))
+    if skipped and isinstance(board.get("queue"), list):
+        before = len(board["queue"])
+        board["queue"] = [g for g in board["queue"] if g.get("uid") not in skipped]
+        gone = before - len(board["queue"])
+        if gone and isinstance(board.get("queue_total"), int):
+            board["queue_total"] = max(0, board["queue_total"] - gone)
+    return web.json_response(board)
 
 
 async def api_desk_action(request: web.Request) -> web.Response:
@@ -1997,8 +2139,8 @@ async def _flush_shared(resp: web.StreamResponse | None) -> None:
 # Changes that affect everyone (limits, views, alerts, the Discord bot, deleting shared data, heavy
 # retrains) are for admins. Everyone can scout, claim games and track their own outreach.
 _ADMIN_ONLY = {
-    ("POST", "/api/settings"), ("POST", "/api/views"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
-    ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/leads/delete"), ("POST", "/api/training/delete"),
+    ("POST", "/api/settings"), ("POST", "/api/alerts/toggle"), ("POST", "/api/announce"),
+    ("GET", "/api/dmbot"), ("POST", "/api/dmbot"), ("POST", "/api/training/delete"),
     ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
     ("GET", "/api/admin/dashboard"), ("GET", "/api/admin/user_detail"),
@@ -2056,7 +2198,8 @@ _READ_TTL = {
     "/api/settings": 15, "/api/views": 15, "/api/alerts": 15,
 }
 # Answers that differ per person (claimed games, own notes/deals/DM counts) are cached per person
-_PER_USER_READS = {"/api/desk", "/api/leads", "/api/deals", "/api/status"}
+# (games, picks and views too: scouts can have their own views and their own skipped games)
+_PER_USER_READS = {"/api/desk", "/api/leads", "/api/deals", "/api/status", "/api/games", "/api/picks", "/api/picks/next", "/api/views"}
 _READ_CACHE_MAX = 500
 _read_cache: dict[tuple, tuple] = {}
 _read_inflight: dict[tuple, asyncio.Future] = {}
@@ -2751,6 +2894,8 @@ def create_app() -> web.Application:
     app.router.add_get("/desk", handle_desk)
     app.router.add_get("/api/desk", api_desk)
     app.router.add_get("/api/icons", api_icons)
+    app.router.add_get("/api/my_filters", api_my_filters)
+    app.router.add_post("/api/my_filters", api_my_filters)
     app.router.add_get("/api/public/showcase", api_public_showcase)
     app.router.add_get("/api/picks", api_picks)
     app.router.add_get("/api/picks/next", api_picks_next)

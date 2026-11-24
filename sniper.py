@@ -115,6 +115,29 @@ def save_views(new: dict) -> dict:
     return VIEW_RULES
 
 
+def clean_view_fields(raw: dict) -> dict:
+    """Only the valid fields a scout changed, for their personal copy of a view."""
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    if raw.get("label"):
+        out["label"] = str(raw["label"])[:60]
+    for f, typ in (("min_ccu", int), ("max_ccu", int), ("min_visits", int), ("max_visits", int),
+                   ("min_eff", float), ("min_age", int), ("max_age", int), ("min_growth", float)):
+        if f in raw:
+            try:
+                out[f] = _num(raw[f], typ)
+            except (TypeError, ValueError):
+                pass
+    for bf in ("no_slop", "no_egg_ugc_inc", "nite_fit"):
+        if bf in raw:
+            v_b = raw[bf]
+            out[bf] = v_b if isinstance(v_b, bool) else str(v_b or "").strip().lower() in ("1", "true", "yes", "on")
+    if raw.get("sort") in SORT_KEYS:
+        out["sort"] = raw["sort"]
+    return out
+
+
 def custom_rule(raw: dict) -> dict:
     """A scout's own filter (sent from their browser). Same fields as the built-in views, validated."""
     r = {**RECOMMENDED_VIEWS["main"], "label": "Custom", "min_ccu": None, "max_visits": None, "min_eff": 1.5, "sort": "best"}

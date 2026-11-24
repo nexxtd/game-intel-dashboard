@@ -10,6 +10,8 @@
 window.__pf = {};
 ['/api/auth/me', '/api/desk?n=60&sort=fit', '/api/watch', '/api/picks?n=6'].forEach(u => { try { window.__pf[u] = fetch(u, {credentials: 'same-origin'}); } catch (e) {} });
 </script>
+<link rel="preconnect" href="https://tr.rbxcdn.com" crossorigin>
+<link rel="dns-prefetch" href="https://tr.rbxcdn.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -1023,6 +1025,11 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 .wn-item { animation: v5rise .45s var(--out) both; }
 .wn-item:nth-child(2) { animation-delay: .05s; } .wn-item:nth-child(3) { animation-delay: .1s; } .wn-item:nth-child(4) { animation-delay: .15s; } .wn-item:nth-child(5) { animation-delay: .2s; }
 @media (max-width: 560px) { .mf-grid { grid-template-columns: 1fr; } .mf-box, .wn-box { padding: 20px; } }
+.thumb { transition: opacity .25s var(--std, ease); }
+.thumb[data-uid]:not(.ld):not([style*="background-image"]) { background-image: linear-gradient(110deg, var(--panel-2) 30%, #1e1f29 50%, var(--panel-2) 70%) !important; background-size: 300% 100% !important; animation: thumbSh 1.2s linear infinite; }
+@keyframes thumbSh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.thumb.ld { animation: thumbIn .3s var(--std, ease); background-size: cover; }
+@keyframes thumbIn { from { opacity: .2; } }
 /* ---- MOTION v7 ---- */
 :root { --out: cubic-bezier(.16,1,.3,1); --snap: cubic-bezier(.34,1.56,.64,1); --std: cubic-bezier(.4,0,.2,1); }
 /* page transitions: only the content area moves, the sidebar/tab bar stay put */
@@ -1086,6 +1093,66 @@ input[type=checkbox]:checked { animation: tick7 .28s var(--snap); }
   .seg-pill { transition: none !important; }
 }
 @keyframes vtFade { from { opacity: 0; } }
+
+/* ---- 3D + HOVER (v8) ---- */
+/* tilt cards toward the mouse, with a light reflection that follows it */
+.tilt { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform .6s var(--out), border-color .2s, background .2s; will-change: transform; }
+.tilt.tilting { transition: transform .12s linear, border-color .2s, background .2s; }
+.hero.tilt.tilting, .kpi.tilt.tilting { border-color: rgba(129,140,248,.35); }
+.hero::before, .kpi::before, .wn-box::before, .mf-box::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(165,180,252,.14), transparent 45%); z-index: 2; }
+.wn-box, .mf-box { position: relative; }
+.tilting::before { opacity: 1; }
+/* parts of the Today card float above it in 3D */
+.hero .hero-ring { transform: translateZ(50px); transition: transform .6s var(--out); }
+.hero h2 { transform: translateZ(28px); }
+.hero .btn-lg { transform: translateZ(36px); }
+.hero .btn-lg:hover:not(:disabled) { transform: translateZ(36px) translateY(-1px); }
+.kpi .kpi-v { display: inline-block; transform: translateZ(26px); }
+.kpi:hover { transform: none; }
+/* 3D entrance: cards swing up into place */
+.v5-enter > .kpis .kpi, .v5-enter > .hero { animation: swing3d .7s var(--out) both; animation-delay: var(--d, 0ms); }
+.v5-enter > .kpis .kpi:nth-child(2) { animation-delay: .08s; } .v5-enter > .kpis .kpi:nth-child(3) { animation-delay: .16s; }
+@keyframes swing3d { from { opacity: 0; transform: perspective(1000px) rotateX(-14deg) translateY(18px); } to { opacity: 1; transform: perspective(1000px) rotateX(0) translateY(0); } }
+/* logo spins in 3D on hover */
+.side .brand .logo { transition: transform .7s var(--out); transform-style: preserve-3d; }
+.side .brand:hover .logo { transform: perspective(300px) rotateY(360deg); }
+/* rows: lift with a glowing edge, picture zooms */
+.trow, .mini-row { position: relative; }
+.trow::before, .mini-row::before { content: ''; position: absolute; left: 0; top: 10%; bottom: 10%; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); transform: scaleY(0); transition: transform .25s var(--out); }
+.trow:hover::before, .mini-row:hover::before { transform: scaleY(1); }
+.trow:hover, .mini-row:hover { background: linear-gradient(90deg, rgba(99,102,241,.07), transparent 60%); }
+.trow:hover .thumb, .mini-row:hover .thumb { transform: scale(1.08) rotate(-2deg); box-shadow: 0 8px 18px -6px rgba(0,0,0,.7); }
+.trow:hover .tname, .mini-row:hover .tname { color: #fff; }
+/* primary buttons: light sweeps across on hover */
+.btn-p { position: relative; overflow: hidden; }
+.btn-p::before { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg) translateX(0); background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transition: transform .6s var(--out); pointer-events: none; }
+.btn-p:hover::before { transform: skewX(-20deg) translateX(420%); }
+.btn-g:hover:not(:disabled) { box-shadow: 0 6px 18px -8px rgba(34,197,94,.7); }
+/* sidebar: icons nudge, labels slide */
+.nav:hover svg.i { transform: translateX(2px) scale(1.08); }
+.nav > span:not(.badge) { transition: transform .25s var(--out); }
+.nav:hover > span:not(.badge) { transform: translateX(2px); }
+/* chips & pills react */
+.pill { transition: transform .2s var(--snap), filter .2s; }
+.trow:hover .pill, .ocard:hover .pill { filter: brightness(1.15); }
+.chiplink { transition: transform .2s var(--snap), border-color .15s, color .15s; }
+.chiplink:hover { transform: translateY(-2px); }
+.search-btn:hover kbd { border-color: var(--line-2); color: var(--text-2); }
+/* 3D for menus and the game panel */
+.menu { animation: menu3d .26s var(--out); transform-origin: top right; }
+@keyframes menu3d { from { opacity: 0; transform: perspective(600px) rotateX(-18deg) scale(.96); } }
+html body #gd.open { animation: gd3d .45s var(--out); }
+@keyframes gd3d { from { transform: perspective(1400px) rotateY(-10deg) translateX(40px); opacity: .4; } }
+.wn-box, .mf-box { animation: modal3d .5s var(--out); }
+@keyframes modal3d { from { opacity: 0; transform: perspective(1000px) rotateX(12deg) translateY(24px) scale(.97); } }
+@media (hover: none) { .tilt { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .tilt, .hero .hero-ring, .hero h2, .kpi .kpi-v { transform: none !important; }
+  .v5-enter > .kpis .kpi, .v5-enter > .hero, .menu, html body #gd.open, .wn-box, .mf-box { animation: vtFade .15s linear both !important; }
+  .side .brand:hover .logo { transform: none; }
+}
+html[data-motion="off"] .tilt { transform: none !important; }
 /* mobile */
 @media (max-width: 1000px) { .wrap { padding: 28px 24px 80px; } .hero { padding: 26px; } }
 @media (max-width: 760px) {
@@ -2742,17 +2809,17 @@ function viewsCard() {
         <label class="small faint">Nite Studio AI<select data-v="${k}" data-f="nite_fit" style="padding:6px 8px"><option value="" ${!r.nite_fit ? 'selected' : ''}>Off</option><option value="1" ${r.nite_fit ? 'selected' : ''}>Nite Studio fit</option></select></label></div>
       <div class="small faint">${ic('spark', 12)} ${esc(V.notes[k] || '')}</div></div>`; };
   return `<div class="card" style="margin-top:16px"><div class="form-sec">
-    <div><b>Scan views</b><div class="small muted" style="margin-top:2px">What each tab on Find games shows. Efficiency = CCU per 1,000 visits (0.6 = 600 CCU per 1M visits). Leave a box empty for "any". Growth 0.3 = +30% in 24h.</div>
+    <div><b>Scan views</b> ${V.personal ? '<span class="pill v">Just for you</span>' : (S.user?.role === 'admin' ? '<span class="pill a">Team defaults</span>' : '')}<div class="small muted" style="margin-top:2px">${V.personal ? 'Your own copy: changes here only change what <b>you</b> see in Find. ' + ((V.changed || []).length ? 'You changed: ' + V.changed.map(k => esc(V.views[k]?.label || k)).join(', ') + '. ' : '') : 'You are editing the defaults every scout starts from. '}What each view on Find games shows. Efficiency = CCU per 1,000 visits (0.6 = 600 CCU per 1M visits). Leave a box empty for "any". Growth 0.3 = +30% in 24h.</div>
       <div class="small faint" style="margin-top:8px">Global floor: ${V.min_ccu} CCU, ${fmt(V.max_visits)} max visits. Saving lowers the floor automatically if a view needs smaller games.</div>
       <div class="row-gap" style="margin-top:12px"><button class="btn btn-p btn-sm" onclick="saveViews(this)">Save views</button>
-        <button class="btn btn-q btn-sm" onclick="resetViews(this)">Use research-backed defaults</button></div></div>
+        <button class="btn btn-q btn-sm" onclick="resetViews(this)">${V.personal ? 'Go back to team defaults' : 'Use research-backed defaults'}</button></div></div>
     <div>${VIEW_ORDER.filter(k => V.views[k]).map(row).join('')}</div>
   </div></div>`;
 }
 async function saveViews(btn) {
   const views = {};
   document.querySelectorAll('[data-v]').forEach(el => { (views[el.dataset.v] = views[el.dataset.v] || {})[el.dataset.f] = el.value === '' ? null : el.value; });
-  await busy(btn, async () => { S.views = await api('/api/views', {views}); toast('Views saved. New scans use them right away.'); S.games = null; loadSettings(); });
+  await busy(btn, async () => { S.views = await api('/api/views', {views}); toast(S.views.personal ? 'Saved. Find now uses your views.' : 'Team views saved. New scans use them right away.'); S.games = null; loadSettings(); });
 }
 async function resetViews(btn) {
   if (!confirm('Replace your views with the research-backed defaults?')) return;
@@ -4391,10 +4458,92 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 }
 // ===================== SPEED (end) =====================
 
+
+
+// ===================== 3D + HOVER (v8) =====================
+// Cards lean toward the mouse with a soft light reflection. Only with a real mouse, and off when animations are off.
+const TILT_SEL = '.hero, .kpi, .wn-box, .mf-box, #page .stat';
+const canTilt = () => matchMedia('(hover: hover) and (pointer: fine)').matches && !motionOff();
+let _tiltEl = null, _tiltRaf = 0, _tiltEv = null;
+function tiltFrame() {
+  _tiltRaf = 0; const e = _tiltEv, el = _tiltEl; if (!e || !el) return;
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+  const max = el.classList.contains('hero') ? 5 : 8;
+  el.style.setProperty('--ry', ((px - .5) * max).toFixed(2) + 'deg');
+  el.style.setProperty('--rx', ((.5 - py) * max).toFixed(2) + 'deg');
+  el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+  el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+}
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || !canTilt()) return;
+  const el = e.target.closest && e.target.closest(TILT_SEL);
+  if (el !== _tiltEl) {
+    if (_tiltEl) { _tiltEl.classList.remove('tilting'); _tiltEl.style.setProperty('--rx', '0deg'); _tiltEl.style.setProperty('--ry', '0deg'); }
+    _tiltEl = el; if (el) el.classList.add('tilt', 'tilting');
+  }
+  if (!el) return;
+  _tiltEv = e; if (!_tiltRaf) _tiltRaf = requestAnimationFrame(tiltFrame);
+}, {passive: true});
+document.addEventListener('pointerleave', () => { if (_tiltEl) { _tiltEl.classList.remove('tilting'); _tiltEl.style.setProperty('--rx', '0deg'); _tiltEl.style.setProperty('--ry', '0deg'); _tiltEl = null; } });
+// ===================== 3D + HOVER (end) =====================
+
+// ===================== FAST PICTURES =====================
+// Picture links are public, so they are remembered in this browser; pictures fade in once downloaded.
+try { Object.assign(S.icons, JSON.parse(localStorage.getItem('dashy-icons') || '{}')); } catch (e) {}
+let _icSaveT = null;
+function saveIcons() {
+  clearTimeout(_icSaveT);
+  _icSaveT = setTimeout(() => {
+    try {
+      const keys = Object.keys(S.icons).filter(k => S.icons[k]);
+      const keep = {}; keys.slice(-1500).forEach(k => keep[k] = S.icons[k]);
+      localStorage.setItem('dashy-icons', JSON.stringify(keep));
+    } catch (e) {}
+  }, 800);
+}
+const _imgOk = new Set();
+function paintThumb(el, url) {
+  if (!url || el.dataset.painted === url) return;
+  el.dataset.painted = url;
+  if (_imgOk.has(url)) { el.style.backgroundImage = "url('" + url + "')"; el.classList.add('ld'); return; }
+  const im = new Image();
+  im.decoding = 'async';
+  im.onload = () => { _imgOk.add(url); el.style.backgroundImage = "url('" + url + "')"; el.classList.add('ld'); };
+  im.src = url;
+}
+fillThumbs = async function () {
+  const els = [...document.querySelectorAll('.thumb[data-uid]')];
+  // games from the server may already carry their picture link
+  (S.games?.games || []).forEach(g => { if (g.icon && !S.icons[g.id]) S.icons[g.id] = g.icon; });
+  els.forEach(e => paintThumb(e, S.icons[e.dataset.uid]));
+  const need = [...new Set(els.map(e => e.dataset.uid).filter(u => !S.icons[u]))];
+  if (!need.length) return saveIcons();
+  for (let k = 0; k < need.length; k += 100) {
+    const got = await api('/api/icons?ids=' + need.slice(k, k + 100).join(',')).catch(() => ({}));
+    for (const u in got) if (got[u]) S.icons[u] = got[u];
+  }
+  document.querySelectorAll('.thumb[data-uid]').forEach(e => paintThumb(e, S.icons[e.dataset.uid]));
+  saveIcons();
+};
+// ===================== FAST PICTURES (end) =====================
+
 // ===================== MY FILTERS: scouts build their own scan views =====================
 const myViewsKey = () => 'dashy-views:' + (localStorage.getItem('dashy-uid') || 'me');
 function myViews() { try { return JSON.parse(localStorage.getItem(myViewsKey()) || '[]'); } catch (e) { return []; } }
-function saveMyViews(L) { try { localStorage.setItem(myViewsKey(), JSON.stringify(L)); } catch (e) {} }
+function saveMyViews(L) {
+  try { localStorage.setItem(myViewsKey(), JSON.stringify(L)); } catch (e) {}
+  api('/api/my_filters', {filters: L}).catch(() => toast('Saved on this device only (could not reach the server)', true));
+}
+async function syncMyViews() {
+  try {
+    const r = await api('/api/my_filters');
+    const local = myViews();
+    if (!r.filters.length && local.length) { saveMyViews(local); return; }   // first time: upload filters made on this device
+    localStorage.setItem(myViewsKey(), JSON.stringify(r.filters));
+    if (S.page === 'find') render();
+  } catch (e) {}
+}
 const curMyView = () => S.view && S.view.startsWith('c:') ? myViews().find(v => 'c:' + v.id === S.view) : null;
 loadGames = async function (page) {
   const mv = curMyView();
@@ -4473,7 +4622,7 @@ function showWhatsNew(force) {
     '<div class="wn-list">' +
       item('home', '4 places instead of 7', 'Today, Find, Outreach and Deals. Settings and Admin moved to your profile card.') +
       item('bolt', 'Loads almost instantly', 'Your last data shows right away and refreshes in the background.') +
-      item('find', 'Make your own filters', 'In Find, open the Show menu and pick "＋ New filter" to save your own CCU, visits and age rules.') +
+      item('find', 'Your own filters and views', 'In Find pick "＋ New filter", or edit the scan views in Settings → Advanced. They are yours only and follow you to any device.') +
       item('check', 'One-click Contacted', 'A green Contacted button now sits next to every game on Today and Find.') +
       item('send', 'Outreach in one place', 'Send DMs one at a time or as a list, plus follow-ups, waiting and conversations.') +
     '</div><button class="btn btn-p btn-lg" style="width:100%" onclick="closeWhatsNew()">Got it' + ic('arrow', 15) + '</button></div>';
@@ -4483,7 +4632,7 @@ function showWhatsNew(force) {
 function closeWhatsNew() { try { localStorage.setItem('dashy-seen-update', UPDATE_ID); } catch (e) {} document.getElementById('wn-modal')?.remove(); }
 {
   const _lu2 = loadUser;
-  loadUser = async function () { await _lu2(); if (S.user && (!showTosModalIfNeeded || S.user.tos_accepted)) setTimeout(() => showWhatsNew(), 600); };
+  loadUser = async function () { await _lu2(); if (S.user) syncMyViews(); if (S.user && (!showTosModalIfNeeded || S.user.tos_accepted)) setTimeout(() => showWhatsNew(), 600); };
 }
 // ===================== WHAT'S NEW (end) =====================
 
