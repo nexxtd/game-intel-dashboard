@@ -55,7 +55,10 @@ async def get_bot(app_id: int | str | None = None):
             )
         web_mod.set_bot(bot)
         import discord_hub   # persistent panels (#scout-snipe alerts, #welcome connect, #tickets support)
-        for v in (discord_hub.AlertsView(), discord_hub.WelcomeView(), discord_hub.TicketsView(), discord_hub.TicketThreadView()):
+        views = [discord_hub.AlertsView(), discord_hub.WelcomeView(), discord_hub.TicketsView(),
+                 discord_hub.TicketThreadView(), discord_hub.AgencyTicketsView()]
+        views.extend(discord_hub.AgencyTicketThreadView(k) for k in discord_hub.AGENCY_TICKET_TYPES)
+        for v in views:
             try:
                 c.add_view(v)
             except Exception as e:
@@ -92,9 +95,9 @@ def _defer_spec(payload: dict) -> tuple[int, bool] | None:
         eph = name in EPHEMERAL_CMDS or (name == "ask" and not _is_thread(payload))
         return (5, eph)
     if t == 3:
-        if cid in ("dashy:link:connect", "dashy:ask:open", "dashy:ticket:open", "dashy:ticket:reply") or cid.startswith("lead:bad:"):
+        if cid in ("dashy:link:connect", "dashy:ask:open", "dashy:ticket:open", "dashy:ticket:reply", "agency:ticket:reply") or cid.startswith(("lead:bad:", "agency:ticket:open:")):
             return None
-        if cid in ("dashy:ticket:ping", "dashy:ticket:close"):
+        if cid in ("dashy:ticket:ping", "dashy:ticket:close") or cid.startswith(("agency:ticket:claim", "agency:ticket:ping:", "agency:ticket:close")):
             return (5, False)
         if cid.startswith(("lead:skip:", "lead:remove:", "dm:again:")):
             return (6, False)
@@ -102,8 +105,10 @@ def _defer_spec(payload: dict) -> tuple[int, bool] | None:
             return (5, False)
         return (5, True)
     if t == 5:
-        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal") and _is_thread(payload):
+        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal", "agency:ticket:reply_modal") and _is_thread(payload):
             return (5, False)
+        if cid.startswith("agency:ticket:modal:"):
+            return (5, True)
         return (5, True)
     return None
 
@@ -182,6 +187,16 @@ def _modal_text(payload: dict) -> str:
         for comp in row.get("components", []):
             text = comp.get("value") or text
     return text
+
+
+def _modal_values(payload: dict) -> dict[str, str]:
+    vals: dict[str, str] = {}
+    for row in (payload.get("data") or {}).get("components", []):
+        for comp in row.get("components", []):
+            key = comp.get("custom_id")
+            if key:
+                vals[key] = comp.get("value") or ""
+    return vals
 
 
 def _ask_followup_view() -> discord.ui.View:
@@ -313,7 +328,11 @@ async def open_or_reply_ticket(i: discord.Interaction, question: str, create_new
 
     view = discord_hub.TicketThreadView(first_message=True)
 
-    parent_id = int(getattr(config, "TICKETS_CHANNEL_ID", 0) or i.channel_id)
+    default_guild_id = 1493334704554774558
+    if getattr(i, "guild_id", None) and int(i.guild_id) != default_guild_id:
+        parent_id = int(i.channel_id)
+    else:
+        parent_id = int(getattr(config, "TICKETS_CHANNEL_ID", 0) or i.channel_id)
     topic = " ".join((question or "Support").split())[:45]
     th_name = f"🎫 {i.user.display_name}: {topic}"[:90]
     th_id = None
@@ -435,6 +454,9 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 await bot.on_interaction(i)
             elif cid.startswith("dm:"):
                 await _handle_dm_button(i, cid)
+            elif cid.startswith("agency:ticket:"):
+                import discord_hub
+                await discord_hub.handle_agency_ticket_action(i, cid)
             elif cid == "dashy:ask:open":
                 m = discord.ui.Modal(title="Ask the Gemini AI Scout", custom_id="dashy:ask:modal")
                 m.add_item(discord.ui.TextInput(
@@ -462,6 +484,19 @@ async def _dispatch(bot, payload: dict, predeferred_type: int):
                 await open_or_reply_ticket(i, _modal_text(payload), create_new=True)
             elif cid == "dashy:ticket:reply_modal":
                 await open_or_reply_ticket(i, _modal_text(payload), create_new=False)
+            elif cid.startswith("agency:ticket:modal:"):
+                import discord_hub
+                kind = cid.split(":", 3)[3]
+                vals = _modal_values(payload)
+                await discord_hub.handle_agency_ticket_modal(i, kind, vals.get("field1", ""), vals.get("field2", ""))
+            elif cid == "agency:ticket:reply_modal":
+                vals = _modal_values(payload)
+                txt = vals.get("reply") or _modal_text(payload)
+                msg = f"💬 **Update from <@{i.user.id}>:**\n{txt[:1800]}"
+                if i.response.is_done():
+                    await i.followup.send(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+                else:
+                    await i.response.send_message(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
         # wait for view/modal callbacks discord.py runs as background tasks
         ui = [x for x in asyncio.all_tasks() if (x.get_name() or "").startswith("discord-ui-")]
         if ui:

@@ -96,6 +96,52 @@ def _is_thread_payload(payload: dict) -> bool:
     return (payload.get("channel") or {}).get("type") in (10, 11, 12)
 
 
+_AGENCY_MODAL_SPECS = {
+    "apply": (
+        "📝 Scout Application",
+        "Roblox & Scouting Experience",
+        "Your Roblox username, past scouting/dev outreach experience, or tools used...",
+        "Why Join & Daily Availability",
+        "How many hours/DMs can you do daily, and why our agency?",
+    ),
+    "deal": (
+        "🎮 Submit a Game / Deal",
+        "Roblox Game Link",
+        "https://www.roblox.com/games/...",
+        "CCU, Visits & Owner Goal",
+        "Current CCU, visits, D1/ARPDAU (if known), and Sell / Growth Partner / Funding",
+    ),
+    "studio": (
+        "🏢 Studio Partnership Inquiry",
+        "Studio Name & Portfolio",
+        "Studio name, group link, website, or notable games...",
+        "Deal Criteria, Budget & Commission",
+        "Min CCU/visits/retention you buy or invest in, typical check size, finder fee...",
+    ),
+    "question": (
+        "❓ Scout & General Question",
+        "Topic (Scouting / Training / Marketing)",
+        "e.g. Scouting rules, Training, Marketing, Payouts, General...",
+        "Your Question",
+        "Write your question clearly so we can help fast...",
+    ),
+    "tech": (
+        "⚙️ Dashy & Tech Support",
+        "Issue Summary",
+        "Dashy Login / Discord Link / Alerts / Bug / Invite Code...",
+        "Details or Screenshot Notes",
+        "Describe what happened, error messages, or your Dashy username...",
+    ),
+    "report": (
+        "🚨 Report a Bad Scout",
+        "Scout Username / Discord Tag",
+        "Who are you reporting?",
+        "What Happened & Proof / Context",
+        "Describe the issue (spamming devs, stealing leads, faking stats, leaking)...",
+    ),
+}
+
+
 def _cold_callback_body(payload: dict) -> dict | None:
     t = payload.get("type")
     data = payload.get("data") or {}
@@ -106,6 +152,61 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5, "data": {"flags": 64}}
         return {"type": 5}
     if t == 3:
+        if cid.startswith("agency:ticket:open:"):
+            kind = cid.split(":", 3)[3]
+            spec = _AGENCY_MODAL_SPECS.get(kind) or _AGENCY_MODAL_SPECS["question"]
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": f"agency:ticket:modal:{kind}",
+                    "title": spec[0][:45],
+                    "components": [
+                        {
+                            "type": 1,
+                            "components": [{
+                                "type": 4,
+                                "custom_id": "field1",
+                                "label": spec[1][:45],
+                                "style": 1,
+                                "placeholder": spec[2][:100],
+                                "required": True,
+                            }],
+                        },
+                        {
+                            "type": 1,
+                            "components": [{
+                                "type": 4,
+                                "custom_id": "field2",
+                                "label": spec[3][:45],
+                                "style": 2,
+                                "placeholder": spec[4][:100],
+                                "required": True,
+                            }],
+                        },
+                    ],
+                },
+            }
+        if cid == "agency:ticket:reply":
+            return {
+                "type": 9,
+                "data": {
+                    "custom_id": "agency:ticket:reply_modal",
+                    "title": "💬 Add Details to Ticket",
+                    "components": [{
+                        "type": 1,
+                        "components": [{
+                            "type": 4,
+                            "custom_id": "reply",
+                            "label": "Additional details or message",
+                            "style": 2,
+                            "placeholder": "Type your update, links, or reply here...",
+                            "required": True,
+                        }],
+                    }],
+                },
+            }
+        if cid.startswith(("agency:ticket:claim", "agency:ticket:ping:", "agency:ticket:close")):
+            return {"type": 5}
         if cid == "dashy:ticket:open":
             return {
                 "type": 9,
@@ -210,8 +311,10 @@ def _cold_callback_body(payload: dict) -> dict | None:
             return {"type": 5}
         return {"type": 5, "data": {"flags": 64}}
     if t == 5:
-        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal") and _is_thread_payload(payload):
+        if cid in ("dashy:ask:modal", "dashy:ticket:reply_modal", "agency:ticket:reply_modal") and _is_thread_payload(payload):
             return {"type": 5}
+        if cid.startswith("agency:ticket:modal:"):
+            return {"type": 5, "data": {"flags": 64}}
         return {"type": 5, "data": {"flags": 64}}
     return None
 

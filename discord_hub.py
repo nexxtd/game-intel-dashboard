@@ -484,6 +484,340 @@ class TicketsView(discord.ui.View):
         await i.response.send_message(embed=help_tutorial_embed(), view=help_tutorial_view(), ephemeral=True)
 
 
+# ---------------- Agency Multi-Category Tickets (#🎫┃open-a-ticket) ----------------
+AGENCY_TICKET_TYPES = {
+    "apply": {
+        "emoji": "📝",
+        "label": "Apply to be a Scout",
+        "title": "📝 Scout Application",
+        "color": 0x3B82F6,
+        "style": discord.ButtonStyle.primary,
+        "row": 0,
+        "ping_users": [1201397604005724221, 1479080147230527550],
+        "field1_label": "Roblox & Scouting Experience",
+        "field1_placeholder": "Your Roblox username, past scouting/dev outreach experience, or tools used...",
+        "field2_label": "Why Join & Daily Availability",
+        "field2_placeholder": "How many hours/DMs can you do daily, and why our agency?",
+    },
+    "deal": {
+        "emoji": "🎮",
+        "label": "Submit a Game / Deal",
+        "title": "🎮 Submit a Game / Deal",
+        "color": 0x10B981,
+        "style": discord.ButtonStyle.success,
+        "row": 0,
+        "ping_users": [1201397604005724221, 1479080147230527550, 1382710069459812432],
+        "field1_label": "Roblox Game Link",
+        "field1_placeholder": "https://www.roblox.com/games/...",
+        "field2_label": "CCU, Visits & Owner Goal",
+        "field2_placeholder": "Current CCU, visits, D1/ARPDAU (if known), and Sell / Growth Partner / Funding",
+    },
+    "studio": {
+        "emoji": "🏢",
+        "label": "Studio Partnership",
+        "title": "🏢 Studio Partnership Inquiry",
+        "color": 0xE11D48,
+        "style": discord.ButtonStyle.secondary,
+        "row": 0,
+        "ping_users": [1479080147230527550, 1382710069459812432],
+        "field1_label": "Studio Name & Portfolio",
+        "field1_placeholder": "Studio name, group link, website, or notable games...",
+        "field2_label": "Deal Criteria, Budget & Commission",
+        "field2_placeholder": "Min CCU/visits/retention you buy or invest in, typical check size, finder fee...",
+    },
+    "question": {
+        "emoji": "❓",
+        "label": "Scout & General Questions",
+        "title": "❓ Scout & General Question",
+        "color": 0xEC4899,
+        "style": discord.ButtonStyle.secondary,
+        "row": 1,
+        "ping_users": [929680473637146644, 1201397604005724221],
+        "field1_label": "Topic (Scouting / Training / Marketing)",
+        "field1_placeholder": "e.g. Scouting rules, Training, Marketing, Payouts, General...",
+        "field2_label": "Your Question",
+        "field2_placeholder": "Write your question clearly so we can help fast...",
+    },
+    "tech": {
+        "emoji": "⚙️",
+        "label": "Dashy & Tech Support",
+        "title": "⚙️ Dashy & Tech Support",
+        "color": 0x06B6D4,
+        "style": discord.ButtonStyle.primary,
+        "row": 1,
+        "ping_users": [1382710069459812432],
+        "field1_label": "Issue Summary",
+        "field1_placeholder": "Dashy Login / Discord Link / Alerts / Bug / Invite Code...",
+        "field2_label": "Details or Screenshot Notes",
+        "field2_placeholder": "Describe what happened, error messages, or your Dashy username...",
+    },
+    "report": {
+        "emoji": "🚨",
+        "label": "Report a Bad Scout",
+        "title": "🚨 Report a Bad Scout",
+        "color": 0xEF4444,
+        "style": discord.ButtonStyle.danger,
+        "row": 1,
+        "ping_users": [1201397604005724221, 1479080147230527550],
+        "field1_label": "Scout Username / Discord Tag",
+        "field1_placeholder": "Who are you reporting?",
+        "field2_label": "What Happened & Proof / Context",
+        "field2_placeholder": "Describe the issue (spamming devs, stealing leads, faking stats, leaking)...",
+    },
+}
+
+
+def agency_ticket_modal_dict(kind: str) -> dict:
+    """Return raw Discord interaction callback payload (type 9 modal) for an agency ticket category."""
+    spec = AGENCY_TICKET_TYPES.get(kind) or AGENCY_TICKET_TYPES["question"]
+    return {
+        "type": 9,
+        "data": {
+            "custom_id": f"agency:ticket:modal:{kind}",
+            "title": spec["title"][:45],
+            "components": [
+                {
+                    "type": 1,
+                    "components": [{
+                        "type": 4,
+                        "custom_id": "field1",
+                        "label": spec["field1_label"][:45],
+                        "style": 1,
+                        "placeholder": spec["field1_placeholder"][:100],
+                        "required": True,
+                    }],
+                },
+                {
+                    "type": 1,
+                    "components": [{
+                        "type": 4,
+                        "custom_id": "field2",
+                        "label": spec["field2_label"][:45],
+                        "style": 2,
+                        "placeholder": spec["field2_placeholder"][:100],
+                        "required": True,
+                    }],
+                },
+            ],
+        },
+    }
+
+
+class AgencyTicketModal(discord.ui.Modal):
+    def __init__(self, kind: str):
+        spec = AGENCY_TICKET_TYPES.get(kind) or AGENCY_TICKET_TYPES["question"]
+        super().__init__(title=spec["title"][:45], custom_id=f"agency:ticket:modal:{kind}")
+        self.kind = kind
+        self.field1 = discord.ui.TextInput(
+            label=spec["field1_label"][:45],
+            custom_id="field1",
+            style=discord.TextStyle.short,
+            placeholder=spec["field1_placeholder"][:100],
+            required=True,
+        )
+        self.field2 = discord.ui.TextInput(
+            label=spec["field2_label"][:45],
+            custom_id="field2",
+            style=discord.TextStyle.paragraph,
+            placeholder=spec["field2_placeholder"][:100],
+            required=True,
+        )
+        self.add_item(self.field1)
+        self.add_item(self.field2)
+
+    async def on_submit(self, i: discord.Interaction):
+        await handle_agency_ticket_modal(i, self.kind, str(self.field1.value), str(self.field2.value))
+
+
+class AgencyTicketReplyModal(discord.ui.Modal, title="💬 Add Details to Ticket"):
+    reply = discord.ui.TextInput(
+        label="Additional details or message",
+        custom_id="reply",
+        style=discord.TextStyle.paragraph,
+        placeholder="Type your update, links, or reply here...",
+        required=True,
+    )
+
+    def __init__(self):
+        super().__init__(custom_id="agency:ticket:reply_modal")
+
+    async def on_submit(self, i: discord.Interaction):
+        await i.response.send_message(
+            f"💬 **Update from <@{i.user.id}>:**\n{str(self.reply.value)[:1800]}",
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+
+
+class AgencyTicketThreadView(discord.ui.View):
+    def __init__(self, kind: str = "question"):
+        super().__init__(timeout=None)
+        kind = kind if kind in AGENCY_TICKET_TYPES else "question"
+
+        claim_btn = discord.ui.Button(
+            label="Claim Ticket", emoji="🙋", style=discord.ButtonStyle.success, custom_id="agency:ticket:claim"
+        )
+        reply_btn = discord.ui.Button(
+            label="Add Details", emoji="💬", style=discord.ButtonStyle.primary, custom_id="agency:ticket:reply"
+        )
+        ping_btn = discord.ui.Button(
+            label="Ping Staff", emoji="🔔", style=discord.ButtonStyle.secondary, custom_id=f"agency:ticket:ping:{kind}"
+        )
+        close_btn = discord.ui.Button(
+            label="Close Ticket", emoji="🔒", style=discord.ButtonStyle.danger, custom_id="agency:ticket:close"
+        )
+
+        async def _claim_cb(i: discord.Interaction):
+            await handle_agency_ticket_action(i, "agency:ticket:claim")
+
+        async def _reply_cb(i: discord.Interaction):
+            await handle_agency_ticket_action(i, "agency:ticket:reply")
+
+        async def _ping_cb(i: discord.Interaction, k=kind):
+            await handle_agency_ticket_action(i, f"agency:ticket:ping:{k}")
+
+        async def _close_cb(i: discord.Interaction):
+            await handle_agency_ticket_action(i, "agency:ticket:close")
+
+        claim_btn.callback = _claim_cb
+        reply_btn.callback = _reply_cb
+        ping_btn.callback = _ping_cb
+        close_btn.callback = _close_cb
+        for b in (claim_btn, reply_btn, ping_btn, close_btn):
+            self.add_item(b)
+
+
+class AgencyTicketsView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+        for kind in ("apply", "deal", "studio", "question", "tech", "report"):
+            spec = AGENCY_TICKET_TYPES[kind]
+            btn = discord.ui.Button(
+                label=spec["label"],
+                emoji=spec["emoji"],
+                style=spec["style"],
+                custom_id=f"agency:ticket:open:{kind}",
+                row=spec["row"],
+            )
+
+            async def _open_cb(i: discord.Interaction, k=kind):
+                await handle_agency_ticket_action(i, f"agency:ticket:open:{k}")
+
+            btn.callback = _open_cb
+            self.add_item(btn)
+
+
+async def handle_agency_ticket_modal(i: discord.Interaction, kind: str, field1: str, field2: str) -> None:
+    """Create a private ticket thread for the chosen agency category and ping assigned leads."""
+    spec = AGENCY_TICKET_TYPES.get(kind) or AGENCY_TICKET_TYPES["question"]
+    if not i.response.is_done():
+        await i.response.defer(thinking=True, ephemeral=True)
+
+    c = i.client
+    parent_id = int(i.channel_id)
+    uname = getattr(i.user, "display_name", None) or getattr(i.user, "name", "user")
+    th_name = f"{spec['emoji']} {kind}-{uname}"[:90]
+    th_id = None
+    for th_type in (12, 11):  # 12 = PRIVATE_THREAD, 11 = PUBLIC_THREAD fallback
+        try:
+            payload = {"name": th_name, "type": th_type, "auto_archive_duration": 1440}
+            if th_type == 12:
+                payload["invitable"] = False
+            res = await c.http.request(
+                discord.http.Route("POST", "/channels/{channel_id}/threads", channel_id=parent_id),
+                json=payload,
+            )
+            if res and res.get("id"):
+                th_id = int(res["id"])
+                break
+        except Exception as e:
+            print(f"agency ticket thread type={th_type} notice:", repr(e))
+
+    ping_mentions = " ".join(f"<@{uid}>" for uid in spec["ping_users"])
+    emb = discord.Embed(
+        title=spec["title"],
+        color=spec["color"],
+        description=(
+            f"**Opened by:** <@{i.user.id}>\n"
+            f"**Assigned Staff:** {ping_mentions}\n\n"
+            f"Use the buttons below to **Claim**, **Add Details**, **Ping Staff**, or **Close** this ticket."
+        ),
+    )
+    emb.add_field(name=spec["field1_label"], value=(field1 or "—")[:1024], inline=False)
+    emb.add_field(name=spec["field2_label"], value=(field2 or "—")[:1024], inline=False)
+    emb.set_footer(text=f"Category: {kind} • User ID: {i.user.id}")
+
+    view = AgencyTicketThreadView(kind)
+    if th_id:
+        for uid in {int(i.user.id), *[int(u) for u in spec["ping_users"]]}:
+            try:
+                await c.http.request(
+                    discord.http.Route(
+                        "PUT",
+                        "/channels/{channel_id}/thread-members/{user_id}",
+                        channel_id=th_id,
+                        user_id=uid,
+                    )
+                )
+            except Exception:
+                pass
+        dest = c.get_partial_messageable(th_id)
+        await dest.send(
+            content=f"{spec['emoji']} **New Ticket** from <@{i.user.id}> — {ping_mentions}",
+            embed=emb,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+        await i.followup.send(f"🎫 Ticket opened: <#{th_id}>", ephemeral=True)
+    else:
+        await i.followup.send(
+            content=f"{spec['emoji']} {ping_mentions}",
+            embed=emb,
+            view=view,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
+        )
+
+
+async def handle_agency_ticket_action(i: discord.Interaction, cid: str) -> None:
+    """Handle button clicks for the agency ticket hub and ticket threads."""
+    if cid.startswith("agency:ticket:open:"):
+        kind = cid.split(":", 3)[3]
+        return await i.response.send_modal(AgencyTicketModal(kind))
+    if cid == "agency:ticket:reply":
+        return await i.response.send_modal(AgencyTicketReplyModal())
+    if cid == "agency:ticket:claim":
+        msg = f"✅ **Ticket Claimed** by <@{i.user.id}> — they are handling this ticket now!"
+        if i.response.is_done():
+            await i.followup.send(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        else:
+            await i.response.send_message(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        return
+    if cid.startswith("agency:ticket:ping:"):
+        kind = cid.split(":", 3)[3]
+        spec = AGENCY_TICKET_TYPES.get(kind) or AGENCY_TICKET_TYPES["question"]
+        ping_mentions = " ".join(f"<@{uid}>" for uid in spec["ping_users"])
+        msg = f"🔔 {ping_mentions} — <@{i.user.id}> requested attention on this **{spec['label']}** ticket!"
+        if i.response.is_done():
+            await i.followup.send(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        else:
+            await i.response.send_message(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        return
+    if cid == "agency:ticket:close":
+        msg = f"🔒 **Ticket Closed** by <@{i.user.id}>. Archiving & locking this thread."
+        if i.response.is_done():
+            await i.followup.send(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        else:
+            await i.response.send_message(msg, allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False))
+        try:
+            await i.client.http.request(
+                discord.http.Route("PATCH", "/channels/{channel_id}", channel_id=i.channel_id),
+                json={"archived": True, "locked": True},
+            )
+        except Exception as e:
+            print("agency close ticket archive notice:", repr(e))
+        return
+
+
 # ---------------- panels + role sync ----------------
 async def _ensure_panel(client: discord.Client, channel_id: int, marker: str, embed, view) -> None:
     ch = client.get_channel(channel_id) or await client.fetch_channel(channel_id)
@@ -554,6 +888,9 @@ async def on_ready(client: discord.Client) -> None:
         client.add_view(WelcomeView())
         client.add_view(TicketsView())
         client.add_view(TicketThreadView())
+        client.add_view(AgencyTicketsView())
+        for kind in AGENCY_TICKET_TYPES:
+            client.add_view(AgencyTicketThreadView(kind))
         client._hub_views = True
     await ensure_panels(client)
     if not role_sync.is_running():
