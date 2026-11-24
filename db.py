@@ -523,13 +523,28 @@ def is_dismissed(uid: int) -> bool:
 
 
 def _lim():
-    return (config.MAX_VISITS, config.MIN_VISITS, config.MIN_CCU)
+    return (config.MAX_VISITS, config.MIN_VISITS, config.MIN_CCU, float(getattr(config, "MIN_EFF", 1.5) or 0.0))
 
 
 def leads(status=None):
     # Per-lead lookups through the primary key and snap_idx. The old form scanned every snapshot row
     # (400k+) on each call, which took over a second and stalled the whole site under load.
     bounds_sql = """
+        NOT EXISTS (SELECT 1 FROM games_cache gc WHERE gc.universe_id = l.universe_id
+                    AND (gc.visits > ? OR gc.visits < ? OR gc.ccu < ? OR (gc.visits > 0 AND (gc.ccu * 1000.0 / gc.visits) < ?)))
+        AND NOT (
+            NOT EXISTS (SELECT 1 FROM games_cache gc2 WHERE gc2.universe_id = l.universe_id)
+            AND EXISTS (
+                SELECT 1 FROM (
+                    SELECT s.visits, s.ccu FROM snapshots s
+                    WHERE s.universe_id = l.universe_id
+                    ORDER BY s.ts DESC, s.rowid DESC LIMIT 1
+                ) z
+                WHERE z.visits > ? OR z.visits < ? OR z.ccu < ? OR (z.visits > 0 AND (z.ccu * 1000.0 / z.visits) < ?)
+            )
+        )
+    """
+    active_bounds_sql = """
         NOT EXISTS (SELECT 1 FROM games_cache gc WHERE gc.universe_id = l.universe_id
                     AND (gc.visits > ? OR gc.visits < ? OR gc.ccu < ?))
         AND NOT (
@@ -544,21 +559,24 @@ def leads(status=None):
             )
         )
     """
+    no_eff_lim = (config.MAX_VISITS, config.MIN_VISITS, config.MIN_CCU)
     if status and status not in ("all", "active"):
+        use_sql = bounds_sql if status == "new" else active_bounds_sql
+        lim = _lim() if status == "new" else no_eff_lim
         rows = DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
             WHERE l.status=?
-              AND {bounds_sql}
+              AND {use_sql}
             ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
-        """, (status, *_lim(), *_lim())).fetchall()
+        """, (status, *lim, *lim)).fetchall()
     elif status == "all":
         rows = DB.execute(f"""
             SELECT l.universe_id, l.name, l.score, l.status
             FROM leads l
-            WHERE {bounds_sql}
+            WHERE {active_bounds_sql}
             ORDER BY l.score DESC, l.updated_ts DESC LIMIT 200
-        """, (*_lim(), *_lim())).fetchall()
+        """, (*no_eff_lim, *no_eff_lim)).fetchall()
     else:
         # Active scouting/outreach pipeline: exclude contacted, bad, declined, dealt, and rejected/dismissed games
         rows = DB.execute(f"""

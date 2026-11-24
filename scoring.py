@@ -94,6 +94,12 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
         decline = dead_check(ccu, visits)
 
     if not decline:
+        min_eff = float(getattr(config, "MIN_EFF", 1.5) or 0.0)
+        eff = (ccu / (visits / 1000.0)) if visits else 0.0
+        if min_eff > 0 and (not visits or eff < min_eff):
+            decline = f"Low CCU/visits ratio ({eff:.2f}/1K < {min_eff:.1f}/1K min)"
+
+    if not decline:
         if ratio >= config.RATIO_HOT:
             reasons.append(f"🔥 Exploding: {ratio:,.0f} CCU per 1M visits")
         elif ratio >= config.RATIO_GOOD:

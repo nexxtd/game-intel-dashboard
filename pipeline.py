@@ -504,8 +504,10 @@ def board(queue_size: int = 15, sort: str = "fit", user_id: int | None = None) -
                                           f"{o.get('notes') or ''} {o.get('offer') or ''}")}
         if status == "new":
             # Drop leads outside Settings limits or blocked by content policy
+            min_eff = float(getattr(config, "MIN_EFF", 1.5) or 0.0)
+            eff_ok = not min_eff or (info["visits"] > 0 and (info["ccu"] / (info["visits"] / 1000.0)) >= min_eff)
             if info["visits"] and not (config.MIN_VISITS <= info["visits"] <= config.MAX_VISITS
-                                       and info["ccu"] >= config.MIN_CCU):
+                                       and info["ccu"] >= config.MIN_CCU and eff_ok):
                 continue
             if config.check_blocked(info["name"], g.get("description") or "")[0]:
                 continue

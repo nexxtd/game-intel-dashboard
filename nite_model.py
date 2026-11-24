@@ -1043,17 +1043,24 @@ def score(g: dict) -> dict:
 
 def picks(games: list[dict], n: int = 30, sort: str = "payout") -> list[dict]:
     ensure_trained()
+    rejected_set = db.all_rejected_uids()
+    leads_map = {r[0]: r for r in DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()}
+    min_eff = float(getattr(config, "MIN_EFF", 1.5) or 0.0)
     labelled = {r[0] for r in DB.execute("SELECT universe_id FROM nite_labels")}
     out = []
     for g in games:
         uid = g.get("id")
-        if not uid or db.is_dismissed(uid) or db.is_game_rejected(uid):
+        if not uid or uid in rejected_set:
             continue
-        if (g.get("visits") or 0) > config.MAX_VISITS:
+        v = g.get("visits") or 0
+        ccu = _ccu_of(g)
+        if v > config.MAX_VISITS:
+            continue
+        if min_eff > 0 and (not v or (ccu / (v / 1000.0)) < min_eff):
             continue
         if config.check_blocked(g.get("name", ""), g.get("description", ""))[0]:
             continue
-        lead = db.get_lead(uid)
+        lead = leads_map.get(uid)
         if lead and lead[3] not in ("new",):
             continue
         s = score(g)
@@ -1061,8 +1068,8 @@ def picks(games: list[dict], n: int = 30, sort: str = "payout") -> list[dict]:
             "id": uid,
             "name": g.get("name"),
             "placeId": g.get("rootPlaceId"),
-            "ccu": g.get("playing") or 0,
-            "visits": g.get("visits") or 0,
+            "ccu": ccu,
+            "visits": v,
             "creator": (g.get("creator") or {}).get("name"),
             "genre": g.get("genre_l1") or g.get("genre"),
             "queued": bool(lead),
@@ -1081,11 +1088,19 @@ def picks(games: list[dict], n: int = 30, sort: str = "payout") -> list[dict]:
 def next_to_label(games: list[dict]) -> dict | None:
     """Pick the unlabelled Nite-eligible game the Nite AI is least certain about."""
     ensure_trained()
+    rejected_set = db.all_rejected_uids()
+    min_eff = float(getattr(config, "MIN_EFF", 1.5) or 0.0)
     labelled = {r[0] for r in DB.execute("SELECT universe_id FROM nite_labels")}
     best, best_gap = None, 99.0
     for g in games:
         uid = g.get("id")
-        if not uid or uid in labelled or db.is_dismissed(uid) or db.is_game_rejected(uid):
+        if not uid or uid in labelled or uid in rejected_set:
+            continue
+        v = g.get("visits") or 0
+        ccu = _ccu_of(g)
+        if v > config.MAX_VISITS:
+            continue
+        if min_eff > 0 and (not v or (ccu / (v / 1000.0)) < min_eff):
             continue
         if config.check_blocked(g.get("name", ""), g.get("description", ""))[0]:
             continue

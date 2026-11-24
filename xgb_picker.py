@@ -16,12 +16,14 @@ Vercel doesn't install XGBoost and doesn't need to.
     python xgb_picker.py force    train and switch on anyway
     python xgb_picker.py off      switch it off
 """
+import importlib.util
 import itertools
 import json
 import math
 import os
 import random
 import struct
+import threading
 import time
 
 SETTING = "picker_xgb"
@@ -44,15 +46,14 @@ DEFAULT_CONFIG = {
     "notes": "",                  # the loop's own notes on why it changed things
 }
 
-_MODEL = {"m": None, "loaded": 0.0}
+_MODEL = {"m": None, "loaded": 0.0, "syncing": False}
+_AVAIL = {"v": None}
 
 
 def available() -> bool:
-    try:
-        import xgboost  # noqa: F401
-        return True
-    except Exception:
-        return False
+    if _AVAIL["v"] is None:
+        _AVAIL["v"] = importlib.util.find_spec("xgboost") is not None
+    return _AVAIL["v"]
 
 
 # ---------------- storage: Turso when configured, else the local settings table ----------------
@@ -76,16 +77,8 @@ def _turso():
     return t
 
 
-def _get(table_or_setting: tuple[str, str]):
+def _get_local(table_or_setting: tuple[str, str]):
     table, setting = table_or_setting
-    t = _turso()
-    if t:
-        try:
-            r = t.execute(f"SELECT json FROM {table} WHERE id = 1").fetchone()
-            if r:
-                return json.loads(r[0])
-        except Exception as e:
-            print(f"xgb_picker: couldn't read {table} from Turso:", e)
     import db
     try:
         v = json.loads(db.get_setting(setting) or "null")
@@ -99,6 +92,19 @@ def _get(table_or_setting: tuple[str, str]):
         except Exception:
             v = None
     return v
+
+
+def _get(table_or_setting: tuple[str, str]):
+    table, _ = table_or_setting
+    t = _turso()
+    if t:
+        try:
+            r = t.execute(f"SELECT json FROM {table} WHERE id = 1").fetchone()
+            if r:
+                return json.loads(r[0])
+        except Exception as e:
+            print(f"xgb_picker: couldn't read {table} from Turso:", e)
+    return _get_local(table_or_setting)
 
 
 def _put(table_or_setting: tuple[str, str], value) -> None:
@@ -202,15 +208,58 @@ def predict(x: dict, m: dict | None = None) -> float | None:
     return 1.0 / (1.0 + math.exp(-max(-35.0, min(35.0, z))))
 
 
+def _refresh_from_turso_bg() -> None:
+    if _MODEL["syncing"]:
+        return
+    _MODEL["syncing"] = True
+
+    def _run():
+        try:
+            t = _turso()
+            if not t:
+                return
+            r = t.execute(f"SELECT json FROM {_MODEL_AT[0]} WHERE id = 1").fetchone()
+            if not r:
+                return
+            m = json.loads(r[0])
+            old = _MODEL["m"]
+            if not (old and m and old.get("trained_ts") == m.get("trained_ts") and old.get("active") == m.get("active")):
+                _MODEL["m"] = m
+            _MODEL["loaded"] = time.time()
+        except Exception:
+            pass
+        finally:
+            _MODEL["syncing"] = False
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def model() -> dict | None:
-    """The live model (re-read every RELOAD_S so a running site picks up what the loop publishes)."""
-    if time.time() - _MODEL["loaded"] > RELOAD_S:
-        m = _get(_MODEL_AT)
-        old = _MODEL["m"]
-        if not (old and m and old.get("trained_ts") == m.get("trained_ts") and old.get("active") == m.get("active")):
-            _MODEL["m"] = m
-        _MODEL["loaded"] = time.time()
+    """The live model (instant local load on cold start; Turso check in background every RELOAD_S)."""
+    now = time.time()
+    if _MODEL["loaded"] == 0.0:
+        local_m = _get_local(_MODEL_AT)
+        if local_m is not None:
+            _MODEL["m"] = local_m
+            _MODEL["loaded"] = now
+            _refresh_from_turso_bg()
+            return _MODEL["m"]
+    if now - _MODEL["loaded"] > RELOAD_S:
+        if _MODEL["m"] is not None:
+            _MODEL["loaded"] = now
+            _refresh_from_turso_bg()
+        else:
+            m = _get(_MODEL_AT)
+            old = _MODEL["m"]
+            if not (old and m and old.get("trained_ts") == m.get("trained_ts") and old.get("active") == m.get("active")):
+                _MODEL["m"] = m
+            _MODEL["loaded"] = now
     return _MODEL["m"]
+
+
+def version() -> tuple:
+    m = model()
+    return (m.get("trained_ts"), m.get("active")) if m else (None, None)
 
 
 def info() -> dict:

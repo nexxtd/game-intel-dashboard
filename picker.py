@@ -945,12 +945,18 @@ def score(g: dict) -> dict:
     }
 
 
-def _filtered_games(games: list[dict]):
+def _filtered_games(games: list[dict], rejected_set: set | None = None):
+    rej = db.all_rejected_uids() if rejected_set is None else rejected_set
+    min_eff = float(getattr(config, "MIN_EFF", 1.5) or 0.0)
     for g in games:
         uid = g.get("id")
-        if not uid or db.is_dismissed(uid) or db.is_game_rejected(uid):
+        if not uid or uid in rej:
             continue
-        if (g.get("visits") or 0) > config.MAX_VISITS:
+        v = g.get("visits") or 0
+        ccu = g.get("playing") or 0
+        if v > config.MAX_VISITS:
+            continue
+        if min_eff > 0 and (not v or (ccu / (v / 1000.0)) < min_eff):
             continue
         is_blk, _ = config.check_blocked(g.get("name", ""), g.get("description", ""))
         if is_blk:
@@ -960,12 +966,14 @@ def _filtered_games(games: list[dict]):
 
 def picks(games: list[dict], n: int = 30, sort: str = "payout") -> list[dict]:
     ensure_trained()
+    rejected_set = db.all_rejected_uids()
+    leads_map = {r[0]: r for r in DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()}
     labelled = {r[0] for r in DB.execute("SELECT universe_id FROM picker_labels WHERE source NOT IN ('claude', 'ai_guide')")} | \
                {r[0] for r in DB.execute("SELECT universe_id FROM feedback")}
     out = []
-    for g in _filtered_games(games):
+    for g in _filtered_games(games, rejected_set=rejected_set):
         uid = g["id"]
-        lead = db.get_lead(uid)
+        lead = leads_map.get(uid)
         if lead and lead[3] not in ("new",):
             continue
         s = score(g)
@@ -993,10 +1001,11 @@ def picks(games: list[dict], n: int = 30, sort: str = "payout") -> list[dict]:
 def next_to_label(games: list[dict]) -> dict | None:
     """Pick the unlabelled game the model is least certain about (active learning)."""
     ensure_trained()
+    rejected_set = db.all_rejected_uids()
     labelled = {r[0] for r in DB.execute("SELECT universe_id FROM picker_labels WHERE source NOT IN ('claude', 'ai_guide')")} | \
                {r[0] for r in DB.execute("SELECT universe_id FROM feedback")}
     best, best_gap = None, 99.0
-    for g in _filtered_games(games):
+    for g in _filtered_games(games, rejected_set=rejected_set):
         uid = g["id"]
         if uid in labelled:
             continue
@@ -1028,9 +1037,13 @@ _SCORE_CACHE: dict = {}
 
 
 def score(g: dict) -> dict:
+    try:
+        import xgb_picker
+        xv = xgb_picker.version()
+    except Exception:
+        xv = (None, None)
     key = (g.get("id"), g.get("playing"), g.get("visits"), g.get("updated"), g.get("favoritedCount"),
-           g.get("name"), STATE.get("trained_ts"), len(STATE.get("weights") or {}), _xgb_info().get("trained_ts"),
-           _xgb_info().get("active"))
+           g.get("name"), STATE.get("trained_ts"), len(STATE.get("weights") or {}), xv[0], xv[1])
     hit = _SCORE_CACHE.get(key)
     if hit is None:
         if len(_SCORE_CACHE) > 20000:

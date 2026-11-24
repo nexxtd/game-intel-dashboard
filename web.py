@@ -71,6 +71,25 @@ async def api_status(request: web.Request) -> web.Response:
     })
 
 
+def _bg_sync(uids: list[int], max_age: float = 45.0) -> None:
+    """Trigger background live-stats sync without blocking HTTP responses."""
+    clean = [int(u) for u in (uids or ()) if u]
+    if not clean:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+
+    async def _run():
+        try:
+            await sniper.sync_live_games(rbx, clean[:50], max_age=max_age)
+        except Exception:
+            pass
+
+    loop.create_task(_run())
+
+
 async def api_games(request: web.Request) -> web.Response:
     view = request.query.get("view", "rare")
     if view not in sniper.VIEWS:
@@ -98,30 +117,41 @@ async def api_games(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
     filtered = sniper.apply(view, games, sort=sort)
     if filtered:
-        cand_uids = [item[0]["id"] for item in filtered[:100] if item[0].get("id")]
-        await sniper.sync_live_games(rbx, cand_uids, max_age=25.0)
-        games = await sniper.pool(rbx)
-        filtered = sniper.apply(view, games, sort=sort)
+        _bg_sync([item[0]["id"] for item in filtered[:50] if item[0].get("id")], max_age=45.0)
     rejected_set = db.all_rejected_uids()
+    leads_map = {
+        r[0]: r for r in db.DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()
+    }
 
-    all_qualifying = []
+    qualifying = []
     for item in filtered:
         g = item[0]
-        if g["id"] in rejected_set or db.is_game_rejected(g["id"]) or sniper.blocked(g, rejected_set=rejected_set):
+        uid = g["id"]
+        if uid in rejected_set or sniper.blocked(g, rejected_set=rejected_set):
             continue
-        ccu = g.get("playing") or 0
         v = g.get("visits") or 0
         if v > config.MAX_VISITS or sniper.below_floor(g):
             continue
-        lead = db.get_lead(g["id"])
+        lead = leads_map.get(uid)
         if not show_contacted and lead and lead[3] == "contacted":
             continue
+        qualifying.append((item, lead))
 
+    total_qualifying = len(qualifying)
+    total_pages = (total_qualifying + page_size - 1) // page_size if total_qualifying else 1
+    if total_pages > 0 and page > total_pages:
+        page = ((page - 1) % total_pages) + 1
+
+    start_idx = (page - 1) * page_size
+    page_items = qualifying[start_idx:start_idx + page_size]
+
+    out = []
+    for item, lead in page_items:
+        g = item[0]
         e = item[1]
         gr = item[2] if len(item) > 2 else 0
         lr = sniper.like_ratio_of(g["id"])
 
-        # Quick summary for the grid
         row = {
             "id": g["id"],
             "name": g.get("name", "Unknown"),
@@ -149,15 +179,7 @@ async def api_games(request: web.Request) -> web.Response:
                 row["nite_why"] = ns["why"][:2]
             except Exception:
                 pass
-        all_qualifying.append(row)
-
-    total_qualifying = len(all_qualifying)
-    total_pages = (total_qualifying + page_size - 1) // page_size if total_qualifying else 1
-    if total_pages > 0 and page > total_pages:
-        page = ((page - 1) % total_pages) + 1
-
-    start_idx = (page - 1) * page_size
-    out = all_qualifying[start_idx:start_idx + page_size]
+        out.append(row)
 
     return web.json_response({
         "view": view,
@@ -923,10 +945,11 @@ async def _xgb_auto():
 async def api_picks(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
     flt = request.query.get("filter", "").strip().lower()
+    rejected_set = db.all_rejected_uids()
     _FLT = {
-        "increates": lambda gs: [g for g in gs if sniper.increates_ok(g, require_snapshots=True)[0]],
-        "indigo": lambda gs: [g for g in gs if sniper.indigo_ok(g) and not sniper.blocked(g)],
-        "nite": lambda gs: [g for g in gs if sniper.nite_ok(g) and not sniper.blocked(g)],
+        "increates": lambda gs: [g for g in gs if g.get("id") not in rejected_set and sniper.increates_ok(g, require_snapshots=True)[0]],
+        "indigo": lambda gs: [g for g in gs if sniper.indigo_ok(g) and not sniper.blocked(g, rejected_set=rejected_set)],
+        "nite": lambda gs: [g for g in gs if sniper.nite_ok(g) and not sniper.blocked(g, rejected_set=rejected_set)],
     }
     _flt_games = _FLT.get(flt, lambda gs: gs)
     try:
@@ -937,30 +960,13 @@ async def api_picks(request: web.Request) -> web.Response:
     if flt == "nite":
         import nite_model
         nite_model.ensure_trained()
-        initial_rows = nite_model.picks(_flt_games(games), min(100, n + 20), sort_mode)
-    else:
-        picker.ensure_trained()
-        initial_rows = picker.picks(_flt_games(games), min(100, n + 20), sort_mode)
-    cand_ids = [int(r.get("id") or r.get("uid")) for r in initial_rows if (r.get("id") or r.get("uid"))]
-    if cand_ids:
-        live_map = await sniper.sync_live_games(rbx, cand_ids[:50], max_age=25.0)
-        games = await sniper.pool(rbx)
-        if live_map:
-            games = [live_map.get(g.get("id"), g) for g in games]
-    if flt == "nite":
         rows = nite_model.picks(_flt_games(games), n, sort_mode)
     else:
+        picker.ensure_trained()
         rows = picker.picks(_flt_games(games), n, sort_mode)
-    # If re-ranking promoted rows beyond the first 50, sync any remaining stale rows and re-score once
-    extra_ids = [int(r["id"]) for r in rows if r.get("id") and r["id"] not in set(cand_ids[:50])]
-    if extra_ids:
-        live_extra = await sniper.sync_live_games(rbx, extra_ids[:50], max_age=25.0)
-        if live_extra:
-            games = [live_extra.get(g.get("id"), g) for g in (await sniper.pool(rbx))]
-            if flt == "nite":
-                rows = nite_model.picks(_flt_games(games), n, sort_mode)
-            else:
-                rows = picker.picks(_flt_games(games), n, sort_mode)
+    cand_ids = [int(r.get("id") or r.get("uid")) for r in rows if (r.get("id") or r.get("uid"))]
+    if cand_ids:
+        _bg_sync(cand_ids[:50], max_age=45.0)
     st = nite_model.status() if flt == "nite" else picker.status()
     return web.json_response({"status": st, "picks": rows, "pool": len(games), "filter": flt})
 
@@ -1018,21 +1024,17 @@ async def api_picks_next(request: web.Request) -> web.Response:
     flt = request.query.get("filter", "").strip().lower()
     if flt == "nite":
         import nite_model
-        nite_games = [g for g in games if sniper.nite_ok(g) and not sniper.blocked(g)]
+        rejected_set = db.all_rejected_uids()
+        nite_games = [g for g in games if sniper.nite_ok(g) and not sniper.blocked(g, rejected_set=rejected_set)]
         nxt = nite_model.next_to_label(nite_games)
         nxt_uid = (nxt.get("id") or nxt.get("uid")) if nxt else None
         if nxt_uid:
-            await sniper.sync_live_games(rbx, [int(nxt_uid)], max_age=20.0)
-            games = await sniper.pool(rbx)
-            nite_games = [g for g in games if sniper.nite_ok(g) and not sniper.blocked(g)]
-            nxt = nite_model.next_to_label(nite_games)
+            _bg_sync([int(nxt_uid)], max_age=30.0)
         return web.json_response({"game": nxt, "status": nite_model.status()})
     nxt = picker.next_to_label(games)
     nxt_uid = (nxt.get("id") or nxt.get("uid")) if nxt else None
     if nxt_uid:
-        await sniper.sync_live_games(rbx, [int(nxt_uid)], max_age=20.0)
-        games = await sniper.pool(rbx)
-        nxt = picker.next_to_label(games)
+        _bg_sync([int(nxt_uid)], max_age=30.0)
     return web.json_response({"game": nxt, "status": picker.status()})
 
 
@@ -1476,7 +1478,7 @@ async def api_desk(request: web.Request) -> web.Response:
         ).fetchall()
     ]
     if active_uids:
-        await sniper.sync_live_games(rbx, active_uids, max_age=25.0)
+        _bg_sync(active_uids[:50], max_age=45.0)
     return web.json_response(pipeline.board(queue_size=n, sort=sort, user_id=_user_id(request)))
 
 
@@ -2030,8 +2032,8 @@ async def _auth_middleware(request: web.Request, handler):
 # seconds. Any change (a POST to /api/..., or marks pulled from the cloud) clears it at once, so
 # nobody sees their own click "not stick".
 _READ_TTL = {
-    "/api/desk": 5, "/api/leads": 5, "/api/watch": 5, "/api/status": 3, "/api/games": 10,
-    "/api/claude": 10, "/api/picks": 10, "/api/deals": 10, "/api/training": 10,
+    "/api/desk": 5, "/api/leads": 5, "/api/watch": 5, "/api/status": 3, "/api/games": 20,
+    "/api/claude": 10, "/api/picks": 20, "/api/picks/next": 20, "/api/deals": 10, "/api/training": 10,
     "/api/settings": 15, "/api/views": 15, "/api/alerts": 15,
 }
 # Answers that differ per person (claimed games, own notes/deals/DM counts) are cached per person

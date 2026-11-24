@@ -75,6 +75,7 @@ ROBLOX_API_KEY = os.getenv("ROBLOX_API_KEY", "").strip()
 MIN_CCU = 300                 # strictly 300+ CCU
 MIN_VISITS = 100_000          # strictly 100K+ Visits
 MAX_VISITS = 999_999          # strictly LESS THAN 1M visits (target: 100K - 999,999)
+MIN_EFF = 1.5                 # strictly 1.5+ CCU per 1K visits (1,500+ CCU per 1M visits)
 MIN_HR_D1 = 0.15              # Home Recommendations D1 Retention above 15%+
 MIN_HR_ARPDAU = 0.50          # Home Recommendations ARPDAU 0.5+
 RATIO_HOT = 1000              # new & exploding
@@ -176,6 +177,7 @@ SETTINGS = {
     "MIN_CCU":             (int,   "Minimum CCU", "Games below this are never shown.", "What counts as a lead"),
     "MIN_VISITS":          (int,   "Minimum total visits", "", "What counts as a lead"),
     "MAX_VISITS":          (int,   "Maximum total visits", "The guide accepts big old games too (e.g. 4000 CCU / 25M). Raise this to include them; the dead-game check still filters dying ones.", "What counts as a lead"),
+    "MIN_EFF":             (float, "Minimum CCU per 1K visits", "Games with a lower CCU-to-visits ratio (e.g. 1.5 = 1,500 CCU per 1M visits) are automatically removed from all feeds and queues.", "What counts as a lead"),
     "DEAD_CHECK":          (bool,  "Dead-game filter (golden ratio)", "Auto-declines games with too few players for their size.", "What counts as a lead"),
     "EXTRA_BLOCKED":       (str,   "Extra blocked words", "Comma-separated. Any game whose name contains one is auto-declined.", "What counts as a lead"),
     "SCAN_INTERVAL_MIN":   (int,   "Auto-scan every (minutes)", "Discord bot only; takes effect after restart.", "Scanning"),
