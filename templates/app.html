@@ -996,6 +996,9 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
   .page-h { flex-wrap: wrap; align-items: flex-start; }
 }
 
+.mr-act { margin-left: 6px; }
+@media (max-width: 760px) { .mr-act span { display: none; } .mr-act { width: 34px; padding: 0; } }
+.tact .btn-g span { display: inline; }
 /* ---- MOTION v7 ---- */
 :root { --out: cubic-bezier(.16,1,.3,1); --snap: cubic-bezier(.34,1.56,.64,1); --std: cubic-bezier(.4,0,.2,1); }
 /* page transitions: only the content area moves, the sidebar/tab bar stay put */
@@ -2150,6 +2153,7 @@ function gamesList() {
       <div class="tact">
         <button class="btn btn-s btn-sm" title="Quick check &amp; contacts" onclick="checkGame(${g.id}, this)">${ic(open ? 'x' : 'eye', 14)}<span>${open ? 'Close' : 'Check'}</span></button>
         ${st ? '' : `<button class="btn btn-p btn-sm" onclick="queueGame(${g.id}, this)">${ic('plus', 14)}Queue</button>`}
+        ${st === 'contacted' ? '<span class="pill g">' + ic('check', 12) + 'Contacted</span>' : `<button class="btn btn-g btn-sm" title="I already messaged this owner" onclick="markContacted(${g.id}, this)">${ic('check', 14)}<span>Contacted</span></button>`}
         <button class="btn btn-q btn-sm icon-only" title="More actions" onclick="rowMenu(event, ${g.id}, ${st === 'contacted'})"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
       </div></div>
       ${open ? `<div class="detail">${verdictBox(S.checks[g.id])}${contactBox(g.id)}${otherGames(S.checks[g.id].other_games)}
@@ -4007,7 +4011,8 @@ pHome = function () {
   const kpi = (v, l, sub, act) => '<button class="kpi" onclick="' + act + '"><span class="kpi-l">' + l + '</span><span class="kpi-v num">' + v + '</span><span class="kpi-s">' + sub + '</span></button>';
   const picks = (P?.picks || []).slice(0, 5).map(g => '<div class="mini-row" data-uid="' + g.id + '">' + thumb(g.id) +
       '<div class="mr-main"><a class="tname">' + esc(g.name) + '</a><div class="tsub num">' + fmt(g.ccu) + ' playing · ' + short(g.visits) + ' visits</div></div>' +
-      '<span class="score ' + (g.ai_score >= 70 ? 'hi' : '') + '">' + g.ai_score + '</span></div>').join('')
+      '<span class="score ' + (g.ai_score >= 70 ? 'hi' : '') + '">' + g.ai_score + '</span>' +
+      '<button class="btn btn-g btn-sm mr-act" title="I already messaged this owner" onclick="event.stopPropagation();markContacted(' + g.id + ', this)">' + ic('check', 14) + '<span>Contacted</span></button></div>').join('')
     || '<div class="empty small">No picks yet. Open Discover and run a scan.</div>';
   const bo = W ? W.breakouts_24h : 0;
   return '<div class="page-h"><div><h1>' + hi + (name && name !== 'Your Name' ? ', ' + esc(name) : '') + '</h1>' +
@@ -4178,8 +4183,7 @@ function rowMenu(ev, uid, contacted) {
   ev.stopPropagation(); closeRowMenu();
   const b = ev.currentTarget.getBoundingClientRect();
   const m = document.createElement('div'); m.id = 'row-menu'; m.className = 'menu';
-  m.innerHTML = (contacted ? '' : '<button onclick="closeRowMenu();markContacted(' + uid + ', null)">' + ic('check', 15) + 'Mark contacted</button>') +
-    '<button onclick="closeRowMenu();skipGame(' + uid + ', null)">' + ic('skip', 15) + 'Skip for now</button>' +
+  m.innerHTML = '<button onclick="closeRowMenu();skipGame(' + uid + ', null)">' + ic('skip', 15) + 'Skip for now</button>' +
     '<button onclick="closeRowMenu();goodPick(' + uid + ')">' + ic('star', 15) + 'Good pick</button>' +
     '<div class="menu-sep"></div>' +
     '<button class="danger" onclick="closeRowMenu();badPick(' + uid + ')">' + ic('x', 15) + 'Bad pick · hide it</button>';
@@ -4352,6 +4356,13 @@ async function _netGet(url, raw) {
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') {
   addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}));
+}
+{
+  const _mc = markContacted;
+  markContacted = async function (uid, btn) {
+    await _mc(uid, btn);
+    if (S.picks?.picks) { S.picks.picks = S.picks.picks.filter(p => p.id !== uid); if (S.page === 'home') render(); }
+  };
 }
 // ===================== SPEED (end) =====================
 
