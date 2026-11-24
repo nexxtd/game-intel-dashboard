@@ -980,6 +980,13 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
   .seg-lg button { flex: 1 0 auto; padding: 0 12px; }
   .otabs-row .sort-sel { width: 100%; }
   .sub-page > .page-h p { font-size: 13px !important; }
+  .mobile-nav { padding: 8px 6px calc(10px + env(safe-area-inset-bottom)) !important; }
+  .mobile-nav .nav { gap: 5px !important; padding: 8px 0 6px !important; font-size: 12.5px !important; font-weight: 550 !important; min-height: 64px; border-radius: 14px !important; position: relative; }
+  .mobile-nav .nav svg.i { width: 27px !important; height: 27px !important; stroke-width: 1.9; }
+  .mobile-nav .nav.on { background: var(--panel-2) !important; }
+  .mobile-nav .nav.on svg.i { color: var(--accent-hi); }
+  .mobile-nav .nav .badge { position: absolute !important; top: 4px !important; left: 50% !important; margin: 0 0 0 8px !important; height: 18px !important; min-width: 18px !important; font-size: 10.5px !important; }
+  .wrap { padding-bottom: 130px !important; }
   .src-tabs ~ .page-h h1 { font-size: 17px !important; }
   .fsel { flex: 1 1 auto; }
   .page-h { flex-wrap: wrap; align-items: flex-start; }
