@@ -250,6 +250,11 @@
           <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-300 font-mono">No Egg/UGC</span>
           <span id="tab-alert-indigo" class="hidden text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
         </button>
+        <button onclick="setView('nite')" class="tab-btn px-3 py-2 rounded-xl flex items-center gap-1.5 whitespace-nowrap text-xs font-medium transition-all" data-tab="nite">
+          <span>🌙 Nite Studio</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-300 font-mono">≤120d</span>
+          <span id="tab-alert-nite" class="hidden text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold" title="Discord Alerts Active">🔔 ON</span>
+        </button>
         <button onclick="setView('gems')" class="tab-btn px-3 py-2 rounded-xl flex items-center gap-1.5 whitespace-nowrap text-xs font-medium transition-all" data-tab="gems">
           <span>🪙 Mid-Size</span>
           <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-300 font-mono">500K-1M</span>
@@ -797,6 +802,7 @@
       rising: "📈 Rising Fast: CCU jumped +30% or more in the last 24h (300+ CCU, 100K–1M visits).",
       increates: "🏢 Increates: Stable 30+ days old, 1.0+ CCU/1K visits (no bad ratios or CCU floor), fun & growing (no slop eggs, RNG, brainrot, or steal-a).",
       indigo: "🟣 Indigo: Healthy active games (min 0.6 CCU/1K visits) as long as they are not Egg, UGC, or Incrementals.",
+      nite: "🌙 Nite Studio: Modeled on 36 Nite Studio acquisitions (10+ CCU, 2.5K–750K visits, ≤120d old, 0.25+ CCU/1K visits).",
       gems: "🪙 Mid-Size Gems: 500K–999K visits with 300+ CCU.",
     };
 
@@ -809,6 +815,7 @@
       rising: "Rising Fast",
       increates: "Increates",
       indigo: "Indigo",
+      nite: "Nite Studio",
       gems: "Mid-Size Gems"
     };
 
@@ -828,7 +835,7 @@
     }
 
     function updateAnnounceUI() {
-      ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'gems'].forEach(v => {
+      ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'nite', 'gems'].forEach(v => {
         const badge = document.getElementById('tab-alert-' + v);
         if (badge) {
           if (alertViews.includes(v)) {
@@ -844,7 +851,7 @@
       const icon = document.getElementById('announce-toggle-icon');
       if (!btn || !text) return;
 
-      const isSniperView = ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'gems'].includes(currentTab);
+      const isSniperView = ['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'nite', 'gems'].includes(currentTab);
       if (!isSniperView) {
         btn.classList.add('hidden');
         return;
@@ -866,7 +873,7 @@
     }
 
     async function toggleCurrentSectionAlert() {
-      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'gems'].includes(currentTab)) return;
+      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'nite', 'gems'].includes(currentTab)) return;
       try {
         const res = await fetch('/api/alerts/toggle', {
           method: 'POST',
@@ -889,7 +896,7 @@
     }
 
     async function announceCurrentSectionNow() {
-      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'gems'].includes(currentTab)) return;
+      if (!['rare', 'strong', 'small', 'main', 'fresh', 'rising', 'increates', 'indigo', 'nite', 'gems'].includes(currentTab)) return;
       try {
         showToast(`📢 Broadcasting top game from ${VIEW_NAMES[currentTab] || currentTab} to Discord...`);
         const res = await fetch('/api/announce', {

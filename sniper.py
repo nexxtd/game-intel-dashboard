@@ -9,23 +9,25 @@ import db
 # ---------------- Scan views (editable on the Settings page) ----------------
 # Efficiency = CCU per 1,000 total visits (stickiness: session length x return rate).
 # "recommended" values come from the research notes in RESEARCH_NOTES below.
-VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "no_egg_ugc_inc", "sort")
+VIEW_FIELDS = ("label", "min_ccu", "max_ccu", "min_visits", "max_visits", "min_eff", "min_age", "max_age", "min_growth", "no_slop", "no_egg_ugc_inc", "nite_fit", "sort")
 RECOMMENDED_VIEWS = {
-    "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
-    "increates": {"label": "🏢 Increates",         "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "no_egg_ugc_inc": False, "sort": "increates"},
-    "indigo":    {"label": "🟣 Indigo",            "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": True,  "sort": "ccu"},
-    "small":     {"label": "🌱 Small games",       "min_ccu": 51,   "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "eff"},
-    "strong":    {"label": "💪 Stronger games",    "min_ccu": 300,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "ccu"},
-    "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3, "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "no_egg_ugc_inc": False, "sort": "growth"},
-    "fresh":     {"label": "🆕 Brand new",         "min_ccu": 100,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5, "min_age": None, "max_age": 45,   "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "eff"},
-    "rare":      {"label": "💎 Rare finds",        "min_ccu": 150,  "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
-    "early":     {"label": "🐣 Early gems",        "min_ccu": 40,   "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "best"},
-    "gems":      {"label": "🪙 Mid-size gems",     "min_ccu": 300,  "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4, "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "sort": "ccu"},
+    "main":      {"label": "🎯 Main sniper",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "best"},
+    "increates": {"label": "🏢 Increates",         "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0,  "min_age": 30,   "max_age": None, "min_growth": None, "no_slop": True,  "no_egg_ugc_inc": False, "nite_fit": False, "sort": "increates"},
+    "indigo":    {"label": "🟣 Indigo",            "min_ccu": None, "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 0.6,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": True,  "nite_fit": False, "sort": "ccu"},
+    "nite":      {"label": "🌙 Nite Studio",       "min_ccu": 10,   "max_ccu": None, "min_visits": 2_500,   "max_visits": 750_000, "min_eff": 0.25, "min_age": None, "max_age": 120,  "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": True,  "sort": "nite"},
+    "small":     {"label": "🌱 Small games",       "min_ccu": 51,   "max_ccu": 299,  "min_visits": None,    "max_visits": 250_000, "min_eff": 1.0,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "eff"},
+    "strong":    {"label": "💪 Stronger games",    "min_ccu": 300,  "max_ccu": None, "min_visits": None,    "max_visits": 999_999, "min_eff": 1.0,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "ccu"},
+    "rising":    {"label": "📈 Rising fast",       "min_ccu": 51,   "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.3,  "min_age": None, "max_age": None, "min_growth": 0.30, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "growth"},
+    "fresh":     {"label": "🆕 Brand new",         "min_ccu": 100,  "max_ccu": None, "min_visits": None,    "max_visits": None,    "min_eff": 0.5,  "min_age": None, "max_age": 45,   "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "eff"},
+    "rare":      {"label": "💎 Rare finds",        "min_ccu": 150,  "max_ccu": None, "min_visits": None,    "max_visits": 500_000, "min_eff": 2.0,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "best"},
+    "early":     {"label": "🐣 Early gems",        "min_ccu": 40,   "max_ccu": None, "min_visits": 5_000,   "max_visits": 100_000, "min_eff": 1.5,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "best"},
+    "gems":      {"label": "🪙 Mid-size gems",     "min_ccu": 300,  "max_ccu": None, "min_visits": 500_000, "max_visits": None,    "min_eff": 0.4,  "min_age": None, "max_age": None, "min_growth": None, "no_slop": False, "no_egg_ugc_inc": False, "nite_fit": False, "sort": "ccu"},
 }
 RESEARCH_NOTES = {
     "main": "Your broad net. 0.6 efficiency = 600 CCU per 1M visits, far above the dead-game line (150 per 1M).",
     "increates": "Increates brief: stable 30+ days old, 1.0+ CCU/1K visits (no bad ratios or CCU floor), fun growing games with slop eggs, hatchers, RNG, brainrot, and steal-a clones filtered out.",
     "indigo": "Indigo brief: healthy active games across any size as long as they are not Egg, UGC, or Incrementals.",
+    "nite": "Nite Studio brief (36 acquisitions): 10+ CCU, 2.5K-750K visits, <=120d old, 0.25+ CCU/1K visits, Simulation/casual/job/egg/+1/merge/ragdoll loops ranked by the Nite AI model.",
     "small": "Early finds. At this size efficiency is the strongest public signal of stickiness, so the bar is 1.0 (e.g. 100 CCU at 100K visits).",
     "strong": "Already proven. Sorted by CCU so the biggest live games are on top.",
     "rising": "Short-term CCU acceleration is what trend trackers use to spot breakouts. Needs a few scans of history.",
@@ -57,7 +59,7 @@ if not db.get_setting("views_increates_v3"):
     db.set_setting("views_increates_v3", "1")
 
 
-SORT_KEYS = ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc")
+SORT_KEYS = ("best", "increates", "nite", "eff", "ccu", "growth", "visits", "visits_asc")
 
 
 def best_score(ccu: float, visits: float) -> float:
@@ -92,7 +94,7 @@ def save_views(new: dict) -> dict:
                        ("min_eff", float), ("min_age", int), ("max_age", int), ("min_growth", float)):
             if f in r:
                 cur[f] = _num(r[f], typ)
-        for bf in ("no_slop", "no_egg_ugc_inc"):
+        for bf in ("no_slop", "no_egg_ugc_inc", "nite_fit"):
             if bf in r:
                 v_b = r[bf]
                 cur[bf] = v_b if isinstance(v_b, bool) else str(v_b).strip().lower() in ("1", "true", "yes", "on")
@@ -100,7 +102,7 @@ def save_views(new: dict) -> dict:
             cur["sort"] = r["sort"]
         VIEWS[k] = _as_tuple(cur)
     db.set_setting("views_json", _json.dumps(VIEW_RULES))
-    ccus = [r["min_ccu"] for r in VIEW_RULES.values() if r.get("min_ccu")]
+    ccus = [r["min_ccu"] for k, r in VIEW_RULES.items() if k not in ("early", "increates", "indigo", "nite") and r.get("min_ccu")]
     floor = min(ccus) if ccus else config.MIN_CCU
     if floor < config.MIN_CCU:
         db.save_user_setting("MIN_CCU", max(1, floor))
@@ -113,7 +115,7 @@ def reset_views() -> dict:
     return save_views({})
 
 
-PRIORITY = ["rare", "early", "increates", "indigo", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
+PRIORITY = ["rare", "early", "increates", "indigo", "nite", "rising", "strong", "fresh", "small", "gems", "main"]  # first match wins when a scan labels a game
 
 def _early_gem(g) -> bool:
     """Small game that fits the Early gems view (e.g. 80 CCU on 20K visits). These skip the global
@@ -128,11 +130,11 @@ def _early_gem(g) -> bool:
 
 
 def below_floor(g: dict) -> bool:
-    """True when a game is below global MIN_CCU / MIN_VISITS and not rescued by Early gems, Increates, or Indigo."""
+    """True when a game is below global MIN_CCU / MIN_VISITS and not rescued by Early gems, Increates, Indigo, or Nite Studio."""
     v, ccu = g.get("visits") or 0, g.get("playing") or 0
     if v >= getattr(config, "MIN_VISITS", 100_000) and ccu >= getattr(config, "MIN_CCU", 300):
         return False
-    return not (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g))
+    return not (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g) or nite_ok(g))
 
 
 def blocked(g, rejected_set=None):
@@ -406,6 +408,35 @@ def indigo_ok(g: dict) -> bool:
     return True
 
 
+def nite_ok(g: dict) -> bool:
+    """Filter for Nite Studio: 10+ CCU, 2.5K-750K visits, <=120d old, >=0.25 eff, Nite AI fit >= 45."""
+    r = VIEW_RULES.get("nite") or RECOMMENDED_VIEWS["nite"]
+    ccu = g.get("playing") or 0
+    v = g.get("visits") or 0
+    if v > config.MAX_VISITS or ccu < (r.get("min_ccu") or 10):
+        return False
+    if (r.get("min_visits") and v < r["min_visits"]) or (r.get("max_visits") and v > r["max_visits"]):
+        return False
+    max_age = r.get("max_age")
+    if max_age:
+        age = created_age_days(g)
+        if age is None or age > max_age:
+            return False
+    mine = r.get("min_eff") if r.get("min_eff") is not None else 0.25
+    if bad_ratio(ccu, v, mine):
+        return False
+    if r.get("nite_fit", True):
+        try:
+            import nite_model
+            if nite_model.is_nite_excluded(g)[0]:
+                return False
+            if nite_model.score(g)["ai_score"] < 45:
+                return False
+        except Exception:
+            pass
+    return True
+
+
 def efficiency(g):
     v = g.get("visits") or 0
     return (g.get("playing") or 0) / (v / 1000) if v else 0.0
@@ -524,7 +555,7 @@ async def refresh_pool(rbx, force=False):
         except Exception as e:
             print("discover_small error:", e)
             small_ids = []
-        small_seen = db.seen_ids(min_ccu=40, min_visits=5_000, days=3, limit=400)
+        small_seen = db.seen_ids(min_ccu=10, min_visits=2_500, days=3, limit=400)
         all_ids = set(chart_ids) | set(seen_ids) | set(small_ids) | set(small_seen)
 
         if not all_ids:
@@ -641,9 +672,9 @@ async def refresh_pool(rbx, force=False):
         # Keep clean qualifying games sorted by playing
         ranked = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
         games = ranked[:2000]
-        # Keep small sticky games too, or the CCU cap above pushes early gems / Increates / Indigo picks out
+        # Keep small sticky games too, or the CCU cap above pushes early gems / Increates / Indigo / Nite picks out
         kept = {g["id"] for g in games}
-        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g)) and g["id"] not in kept][:600]
+        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g) or nite_ok(g)) and g["id"] not in kept][:600]
 
         # High-speed batch record seen and persistent cache for clean games
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
@@ -692,7 +723,7 @@ def apply(view, games, sort: str | None = None):
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
     mine, min_age, max_age, min_gr = r["min_eff"] or 0.0, r.get("min_age"), r["max_age"], r["min_growth"]
-    no_slop, no_indigo = bool(r.get("no_slop")), bool(r.get("no_egg_ugc_inc"))
+    no_slop, no_indigo, nite_fit = bool(r.get("no_slop")), bool(r.get("no_egg_ugc_inc")), bool(r.get("nite_fit"))
     key = sort if sort in SORT_KEYS else r["sort"]
     need_stable = (view == "increates" or key == "increates" or min_age is not None)
     rejected_set = db.all_rejected_uids()
@@ -701,6 +732,14 @@ def apply(view, games, sort: str | None = None):
         picker.ensure_trained()
     except Exception:
         picker = None
+    if nite_fit or key == "nite":
+        try:
+            import nite_model
+            nite_model.ensure_trained()
+        except Exception:
+            nite_model = None
+    else:
+        nite_model = None
 
     out = []
     for g in games:
@@ -719,10 +758,17 @@ def apply(view, games, sort: str | None = None):
             continue
         if no_indigo and is_indigo_excluded(g)[0]:
             continue
+        nite_sc = None
+        if nite_model is not None:
+            if nite_fit and nite_model.is_nite_excluded(g)[0]:
+                continue
+            nite_sc = nite_model.score(g)["ai_score"]
+            if nite_fit and nite_sc < 45:
+                continue
         e = efficiency(g)
         if e < mine:
             continue
-        if (view in ("increates", "indigo") or key == "increates") and bad_ratio(ccu, v, mine):
+        if (view in ("increates", "indigo", "nite") or key == "increates") and bad_ratio(ccu, v, mine):
             continue
         if need_stable:
             stable, gr = _stability_and_trend(g)
@@ -750,12 +796,18 @@ def apply(view, games, sort: str | None = None):
                 + bonus * 0.25
                 + min(age or 30, 90) / 180.0
             )
-        out.append((g, e, gr, bonus, inc_sc))
+        nite_rank_sc = 0.0
+        if key == "nite":
+            ai_part = (nite_sc if nite_sc is not None else 50) / 100.0
+            nite_rank_sc = ai_part * 3.0 + best_score(ccu, v) * 0.45 + min(1.5, math.log1p(e)) * 0.35
+        out.append((g, e, gr, bonus, inc_sc, nite_rank_sc))
 
     if key == "best":
         sk = lambda x: -(best_score(x[0].get("playing") or 0, x[0].get("visits") or 0) + x[3] * 0.1)
     elif key == "increates":
         sk = lambda x: -x[4]
+    elif key == "nite":
+        sk = lambda x: -x[5]
     elif key == "eff":
         sk = lambda x: -(x[1] + x[3])
     elif key == "ccu":

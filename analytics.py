@@ -39,7 +39,7 @@ OWNER_REQUEST = (
     "just so we can present a competitive counter offer?"
 )
 
-PARTNERS = ["Misfits", "Indigo", "Increates", "Xolbor", "Locked In", "Creator Exchange", "Looped"]
+PARTNERS = ["Misfits", "Indigo", "Increates", "Xolbor", "Locked In", "Creator Exchange", "Looped", "Nite Studio"]
 
 # Discord rejects messages over the channel's upload limit (10 MB without boosts), max 10 files each.
 MSG_BYTES = 9_500_000

@@ -55,6 +55,13 @@ PROFILES = {
                     "aura", "skate", "steal"],
         "note": "Acquires and co-owns casual, party and social games.",
     },
+    "Nite Studio": {
+        "deals": {"buyout"},
+        "ccu": (10, 3500),
+        "formats": ["+1", "egg", "clean", "renovate", "fix", "unwrap", "supermarket", "merge", "mine",
+                    "drill", "farm", "factory", "ragdoll", "escape", "steal", "duel", "dice", "idle", "tower"],
+        "note": "Buys early/mid Simulation & casual hook games outright (2.5K-750K visits, <=120d): clean/repair, +1, egg/steal, merge/mine/farm, ragdoll.",
+    },
 }
 
 _KEEP = re.compile(r"\b(keep|not sell|don'?t want to sell|partner|invest|funding|fund|grow|liveops|live ops|stake)\b", re.I)
@@ -122,6 +129,23 @@ def rank(info: dict, goal: str = "", names: list[str] | None = None) -> list[dic
                 if excl:
                     fit -= 35
                     why.append(excl_why or "excluded category")
+            except Exception:
+                pass
+        if name == "Nite Studio":
+            try:
+                import nite_model
+                excl, excl_why = nite_model.is_nite_excluded(info)
+                if excl:
+                    fit -= 35
+                    why.append(excl_why or "excluded format")
+                else:
+                    n_sc = nite_model.score(info).get("ai_score", 50)
+                    if n_sc >= 65:
+                        fit += 20
+                        why.append(f"Nite AI {n_sc}% fit")
+                    elif n_sc < 40:
+                        fit -= 20
+                        why.append(f"low Nite AI fit ({n_sc}%)")
             except Exception:
                 pass
         out.append({"name": name, "fit": max(1, min(100, fit)), "why": "; ".join(why) or p["note"],

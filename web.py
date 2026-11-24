@@ -77,7 +77,7 @@ async def api_games(request: web.Request) -> web.Response:
         view = "rare"
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in sniper.SORT_KEYS:
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -122,7 +122,7 @@ async def api_games(request: web.Request) -> web.Response:
         lr = sniper.like_ratio_of(g["id"])
 
         # Quick summary for the grid
-        all_qualifying.append({
+        row = {
             "id": g["id"],
             "name": g.get("name", "Unknown"),
             "placeId": g.get("rootPlaceId"),
@@ -136,7 +136,20 @@ async def api_games(request: web.Request) -> web.Response:
             "creator": g.get("creator", {}),
             "lead_status": lead[3] if lead else None,
             "lead_score": lead[2] if lead else None,
-        })
+        }
+        try:
+            row["ai_score"] = picker.score(g).get("ai_score")
+        except Exception:
+            row["ai_score"] = None
+        if view == "nite":
+            try:
+                import nite_model
+                ns = nite_model.score(g)
+                row["nite_score"] = ns["ai_score"]
+                row["nite_why"] = ns["why"][:2]
+            except Exception:
+                pass
+        all_qualifying.append(row)
 
     total_qualifying = len(all_qualifying)
     total_pages = (total_qualifying + page_size - 1) // page_size if total_qualifying else 1
@@ -595,7 +608,7 @@ async def api_refresh_learning(request: web.Request) -> web.Response:
         page_size = 24
 
     sort = request.query.get("sort", "").strip().lower() or None
-    if sort not in ("best", "increates", "eff", "ccu", "growth", "visits", "visits_asc"):
+    if sort not in sniper.SORT_KEYS:
         sort = None
     effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
 
@@ -913,30 +926,43 @@ async def api_picks(request: web.Request) -> web.Response:
     _FLT = {
         "increates": lambda gs: [g for g in gs if sniper.increates_ok(g, require_snapshots=True)[0]],
         "indigo": lambda gs: [g for g in gs if sniper.indigo_ok(g) and not sniper.blocked(g)],
+        "nite": lambda gs: [g for g in gs if sniper.nite_ok(g) and not sniper.blocked(g)],
     }
     _flt_games = _FLT.get(flt, lambda gs: gs)
     try:
         n = max(1, min(100, int(request.query.get("n", 30))))
     except ValueError:
         n = 30
-    picker.ensure_trained()
     sort_mode = request.query.get("sort", "payout")
-    initial_rows = picker.picks(_flt_games(games), min(100, n + 20), sort_mode)
+    if flt == "nite":
+        import nite_model
+        nite_model.ensure_trained()
+        initial_rows = nite_model.picks(_flt_games(games), min(100, n + 20), sort_mode)
+    else:
+        picker.ensure_trained()
+        initial_rows = picker.picks(_flt_games(games), min(100, n + 20), sort_mode)
     cand_ids = [int(r.get("id") or r.get("uid")) for r in initial_rows if (r.get("id") or r.get("uid"))]
     if cand_ids:
         live_map = await sniper.sync_live_games(rbx, cand_ids[:50], max_age=25.0)
         games = await sniper.pool(rbx)
         if live_map:
             games = [live_map.get(g.get("id"), g) for g in games]
-    rows = picker.picks(_flt_games(games), n, sort_mode)
+    if flt == "nite":
+        rows = nite_model.picks(_flt_games(games), n, sort_mode)
+    else:
+        rows = picker.picks(_flt_games(games), n, sort_mode)
     # If re-ranking promoted rows beyond the first 50, sync any remaining stale rows and re-score once
     extra_ids = [int(r["id"]) for r in rows if r.get("id") and r["id"] not in set(cand_ids[:50])]
     if extra_ids:
         live_extra = await sniper.sync_live_games(rbx, extra_ids[:50], max_age=25.0)
         if live_extra:
             games = [live_extra.get(g.get("id"), g) for g in (await sniper.pool(rbx))]
-            rows = picker.picks(_flt_games(games), n, sort_mode)
-    return web.json_response({"status": picker.status(), "picks": rows, "pool": len(games)})
+            if flt == "nite":
+                rows = nite_model.picks(_flt_games(games), n, sort_mode)
+            else:
+                rows = picker.picks(_flt_games(games), n, sort_mode)
+    st = nite_model.status() if flt == "nite" else picker.status()
+    return web.json_response({"status": st, "picks": rows, "pool": len(games), "filter": flt})
 
 
 CLAUDE_PICKS_PATH = os.path.join(BASE_DIR, "claude_picks.json")
@@ -989,6 +1015,18 @@ async def api_claude_picks(request: web.Request) -> web.Response:
 
 async def api_picks_next(request: web.Request) -> web.Response:
     games = await sniper.pool(rbx)
+    flt = request.query.get("filter", "").strip().lower()
+    if flt == "nite":
+        import nite_model
+        nite_games = [g for g in games if sniper.nite_ok(g) and not sniper.blocked(g)]
+        nxt = nite_model.next_to_label(nite_games)
+        nxt_uid = (nxt.get("id") or nxt.get("uid")) if nxt else None
+        if nxt_uid:
+            await sniper.sync_live_games(rbx, [int(nxt_uid)], max_age=20.0)
+            games = await sniper.pool(rbx)
+            nite_games = [g for g in games if sniper.nite_ok(g) and not sniper.blocked(g)]
+            nxt = nite_model.next_to_label(nite_games)
+        return web.json_response({"game": nxt, "status": nite_model.status()})
     nxt = picker.next_to_label(games)
     nxt_uid = (nxt.get("id") or nxt.get("uid")) if nxt else None
     if nxt_uid:
@@ -1002,12 +1040,29 @@ async def api_picks_label(request: web.Request) -> web.Response:
     try:
         b = await request.json()
         uid, label = int(b["uid"]), int(bool(b["label"]))
+        studio = str(b.get("studio") or "").strip().lower()
         tags = picker.clean_tags(b.get("tags"), "good" if label else "bad")
         reason = str(b.get("reason", "")).strip()[:300] or picker.tags_label(tags) \
             or ("AI training: good" if label else "AI training: bad")
     except Exception:
         return web.json_response({"error": "Invalid payload"}, status=400)
     g = db.get_game_meta(uid) or db.get_game_cache(uid) or {}
+    if studio == "nite":
+        import nite_model
+        nite_model.remember(uid, label, g or None, source="nite_human", tags=tags)
+        if label:
+            if not db.get_lead(uid):
+                db.upsert_lead(uid, g.get("name", ""), 60)
+        else:
+            db.add_feedback(uid, g.get("name", ""), "bad", f"Nite Studio: {reason}", g.get("playing") or 0, g.get("visits") or 0, tags=tags)
+            if db.get_lead(uid):
+                db.set_status(uid, "bad", reason)
+            sniper.purge_bad_from_cache()
+        rows_n = nite_model.dataset()
+        st = await asyncio.get_running_loop().run_in_executor(None, lambda: nite_model.train(rows=rows_n, use_xgb=False, save=False))
+        nite_model.save_state()
+        bust_read_cache()
+        return web.json_response({"ok": True, "status": st})
     picker.remember(uid, label, g or None, source="training", tags=tags)
     db.add_feedback(uid, g.get("name", ""), "good" if label else "bad", reason, g.get("playing") or 0, g.get("visits") or 0,
                     tags=tags)
@@ -1029,6 +1084,14 @@ async def api_reasons(request: web.Request) -> web.Response:
 
 
 async def api_picks_train(request: web.Request) -> web.Response:
+    b = await request.json() if request.can_read_body else {}
+    if str((b or {}).get("studio") or "").strip().lower() == "nite":
+        import nite_model
+        rows_n = nite_model.dataset()
+        st = await asyncio.get_running_loop().run_in_executor(None, lambda: nite_model.train(rows=rows_n, use_xgb=False, save=False))
+        nite_model.save_state()
+        bust_read_cache()
+        return web.json_response(st)
     st = await _train_off_loop()
     return web.json_response(st)
 
@@ -1037,6 +1100,24 @@ async def api_picks_xgb(request: web.Request) -> web.Response:
     """Admins: train XGBoost now (only where it's installed: the PC), or switch it off."""
     import xgb_picker
     b = await request.json() if request.can_read_body else {}
+    if str((b or {}).get("studio") or "").strip().lower() == "nite":
+        import nite_model
+        if b.get("off"):
+            out = nite_model.switch_off_xgb()
+        else:
+            if not xgb_picker.available():
+                return web.json_response({"error": "XGBoost isn't installed on this server."}, status=400)
+            rows_n = nite_model.dataset()
+            out = await asyncio.get_running_loop().run_in_executor(None, lambda: nite_model.train(rows=rows_n, use_xgb=True, save=False))
+            nite_model.save_state()
+        bust_read_cache()
+        try:
+            import cloud_base
+            if cloud_base.enabled():
+                asyncio.get_running_loop().run_in_executor(None, lambda: cloud_base.push(force=True))
+        except Exception as e:
+            print("nite xgb upload failed:", e)
+        return web.json_response({**out, "status": out})
     if b.get("off"):
         out = xgb_picker.switch_off()
     else:
@@ -1068,6 +1149,32 @@ async def api_picks_xgb(request: web.Request) -> web.Response:
 
 
 # ---------------- Game details (everything about one game) ----------------
+def _game_studio_extras(g: dict) -> dict:
+    """Compute Nite AI score + top 3 partner studio matches for the Game Inspector."""
+    nite_pick = None
+    studio_fit = []
+    try:
+        import nite_model
+        nite_pick = nite_model.score(g)
+    except Exception:
+        pass
+    try:
+        import partners
+        studio_fit = partners.rank({
+            "name": g.get("name", ""),
+            "genre": g.get("genre_l1") or g.get("genre") or "",
+            "ccu": g.get("playing") or 0,
+            "visits": g.get("visits") or 0,
+            "age_days": sniper.created_age_days(g),
+            "description": g.get("description") or "",
+            "maxPlayers": g.get("maxPlayers"),
+            "favoritedCount": g.get("favoritedCount"),
+        })[:3]
+    except Exception:
+        pass
+    return {"nite_pick": nite_pick, "studio_fit": studio_fit}
+
+
 def _game_fast(uid: int) -> dict:
     """Everything we already have saved locally: answers in milliseconds, no Roblox calls."""
     g = db.get_game_cache(uid)
@@ -1098,6 +1205,7 @@ def _game_fast(uid: int) -> dict:
         "url": f"https://www.roblox.com/games/{place}" if place else f"https://www.roblox.com/games?universeId={uid}",
         "icon": None, "votes": None, "passes": None,
         "pick": picker.score(g),
+        **_game_studio_extras(g),
         "lead_status": lead[3] if lead else None,
         "watch": {"status": w[0], "base_ccu": w[1], "added_ts": w[2], "reason": w[3]} if w else None,
         "history": [[ts, ccu] for ts, ccu, _ in db.history(uid, days=14)][-200:],
@@ -1138,6 +1246,7 @@ async def api_game(request: web.Request) -> web.Response:
         "votes": {"up": votes.get("upVotes", 0), "down": votes.get("downVotes", 0)},
         "passes": [{"name": p.get("name") or p.get("displayName"), "price": p.get("price") or p.get("priceInRobux")} for p in passes][:20],
         "pick": picker.score(g),
+        **_game_studio_extras(g),
         "lead_status": lead[3] if lead else None,
         "watch": {"status": w[0], "base_ccu": w[1], "added_ts": w[2], "reason": w[3]} if w else None,
         "history": [[ts, ccu] for ts, ccu, _ in hist][-200:],

@@ -127,7 +127,7 @@ def stat_pics(uid: int) -> dict:
     return out
 
 DEFAULT_STUDIOS = [
-    "Indigo", "Misfits", "Creator Exchange", "Xolbor", "Increates", "Locked In", "Looped",
+    "Indigo", "Misfits", "Creator Exchange", "Xolbor", "Increates", "Locked In", "Looped", "Nite Studio",
 ]
 # Earlier versions used short names; rename them to the partners' real names (keeps any saved requirements)
 for _old, _new in (("INDG", "Indigo"), ("Locked", "Locked In")):
@@ -138,9 +138,8 @@ for _old, _new in (("INDG", "Indigo"), ("Locked", "Locked In")):
             DB.commit()
     except Exception:
         pass
-if DB.execute("SELECT COUNT(*) FROM studios").fetchone()[0] == 0:
-    DB.executemany("INSERT INTO studios(name, wants) VALUES(?, '')", [(s,) for s in DEFAULT_STUDIOS])
-    DB.commit()
+DB.executemany("INSERT OR IGNORE INTO studios(name, wants) VALUES(?, '')", [(s,) for s in DEFAULT_STUDIOS])
+DB.commit()
 
 
 # ---------------- helpers ----------------

@@ -1,0 +1,1262 @@
+[
+  {
+    "universe_id": 10470044356,
+    "place_id": 90837416170385,
+    "deal_date": "2026-09-18",
+    "deal_visits": 38758,
+    "deal_ccu": null,
+    "deal_age_days": 71.7,
+    "game": {
+      "id": 10470044356,
+      "rootPlaceId": 90837416170385,
+      "name": "Run A Supermarket!",
+      "description": "\ud83d\uded2 You're the fastest personal shopper in town! Read each order and clear the shelves before the next customer rolls in!\n\n\ud83c\udfc6 Empty the ENTIRE supermarket, earn cash, unlock upgrades & race your crew to the top of the leaderboards!\n\n\ud83d\udc65 Solo or squad up \u2014 split the aisles with friends!\n\ud83d\udfe2 The aisle you need lights up GREEN \u2014 follow the glow to any item!\n\u26a1 Upgrade your Speed, Reach & Carry Capacity!\n\ud83e\udded Unlock the Item Locator to find any product fast!\n\u2728 Unlock abilities to blitz the aisles even faster!\n\ud83c\udfc1 Can your crew clear the WHOLE store? Race for the top times!\n\n\ud83d\udda5\ufe0f PC Controls\nLeft Click - Grab / Deliver Item\nE - Drop / Place Item\n1-6 - Switch Carried Item\nLeft Click (while holding) - Squish Item\nR - Shop\nU - Upgrades\nT - Free Mouse\n\n\ud83c\udfae Console Controls\nRT - Grab / Deliver / Place Item\nLT - Drop Item\nHold LT - Squish Item\nY - Open Upgrades\nB - Close Menu\nLeft Stick - Move \u00b7 Right Stick - Look\n\n\ud83d\udc65 Grab some friends and see who can clear the store first!",
+      "created": "2026-07-08T19:53:21.283Z",
+      "updated": "2026-09-16T17:50:55.711Z",
+      "visits": 38758,
+      "playing": 0,
+      "favoritedCount": 285,
+      "maxPlayers": 20,
+      "genre": "All",
+      "genre_l1": "Adventure",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 451470053,
+        "name": "My Supermarket",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10470044356,
+      "upVotes": 29,
+      "downVotes": 20
+    }
+  },
+  {
+    "universe_id": 10526082804,
+    "place_id": 87390945234126,
+    "deal_date": "2026-09-18",
+    "deal_visits": 10056,
+    "deal_ccu": null,
+    "deal_age_days": 61.7,
+    "game": {
+      "id": 10526082804,
+      "rootPlaceId": 87390945234126,
+      "name": "[\ud83e\udea8] My Stone Farm",
+      "description": "\ud83e\udea8 Welcome to My Stone Farm! \u26cf\ufe0f\n\n\ud83d\udd04 Spin For Pickaxes!\n\u26cf\ufe0f Mine Stone!\n\ud83e\udd16 Upgrade and Buy Better Podiums!\n\ud83d\udcb0 Sell Stone for Cash!\n\nYour pickaxes farms stone offline! \ud83e\udd11\n\ud83c\udf81 Join Group + Like The Game For Exclusive Rewards!",
+      "created": "2026-07-18T19:34:53.783Z",
+      "updated": "2026-11-16T20:41:17.467Z",
+      "visits": 10056,
+      "playing": 0,
+      "favoritedCount": 44,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 485148283,
+        "name": "Survival Byte",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10526082804,
+      "upVotes": 20,
+      "downVotes": 11
+    }
+  },
+  {
+    "universe_id": 10767367437,
+    "place_id": 129328328981436,
+    "deal_date": "2026-09-23",
+    "deal_visits": 3316,
+    "deal_ccu": null,
+    "deal_age_days": 2.2,
+    "game": {
+      "id": 10767367437,
+      "rootPlaceId": 129328328981436,
+      "name": "[\ud83e\udd5a]Lift an Egg for Animals",
+      "description": "This egg is WAY too heavy, can you lift it? \ud83e\udd5a\ud83d\udcaa\n\n\ud83e\udd5a Lift eggs to collect them and bring them back to your plot\n\ud83c\udf31 Grow your eggs until they're ready to hatch\n\ud83d\udc3e Hatch eggs to discover rare and powerful animals\n\ud83d\udcaa Train to become stronger and lift even heavier eggs\n\ud83c\udf0e Travel further to find better eggs, new worlds, and tougher challenges\n\nCollect every egg, hatch the best animals, and build the ultimate animal collection! \ud83c\udfc6",
+      "created": "2026-09-21T06:40:55.873Z",
+      "updated": "2026-11-11T15:31:48.411Z",
+      "visits": 3316,
+      "playing": 0,
+      "favoritedCount": 15,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 353549267,
+        "name": "RZR Strength",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10767367437,
+      "upVotes": 9,
+      "downVotes": 3
+    }
+  },
+  {
+    "universe_id": 10765787886,
+    "place_id": 91151151783025,
+    "deal_date": "2026-09-23",
+    "deal_visits": 36854,
+    "deal_ccu": null,
+    "deal_age_days": 13.9,
+    "game": {
+      "id": 10765787886,
+      "rootPlaceId": 91151151783025,
+      "name": "Hook an Egg!",
+      "description": "\ud83c\udfaf HOOK AN EGG \ud83c\udfaf\n\n\ud83e\ude9d GRAB your HARPOON and shoot a net to grab a RARE EGG! \ud83e\ude9d\n\n\ud83d\udc31 GET INSANE RARE PETS FOR MONEY IN YOUR BASE!! \ud83d\udc31\n\n\ud83d\udcaa TRAIN YOUR STRENGTH FOR A CHANCE TO PULL A GIANT EGG! \ud83d\udcaa\n\n\ud83c\udfaf HOW FAR CAN YOU SHOOT? \ud83c\udfaf",
+      "created": "2026-09-09T13:30:33.061Z",
+      "updated": "2026-10-12T12:01:38.103Z",
+      "visits": 36854,
+      "playing": 0,
+      "favoritedCount": 176,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1102130135,
+        "name": "Up And Higher Studios",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10765787886,
+      "upVotes": 40,
+      "downVotes": 15
+    }
+  },
+  {
+    "universe_id": 10764286295,
+    "place_id": 71948046001394,
+    "deal_date": "2026-09-24",
+    "deal_visits": 111994,
+    "deal_ccu": null,
+    "deal_age_days": 26.4,
+    "game": {
+      "id": 10764286295,
+      "rootPlaceId": 71948046001394,
+      "name": "Start your MMA Career \ud83e\udd4a",
+      "description": "\ud83e\udd4a HOW TO PLAY\n\n \ud83d\udc64 Create Your Career \u2014 Build your fighter and begin your journey.\n \ud83d\udcc8 Rise Through the Ranks \u2014 Train hard, win fights, and climb the rankings.\n \ud83c\udfc6 Build Your Legacy \u2014 Make career-defining choices and become a legend.\n \ud83e\udd4a Fight Your Way to the Top \u2014 Face tougher opponents, earn titles, and prove you're the best.\n \ud83d\udcaa Train & Improve \u2014 Develop your skills, strength, and fighting style.",
+      "created": "2026-08-29T03:01:42.217Z",
+      "updated": "2026-09-28T20:58:51.563Z",
+      "visits": 111994,
+      "playing": 0,
+      "favoritedCount": 886,
+      "maxPlayers": 25,
+      "genre": "All",
+      "genre_l1": "Action",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 758502027,
+        "name": "funky games for funky people",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10764286295,
+      "upVotes": 270,
+      "downVotes": 122
+    }
+  },
+  {
+    "universe_id": 10765864861,
+    "place_id": 125516054890818,
+    "deal_date": "2026-09-26",
+    "deal_visits": 9826,
+    "deal_ccu": null,
+    "deal_age_days": 16.3,
+    "game": {
+      "id": 10765864861,
+      "rootPlaceId": 125516054890818,
+      "name": "[\ud83d\udcdaINDEX] Clean The Snow",
+      "description": "Parent out, a pair of mittens, and a whole lot of snow... \u2744\ufe0f\n\n\n\ud83e\udde4 Scoop snow and fill your bag!\n\n\ud83d\udcb5 Melt your snow to earn cash!\n\n\u2b06\ufe0f Upgrade your tools and work your way up!\n\n\ud83d\udc65 Play solo or team up with friends!\n\n\nStart small. Upgrade big. Leave every path spotless! \u2728\nCan you clear it all?\n\nSupport the game by liking and favoriting the game! \u2b50\n\n\n\n\nTags: Snow, Snow Cleaning, Cleaning Simulator, Snow Shoveling, Winter, Cozy, Satisfying, Relaxing, Co-op, Multiplayer, Teamwork, Upgrades, Christmas, Holiday",
+      "created": "2026-09-10T05:26:15.089Z",
+      "updated": "2026-10-14T00:55:37.621Z",
+      "visits": 9826,
+      "playing": 2,
+      "favoritedCount": 86,
+      "maxPlayers": 25,
+      "genre": "All",
+      "genre_l1": "Adventure",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 943748540,
+        "name": "Zulo's Snow Cleanup",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10765864861,
+      "upVotes": 490,
+      "downVotes": 141
+    }
+  },
+  {
+    "universe_id": 10770053544,
+    "place_id": 125484541822177,
+    "deal_date": "2026-10-24",
+    "deal_visits": 106605,
+    "deal_ccu": 2,
+    "deal_age_days": 14.6,
+    "game": {
+      "id": 10770053544,
+      "rootPlaceId": 125484541822177,
+      "name": "[\ud83c\udfa3] +1 Fishing",
+      "description": "\ud83c\udfa3 Grab a rod, cast as far as you can, and become the best fisher in +1 Fishing!\n\n\u26a1 Your Power grows the whole time your bobber is in the air!\n\ud83d\udcaa Go AFK at the ponds and grow your power to cast even farther!\n\ud83d\udc1f Longer casts land in new zones with rarer fish and bigger Wins!\n\ud83e\ude9d Collect crazy rods: Candy, Lava, Kraken, Trident and more!\n\ud83e\udd5a Hatch eggs and bring your pets along for huge boosts!\n\ud83d\udd04 Rebirth, multiply your Power, and smash your own record!\n\n\ud83d\udc4d Enjoying the game? Leave a Like and a Favorite!",
+      "created": "2026-10-09T20:56:44.687Z",
+      "updated": "2026-11-09T23:53:37.352Z",
+      "visits": 106605,
+      "playing": 2,
+      "favoritedCount": 3487,
+      "maxPlayers": 10,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 902879121,
+        "name": "HIGH BUDGET FISHING",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10770053544,
+      "upVotes": 46,
+      "downVotes": 22
+    }
+  },
+  {
+    "universe_id": 10178518584,
+    "place_id": 106315562459958,
+    "deal_date": "2026-10-25",
+    "deal_visits": 47791,
+    "deal_ccu": 13,
+    "deal_age_days": 161.6,
+    "game": {
+      "id": 10178518584,
+      "rootPlaceId": 106315562459958,
+      "name": "Build a Mob Farm",
+      "description": "\ud83c\udfc6 SEASON 1 OUT NOW! \ud83c\udfc6\n\nWelcome to Build a Mob Farm!\n\n\ud83d\udce6 Unbox rare spawners\n\u2692\ufe0f Design your own farm to generate money for you, even while offline!\n\ud83e\ude99 Prestige to unlock permanent benefits\n\ud83d\udd01 Trade your rare spawners with other players!\n\nSupports desktop, mobile and tablet players\n\ntags: mob farm tycoon minecraft",
+      "created": "2026-05-16T22:38:56.54Z",
+      "updated": "2026-11-21T18:00:48.014Z",
+      "visits": 47791,
+      "playing": 13,
+      "favoritedCount": 5092,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 32842509,
+        "name": "dawson's_group",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10178518584,
+      "upVotes": 1054,
+      "downVotes": 268
+    }
+  },
+  {
+    "universe_id": 10770324613,
+    "place_id": 99849799653047,
+    "deal_date": "2026-10-25",
+    "deal_visits": 43329,
+    "deal_ccu": 25,
+    "deal_age_days": 14.2,
+    "game": {
+      "id": 10770324613,
+      "rootPlaceId": 99849799653047,
+      "name": "Merge and Mine!",
+      "description": "\u26cf\ufe0f Welcome to Merge and Mine! \ud83d\udc8e\n\nHow to Play:\n\n\ud83d\udd28 Merge matching tools to create stronger pickaxes\n\u2b07\ufe0f Drop your tools down an endless mine shaft\n\ud83d\udca5 Smash through blocks and dig deeper\n\ud83d\udc8e Break ores and discover valuable gems\n\ud83d\udcb0 Earn coins and unlock better tools\n\u26a1 Upgrade your pickaxes to reach new depths\n\ud83c\udfc6 Discover how deep you can go!\n\n\ud83c\udf0e Can you reach the bottom of the mine?\n\n\ud83d\udc4d Like and \u2b50 Favourite for more updates!\n\n\ud83c\udfae Supports Desktop, Console, Mobile, and Tablet players",
+      "created": "2026-10-11T08:15:27.411Z",
+      "updated": "2026-11-21T15:16:45.746Z",
+      "visits": 43329,
+      "playing": 25,
+      "favoritedCount": 4319,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 195087856,
+        "name": "Very Fun Repeatable Games",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10770324613,
+      "upVotes": 5868,
+      "downVotes": 577
+    }
+  },
+  {
+    "universe_id": 10772292126,
+    "place_id": 115972952518129,
+    "deal_date": "2026-10-25",
+    "deal_visits": 2837,
+    "deal_ccu": 12,
+    "deal_age_days": 3.7,
+    "game": {
+      "id": 10772292126,
+      "rootPlaceId": 115972952518129,
+      "name": "Fix My Laptop!",
+      "description": "\ud83d\udcbb Laptops keep breaking. You fix them, by hand!\n\n\ud83d\udd27 Unscrew the bottom, blow out dusty fans, swap batteries, RAM and SSDs, solder charging ports, fit new screens and squeegee on screen protectors\n\u2728 Peel off old stickers, pop out sticky keys, vacuum out crumbs and cat fur, and give lids a fresh skin\n\ud83e\udd1d Haggle for trade-ins, fix them up and sell them for more\n\ud83d\udce6 Take big orders, open parcels and job lots, and collect sleeves and stickers\n\ud83c\udfea Grow your shop: a lounge, a showroom, a workshop with a paint booth, a back room, and staff who fix laptops for you\n\ud83d\udcd6 Fill your Index to boost your Luck, so rarer laptops walk in\n\ud83c\udfa1 Spin the Lucky Spin, claim daily gifts, finish quests and visit your friends' shops\n\n\ud83d\udc65 +10% cash for every friend in your server (up to 4)\n\u2b50 Roblox Premium: +20% cash\n\ud83d\udc9a Join the group for +10% cash\n\n\ud83d\udc4d Like and favorite for more updates!",
+      "created": "2026-10-21T20:05:14.775Z",
+      "updated": "2026-11-22T04:26:27.395Z",
+      "visits": 2837,
+      "playing": 12,
+      "favoritedCount": 38,
+      "maxPlayers": 6,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 242326819,
+        "name": "Prav Studio",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10772292126,
+      "upVotes": 43,
+      "downVotes": 26
+    }
+  },
+  {
+    "universe_id": 10767539546,
+    "place_id": 90361156228162,
+    "deal_date": "2026-11-01",
+    "deal_visits": 357180,
+    "deal_ccu": 33,
+    "deal_age_days": 40.5,
+    "game": {
+      "id": 10767539546,
+      "rootPlaceId": 90361156228162,
+      "name": "[2X \u2728] PixelShoot",
+      "description": "\ud83d\udd2b Welcome to Pixel Shoot!\n\n\ud83c\udfaf Aim, shoot, and eliminate your enemies!\n\u2694\ufe0f Fight in intense battles\n\ud83c\udfc6 Earn XP and level up\n\ud83d\udd2b Unlock new weapons\n\ud83d\udd25 Prove your skills and become the best!\n\n\ud83d\udca5 Jump in and start shooting!",
+      "created": "2026-09-21T22:52:45.246Z",
+      "updated": "2026-11-06T09:53:48.47Z",
+      "visits": 357180,
+      "playing": 33,
+      "favoritedCount": 1444,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Shooter",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1103250191,
+        "name": "PixelShot",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10767539546,
+      "upVotes": 309,
+      "downVotes": 109
+    }
+  },
+  {
+    "universe_id": 10768410639,
+    "place_id": 124080859933049,
+    "deal_date": "2026-11-02",
+    "deal_visits": 44179,
+    "deal_ccu": 50,
+    "deal_age_days": 35.3,
+    "game": {
+      "id": 10768410639,
+      "rootPlaceId": 124080859933049,
+      "name": "[\u26f0\ufe0f] Drill A Mountain!",
+      "description": "\u26f0\ufe0f Can you drill through an entire mountain?\n\n\ud83d\udc8e Drill deep, climb higher & discover rare ores!\n\ud83e\udd76 Don\u2019t freeze! The higher you climb, the COLDER it gets!\n\ud83d\udcb0 Sell your finds for cash or display them on your plot to earn money\u2014even offline!\n\ud83c\udf92 Upgrade your drill, warmth, backpack & luck!\n\ud83d\ude9c Go from a handheld drill to MASSIVE drilling vehicles!\n\u2604\ufe0f Chase meteors & meteor showers for incredible treasures!\n\ud83d\udd04 A NEW mountain EVERY 30 MINUTES! What will you uncover next? \ud83d\udc40\n\n\u2705 USE CODE \"RELEASE\"",
+      "created": "2026-09-28T03:46:58.368Z",
+      "updated": "2026-11-05T14:47:38.861Z",
+      "visits": 44179,
+      "playing": 50,
+      "favoritedCount": 333,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 795312020,
+        "name": "Banana Studio Productions",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10768410639,
+      "upVotes": 885,
+      "downVotes": 95
+    }
+  },
+  {
+    "universe_id": 10772779606,
+    "place_id": 125738288440741,
+    "deal_date": "2026-11-02",
+    "deal_visits": 1614576,
+    "deal_ccu": 202,
+    "deal_age_days": 8.8,
+    "game": {
+      "id": 10772779606,
+      "rootPlaceId": 125738288440741,
+      "name": "2D Ragdoll Sandbox! \ud83d\udca2",
+      "description": "Spawn ragdolls. Grab anything. See what happens! \ud83d\udca5\n\nEvery character is a fully simulated ragdoll: they stumble, brace, tumble and react to everything you throw at them.\n\n130+ items, 12 maps, creative tools and multiplayer. You can even give them weapons and make them fight.\n\nSupports phone, tablet, PC and console.",
+      "created": "2026-10-24T16:59:18.959Z",
+      "updated": "2026-11-09T12:06:23.994Z",
+      "visits": 1614576,
+      "playing": 202,
+      "favoritedCount": 7232,
+      "maxPlayers": 1,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1010443994,
+        "name": "Motor6D Games",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10772779606,
+      "upVotes": 1052,
+      "downVotes": 399
+    }
+  },
+  {
+    "universe_id": 10765117284,
+    "place_id": 108145213632099,
+    "deal_date": "2026-11-04",
+    "deal_visits": 122227,
+    "deal_ccu": 43,
+    "deal_age_days": 60.8,
+    "game": {
+      "id": 10765117284,
+      "rootPlaceId": 108145213632099,
+      "name": "Where\u2019s Bob?",
+      "description": "\ud83d\udc40 FIND BOB. \u26a1 BE FAST. \ud83c\udfc6 WIN.\n\nBob is hiding somewhere in the crowd\u2026 can you find him before everyone else?\n\n\ud83d\udd0e Search the board for Bob.\n\u26a1 Find him as fast as possible.\n\ud83e\udd47 Beat other players to the answer.\n\ud83d\udd25 Survive increasingly difficult rounds.\n\ud83c\udfc6 Earn Wins and climb the leaderboard.\n\ud83c\udfa8 Unlock new cosmetics and rewards.\n\ud83d\udc65 Play with your friends!\n\nThink you have sharp eyes? Prove it.\n\n\ud83d\udc4d LIKE the game!\n\u2b50 FAVOURITE to support us!\n\ud83d\udc65 JOIN the group for a FREE reward!\n\n\ud83c\udf89 New boards, cosmetics & updates added regularly!",
+      "created": "2026-09-04T17:07:43.613Z",
+      "updated": "2026-11-08T09:36:52.978Z",
+      "visits": 122227,
+      "playing": 43,
+      "favoritedCount": 333,
+      "maxPlayers": 18,
+      "genre": "All",
+      "genre_l1": "Party & Casual",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 97791527,
+        "name": "R4SK",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10765117284,
+      "upVotes": 215,
+      "downVotes": 110
+    }
+  },
+  {
+    "universe_id": 10565143513,
+    "place_id": 93161121225388,
+    "deal_date": "2026-11-05",
+    "deal_visits": 271901,
+    "deal_ccu": 84,
+    "deal_age_days": 102.9,
+    "game": {
+      "id": 10565143513,
+      "rootPlaceId": 93161121225388,
+      "name": "Draw Magic [Duels]",
+      "description": "\u270f\ufe0f Draw Magic\ud83d\udd2e\n\nNew update, more rewards, more content, MORE CODES!\nCheck socials for more information\n\nNEW CODE AT 500 LIKES\nCodes: RELEASE!\n250LIKES\nMAGIC\n\nWant more codes? Check our socials.\n\nYour drawings are your weapons. Your skill is your power.\n\n\u270d\ufe0f Draw spells. Unleash magic.\n\ud83c\udf0a Water beats Fire. Shields block. Lightning changes Water\n\ud83c\udfb2 Spin for new spells, wands and cosmetics.\n\nDRAW FAST. CAST TRUE. CLASH HARD.",
+      "created": "2026-07-25T14:48:32.462Z",
+      "updated": "2026-11-23T03:50:58.158Z",
+      "visits": 271901,
+      "playing": 84,
+      "favoritedCount": 3450,
+      "maxPlayers": 12,
+      "genre": "All",
+      "genre_l1": "Action",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 13440413,
+        "name": "Xury\u2019s Empire",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10565143513,
+      "upVotes": 463,
+      "downVotes": 178
+    }
+  },
+  {
+    "universe_id": 10771608910,
+    "place_id": 92142766474203,
+    "deal_date": "2026-11-05",
+    "deal_visits": 61465,
+    "deal_ccu": 4,
+    "deal_age_days": 18.5,
+    "game": {
+      "id": 10771608910,
+      "rootPlaceId": 92142766474203,
+      "name": "+1 Boxing Evolution",
+      "description": "\ud83e\udd4a Become the strongest Boxer! Train your Strength, punch through powerful enemies, and unlock legendary boxing gloves as you level up!\n\ud83c\udf81 NEW CODES: RELEASE\n\n\ud83d\uddb1\ufe0f Click to gain +1 Strength!\n\ud83e\udd4a Unlock epic boxing gloves, each stronger than the last!\n\ud83c\udfc6 Earn Wins and climb the leaderboards!\n\ud83e\udd5a Hatch pets for powerful boosts!\n\ud83d\udd04 Rebirth to become even stronger!\n\ud83d\udcc8 Level up and pack a stronger punch with every hit!\n\ud83d\udc65 Play with friends for +10% Strength each!\n\ud83d\udc4d Like and \u2b50 Favorite the game to support future updates!",
+      "created": "2026-10-18T00:26:58.353Z",
+      "updated": "2026-11-14T13:55:52.744Z",
+      "visits": 61465,
+      "playing": 4,
+      "favoritedCount": 178,
+      "maxPlayers": 12,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 623729737,
+        "name": "we love boxing",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10771608910,
+      "upVotes": 76,
+      "downVotes": 12
+    }
+  },
+  {
+    "universe_id": 10771815510,
+    "place_id": 81677457095451,
+    "deal_date": "2026-11-08",
+    "deal_visits": 6054,
+    "deal_ccu": 18,
+    "deal_age_days": 20.6,
+    "game": {
+      "id": 10771815510,
+      "rootPlaceId": 81677457095451,
+      "name": "[RELEASE] Feed An Anime!",
+      "description": "Welcome to FEED AN ANIME! \ud83d\udd25\n\nHow to play:\n\u2694\ufe0f Fight Anime Bosses to obtain Character Eggs\n\ud83e\udd5a Hatch characters and build your collection\n\ud83d\udc9c Feed your characters Aura to level them up\n\ud83d\udde1\ufe0f Upgrade your weapons and defeat stronger enemies\n\ud83d\udcb5 Earn cash, upgrade your setup, and become more powerful\n\ud83c\udfae Play minigames, spin the wheel, and keep progressing!",
+      "created": "2026-10-18T22:16:19.667Z",
+      "updated": "2026-10-29T23:36:57.558Z",
+      "visits": 6054,
+      "playing": 18,
+      "favoritedCount": 38,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 905895680,
+        "name": "Oscuras Games",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10771815510,
+      "upVotes": 37,
+      "downVotes": 15
+    }
+  },
+  {
+    "universe_id": 10767629045,
+    "place_id": 130345552017464,
+    "deal_date": "2026-11-08",
+    "deal_visits": 87400,
+    "deal_ccu": 2,
+    "deal_age_days": 46.8,
+    "game": {
+      "id": 10767629045,
+      "rootPlaceId": 130345552017464,
+      "name": "Work or Get Fired!",
+      "description": "\ud83d\udcbc WORK OR GET FIRED! \n\nYour inbox is filling up, your sanity is draining, and the boss is watching.\n\n\ud83d\udcbb Complete quick office minigames and keep your inbox under control!\n\u2615 Take risky breaks for drinks and snacks to recover sanity and more.\n\ud83d\udce6 Search the office for useful gadgets.\n\u2708\ufe0f Troll eachother, experience many events and have fun!\n\ud83c\udfc6 Survive the shift, earn money, and become Employee of the Shift!\n\nGet caught and you\u2019ll get slapped across the office and get FIRED! \ud83d\udca5\n\n\ud83c\udf81 Join our Roblox group to unlock Rush Worker!\n\nCan you make it to the end of your shift?",
+      "created": "2026-09-22T17:41:26.037Z",
+      "updated": "2026-11-02T17:04:30.742Z",
+      "visits": 87400,
+      "playing": 2,
+      "favoritedCount": 625,
+      "maxPlayers": 24,
+      "genre": "All",
+      "genre_l1": "Survival",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1082055002,
+        "name": "You\u2019re Hired",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10767629045,
+      "upVotes": 104,
+      "downVotes": 63
+    }
+  },
+  {
+    "universe_id": 10667419188,
+    "place_id": 75215230278878,
+    "deal_date": "2026-11-08",
+    "deal_visits": 266771,
+    "deal_ccu": 23,
+    "deal_age_days": 90.6,
+    "game": {
+      "id": 10667419188,
+      "rootPlaceId": 75215230278878,
+      "name": "[W2\ud83c\udf0d] +1 Power to Break Floors \ud83d\udca5",
+      "description": "\ud83d\udca5 SMASH. GET STRONGER. GO DEEPER. \ud83d\udd28\n\nStart with a basic hammer, gain Power, and smash your way through tougher and tougher floors!\n\n\u26a1 Click to gain Power  \n\ud83d\udd28 Unlock stronger Hammers  \n\ud83d\udca5 Smash through 35 Stages  \n\ud83c\udfc6 Earn Wins and buy upgrades  \n\u267b\ufe0f Rebirth for bigger multipliers  \n\ud83d\ude80 Upgrade Hammer Power & Speed  \n\ud83d\udca4 Earn Power while you're offline\n\ud83c\udf81 Claim Daily Rewards  \n\ud83e\udd16 Unlock AutoClickers\n\nHow far down can you smash?\n\n\ud83d\udc4d Like the game and \u2b50 Favorite for future updates!",
+      "created": "2026-08-09T21:08:53.876Z",
+      "updated": "2026-11-08T14:29:11.354Z",
+      "visits": 266771,
+      "playing": 23,
+      "favoritedCount": 12920,
+      "maxPlayers": 12,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 32353360,
+        "name": "Fun_Games_Forever",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10667419188,
+      "upVotes": 1420,
+      "downVotes": 63
+    }
+  },
+  {
+    "universe_id": 10766721166,
+    "place_id": 106005294555363,
+    "deal_date": "2026-11-09",
+    "deal_visits": 286942,
+    "deal_ccu": 72,
+    "deal_age_days": 53.7,
+    "game": {
+      "id": 10766721166,
+      "rootPlaceId": 106005294555363,
+      "name": "[\ud83c\udfc6UPD 3] Blue Lock Dice",
+      "description": "\u26bd Welcome to Blue Lock Dice!\n\n\ud83c\udf81Use Code  \"Update2\" \"1kccu\" \"100kvisits\" for free rewards!\n\ud83d\udcb5 MONEY GENERATES WHILE YOU ARE OFFLINE \ud83e\udd11\n\nHow to Play:\n\ud83c\udfb2 Roll dice and reveal insane Blue Lock players!\n\ud83c\udf40 Upgrade your dice to gain even more luck!\n\ud83e\uddec Collect rare players, traits and variants!\n\ud83c\udfdf\ufe0f Build the strongest 5v5 team possible!\n\ud83d\udc51 Become the BEST Egoist and climb the leaderboards!",
+      "created": "2026-09-16T20:11:46.749Z",
+      "updated": "2026-11-20T20:12:31.901Z",
+      "visits": 286942,
+      "playing": 72,
+      "favoritedCount": 12517,
+      "maxPlayers": 6,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 574836580,
+        "name": "Dice a Soccer",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10766721166,
+      "upVotes": 1209,
+      "downVotes": 70
+    }
+  },
+  {
+    "universe_id": 10769233958,
+    "place_id": 89583233092084,
+    "deal_date": "2026-11-10",
+    "deal_visits": 200471,
+    "deal_ccu": 26,
+    "deal_age_days": 37.6,
+    "game": {
+      "id": 10769233958,
+      "rootPlaceId": 89583233092084,
+      "name": "+1 Portal Escape \ud83c\udf00",
+      "description": "\ud83c\udf00 Welcome to +1 Portal Escape! \ud83c\udf00\n\nHOW TO PLAY:\n\u26a1 Enter portals and teleport your way through exciting stages!\n\ud83c\udf00 Travel through your portals to reach new platforms and obstacles!\n\ud83d\udca7 Watch your PORTAL FLUID! Run out and you might not make it!\n\ud83d\udcaa Upgrade your portal fluid and unlock new abilities as you progress!\n\ud83c\udfc3 Make your way through challenging stages using your portals!\n\ud83c\udf0d Climb the leaderboards and become the BEST portal master on the server!\n\ud83d\ude80 Keep moving forward, but one wrong portal could send you all the way back! \ud83d\ude31\n\nThink you have what it takes to escape?\n\nLIKE the game and join the GROUP for Rewards! \ud83d\udc4d",
+      "created": "2026-10-03T22:26:44.322Z",
+      "updated": "2026-11-16T08:27:50.661Z",
+      "visits": 200471,
+      "playing": 26,
+      "favoritedCount": 7066,
+      "maxPlayers": 16,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 457635849,
+        "name": "+1 Portal",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10769233958,
+      "upVotes": 250,
+      "downVotes": 52
+    }
+  },
+  {
+    "universe_id": 10620763319,
+    "place_id": 113823901734705,
+    "deal_date": "2026-11-12",
+    "deal_visits": 613794,
+    "deal_ccu": 445,
+    "deal_age_days": 101.6,
+    "game": {
+      "id": 10620763319,
+      "rootPlaceId": 113823901734705,
+      "name": "Merge A Keycap",
+      "description": "Welcome to Merge A Keycap!\n\nBuy keycaps, merge them into rarer ones and build the richest rack in the server!\n\nHow to Play:\n\ud83d\uded2 Buy keycaps on the glowing pads\n\u2728 Merge 3 of the same keycap into a better one\n\ud83d\uddb1\ufe0f Your keycaps pump out Clicks into your pit\n\ud83c\udfaf Deposit your Clicks and watch them bounce for up to 77x!\n\ud83d\udcb5 Collect your Cash and buy even better keycaps\n\ud83d\udd01 Rebirth for a permanent cash boost\n\ud83d\udcd6 Discover all 50 keycaps in the Index\n\n\ud83d\udc09 Dragon, Galaxy, Phoenix, Legend... the rarer the keycap, the crazier the Clicks!\n\ud83e\uddf0 Chests drop rare keycaps, diamond Clicks give gems for upgrades\n\ud83d\udc65 +30% boost for every friend in your server\n\ud83d\udca4 Your keycaps keep earning while you're away\n\ud83c\udf81 Like the game & join the group for FREE money every 10 minutes!\n\n\ud83c\udfae Desktop, Console, Mobile and Tablet",
+      "created": "2026-08-02T20:56:12.083Z",
+      "updated": "2026-11-21T18:00:44.367Z",
+      "visits": 613794,
+      "playing": 445,
+      "favoritedCount": 1557,
+      "maxPlayers": 6,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 785885176,
+        "name": "KeyCapGames",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10620763319,
+      "upVotes": 4569,
+      "downVotes": 188
+    }
+  },
+  {
+    "universe_id": 10770530020,
+    "place_id": 90367677019880,
+    "deal_date": "2026-11-14",
+    "deal_visits": 116802,
+    "deal_ccu": 2,
+    "deal_age_days": 32.9,
+    "game": {
+      "id": 10770530020,
+      "rootPlaceId": 90367677019880,
+      "name": "Be a Superhero For Eggs",
+      "description": "\ud83e\uddb8 Welcome to Be a Superhero For Eggs!\n\nDefeat the guardians, steal their eggs and become the strongest hero in the world! \ud83e\udd5a\u26a1\n\nHow to Play:\n\ud83e\uddb8 Train your powers and become the ultimate hero\n\ud83d\udc4a Eliminate the guard with your superpowers and collect the rarest eggs!\n\ud83d\udc23 Hatch eggs to unlock the best pets, for a chance at the best mutations\n\ud83c\udf08 Roll rare mutations like Gold, Diamond, Rainbow and VOID\n\ud83d\udcb5 Make money with your OP pets\n\u26a1 Train to gain Speed and Strength and power up your hero\n\ud83e\uddb8 Unlock new superheroes!\n\u2b06\ufe0f Upgrade your abilities and your base!\n\n\ud83c\udf0d 11 Worlds to explore, from the Forest to Angels & Demons!\n\ud83c\udf00 VOID EVENT every hour!\n\n\ud83c\udfae Available on Desktop, Mobile, and Tablet!\n\ud83d\udc4d Like and \u2b50 Favorite for more updates!",
+      "created": "2026-10-12T14:45:25.902Z",
+      "updated": "2026-11-21T18:00:55.537Z",
+      "visits": 116802,
+      "playing": 2,
+      "favoritedCount": 740,
+      "maxPlayers": 7,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 416069392,
+        "name": "Supery Super Heroes",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10770530020,
+      "upVotes": 154,
+      "downVotes": 17
+    }
+  },
+  {
+    "universe_id": 10772144956,
+    "place_id": 116514037857176,
+    "deal_date": "2026-11-14",
+    "deal_visits": 74127,
+    "deal_ccu": 34,
+    "deal_age_days": 24.6,
+    "game": {
+      "id": 10772144956,
+      "rootPlaceId": 116514037857176,
+      "name": "Unwrap A Gift",
+      "description": "Unwrap A Gift \u2014 a cozy game about unwrapping a giant mountain of gifts to find one hidden key... \ud83c\udf81\n\n\ud83d\udd11 Find the Key in a Mountain of Gifts!\n\n\ud83c\udf81 Dig through the Gift Mountain\n\u2702\ufe0f Unwrap gifts to find the hidden Key\n\ud83d\udeaa Unlock the Vault and escape\n\ud83c\udfc6 Beat your fastest escape time\n\nCan you escape?\n\nTags: Find The Key, Unwrap A Gift, Unwrap Gifts, Gift, Christmas, Presents, Unwrap, Prison, Escape, Story, Adventure, Key, Search, Needle in a Haystack, Clean all the Leaves",
+      "created": "2026-10-20T21:42:37.069Z",
+      "updated": "2026-11-16T05:26:44.389Z",
+      "visits": 74127,
+      "playing": 34,
+      "favoritedCount": 674,
+      "maxPlayers": 16,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 35756904,
+        "name": "0515221",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10772144956,
+      "upVotes": 228,
+      "downVotes": 41
+    }
+  },
+  {
+    "universe_id": 10766723413,
+    "place_id": 104864715783515,
+    "deal_date": "2026-11-15",
+    "deal_visits": 108219,
+    "deal_ccu": 36,
+    "deal_age_days": 59.6,
+    "game": {
+      "id": 10766723413,
+      "rootPlaceId": 104864715783515,
+      "name": "Dive for Eggs",
+      "description": "\ud83c\udf0a Welcome to Dive for Eggs!\n\nHow to Play:\n\ud83c\udfca Train to gain Swim Power\n\ud83e\udd5a Dive deeper and steal guarded eggs\n\ud83d\udc23 Hatch eggs to collect rare ocean pets\n\ud83d\udcb0 Earn Ocean Coins from your pets\n\u2b06\ufe0f Upgrade your Swim Trainer and tank\n\ud83c\udf0a Reach deeper stages with stronger protectors\n\u2728 Discover rarer eggs, huge sizes, events, and exclusive pets!\n\n\ud83c\udfae Supports Desktop, Console, Mobile, and Tablet",
+      "created": "2026-09-16T20:35:23.641Z",
+      "updated": "2026-11-21T06:56:34.354Z",
+      "visits": 108219,
+      "playing": 36,
+      "favoritedCount": 10323,
+      "maxPlayers": 7,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 931582535,
+        "name": "Deep Diving Group",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10766723413,
+      "upVotes": 193,
+      "downVotes": 23
+    }
+  },
+  {
+    "universe_id": 10771507609,
+    "place_id": 121055403685449,
+    "deal_date": "2026-11-16",
+    "deal_visits": 33479,
+    "deal_ccu": 8,
+    "deal_age_days": 29.9,
+    "game": {
+      "id": 10771507609,
+      "rootPlaceId": 121055403685449,
+      "name": "[\ud83d\ude80] Make A Factory",
+      "description": "\ud83c\udfed Can YOU build the BIGGEST factory in Robloxia? \ud83c\udfed\n\n\u2699\ufe0f PROCESS = PROFIT\n\u2b06\ufe0f UPGRADE EVERYTHING\n\ud83c\udf00 REBIRTH\n\ud83c\udf19 EARN WHILE OFFLINE!\n\n\ud83d\udc4d Like and Favourite to support us!",
+      "created": "2026-10-17T14:36:39.689Z",
+      "updated": "2026-11-10T20:18:04.359Z",
+      "visits": 33479,
+      "playing": 8,
+      "favoritedCount": 850,
+      "maxPlayers": 6,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 4139591,
+        "name": "OT Studios",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10771507609,
+      "upVotes": 28,
+      "downVotes": 24
+    }
+  },
+  {
+    "universe_id": 10772423249,
+    "place_id": 83836799290307,
+    "deal_date": "2026-11-17",
+    "deal_visits": 433295,
+    "deal_ccu": 509,
+    "deal_age_days": 25.8,
+    "game": {
+      "id": 10772423249,
+      "rootPlaceId": 83836799290307,
+      "name": "Renovate the Floor",
+      "description": "\ud83c\udfe0 Renovate the Floor \ud83c\udfe0\n\nFix up houses, one floor at a time!\n\n\ud83e\udea3 POUR shiny epoxy and SPREAD it wall to wall\n\u2699\ufe0f GRIND cracked, crumbling floors smooth\n\ud83d\udca6 PRESSURE WASH a dirty deck and save a green pool\n\ud83e\uddf1 BUILD a brand-new stone driveway, paver by paver\n\ud83c\udfde\ufe0f Fix up a whole LAKE HOUSE: 3-car garage, pavers and walkways\n\n5 houses to fix up. Every house brings something NEW. Get your Check from the customer, then hop in the crew van to the next house!\n\n\ud83d\ude90 Team up with friends in your crew\n\u2b06\ufe0f Upgrade your tools\n\ud83c\udfc6 Beat Easy, Normal and Hard on every house\n\ud83c\udf81 Daily rewards and playtime gifts\n\n\ud83d\udc4d Like and \u2b50 Favorite for new houses!",
+      "created": "2026-10-22T15:45:23.097Z",
+      "updated": "2026-11-24T13:17:28.075Z",
+      "visits": 433295,
+      "playing": 509,
+      "favoritedCount": 8955,
+      "maxPlayers": 12,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1076826079,
+        "name": "ISM Interactive",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10772423249,
+      "upVotes": 1118,
+      "downVotes": 500
+    }
+  },
+  {
+    "universe_id": 10764764799,
+    "place_id": 104081802125883,
+    "deal_date": "2026-11-17",
+    "deal_visits": 168027,
+    "deal_ccu": 83,
+    "deal_age_days": 76.7,
+    "game": {
+      "id": 10764764799,
+      "rootPlaceId": 104081802125883,
+      "name": "+1 Jump Squishy Soap Escape \ud83e\uddfc",
+      "description": "Welcome to +1 Jump Squishy Soap Escape! \ud83e\uddfc\n\n\ud83e\uddfc Step up and build your jump power\n\ud83d\ude80 Use trampolines to boost your jump\n\ud83d\udd04 Rebirth and discover new Speed Multis\n\ud83c\udfc6 Reach platforms to earn Wins\n\u2b06\ufe0f Upgrade your multipliers and become the HIGHEST JUMPER!!",
+      "created": "2026-09-01T20:06:40.054Z",
+      "updated": "2026-11-08T11:45:13.721Z",
+      "visits": 168027,
+      "playing": 83,
+      "favoritedCount": 17406,
+      "maxPlayers": 10,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 566914663,
+        "name": "Soap ASMR Jump Games",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10764764799,
+      "upVotes": 73,
+      "downVotes": 7
+    }
+  },
+  {
+    "universe_id": 10775106426,
+    "place_id": 109308501788842,
+    "deal_date": "2026-11-17",
+    "deal_visits": 8819,
+    "deal_ccu": null,
+    "deal_age_days": 10.1,
+    "game": {
+      "id": 10775106426,
+      "rootPlaceId": 109308501788842,
+      "name": "Ragdoll: Crash Course! \ud83d\udca5",
+      "description": "Build your own crash course, ride a shopping cart down a giant stunt ramp and SMASH into everything! Ragdoll, break bones, earn cash, go bigger.\n\n\ud83d\udca5 61 props to crash into: brick walls, trampolines, wrecking balls, TNT barrels, laser gates, black holes and more\n\ud83d\uded2 60 rides: shopping cart, bathtub, barrel, rocket toilet, hoverboards and more\n\ud83d\ude80 Upgrade your stunt ramp from 18 to 160 studs tall\n\ud83e\uddb4 Flip, spread and wiggle mid-air, then count your broken bones\n\ud83c\udfac Slow-mo replay of every crash\n\ud83d\udcfa The best run in the server plays on the Big Screen. Cheer, laugh or cringe at your friends!\n\ud83d\udd01 Rebirth for huge cash multipliers\n\ud83c\udf81 Daily rewards, playtime gifts, daily challenges and a Lucky Spin\n\ud83c\udfc6 Leaderboards: Best Run, Weekly Best, Bones Broken, Fame and more\n\n\ud83c\udf9f\ufe0f CODES: RELEASE \u00b7 STUNTS \u00b7 1KLIKES\n\nPlays great on phone, tablet and PC.\n\n\ud83d\udc4d Like and \u2b50 favorite so you don't miss new props and rides!",
+      "created": "2026-11-07T09:34:01.43Z",
+      "updated": "2026-11-21T17:29:26.651Z",
+      "visits": 8819,
+      "playing": 0,
+      "favoritedCount": 53,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 567846256,
+        "name": "Fulgent Studio",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10775106426,
+      "upVotes": 9,
+      "downVotes": 8
+    }
+  },
+  {
+    "universe_id": 10672275302,
+    "place_id": 127120375051968,
+    "deal_date": "2026-11-19",
+    "deal_visits": 24849,
+    "deal_ccu": 35,
+    "deal_age_days": 101.0,
+    "game": {
+      "id": 10672275302,
+      "rootPlaceId": 127120375051968,
+      "name": "[UPD] Break and Steal a Soccer Player",
+      "description": "Welcome to Break and Steal a Soccer Player \u26bd\n\n\ud83c\udfae How to Play:\n\n\u26cf\ufe0f Break lucky blocks to get soccer players\n\ud83c\udfc3 Steal them and escape the guards\n\ud83d\udcb0 Place them in your base to earn cash\n\u26a1 Upgrade your speed and pickaxe\n\ud83e\udde9 Play Lucky Block Blast on your treadmill\n\ud83c\udfc6 Collect them all in the Index!\n\n\u2764\ufe0f Like the game and join the group for free rewards!",
+      "created": "2026-08-10T11:54:55.061Z",
+      "updated": "2026-11-24T10:09:41.271Z",
+      "visits": 24849,
+      "playing": 35,
+      "favoritedCount": 113,
+      "maxPlayers": 7,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 488733893,
+        "name": "SoccerOnTop",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10672275302,
+      "upVotes": 229,
+      "downVotes": 7
+    }
+  },
+  {
+    "universe_id": 10775648341,
+    "place_id": 111797521695132,
+    "deal_date": "2026-11-20",
+    "deal_visits": 99859,
+    "deal_ccu": 168,
+    "deal_age_days": 10.2,
+    "game": {
+      "id": 10775648341,
+      "rootPlaceId": 111797521695132,
+      "name": "Ragdoll Physics",
+      "description": "Enter a world of chaotic ragdoll physics where every collision creates a new experience!\n\n\ud83e\udd38 Test out hilarious ragdoll movements and realistic physics\n\ud83d\udca5 Smash, launch, and send characters flying in different ways\n\ud83c\udf0d Discover exciting environments packed with obstacles and surprises\n\ud83e\uddb4 Experience funny falls, unexpected crashes, and wild reactions\n\u2699\ufe0f Use various tools to create your own crazy physics experiments\n\ud83d\udc65 Play around with friends and enjoy endless ragdoll chaos!\n\n\ud83c\udfae Playable on PC, Mobile, Tablet, and Console!",
+      "created": "2026-11-10T08:14:02.118Z",
+      "updated": "2026-11-20T06:00:29.065Z",
+      "visits": 99859,
+      "playing": 168,
+      "favoritedCount": 525,
+      "maxPlayers": 1,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 592655279,
+        "name": "Build and Go",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10775648341,
+      "upVotes": 120,
+      "downVotes": 93
+    }
+  },
+  {
+    "universe_id": 10767298334,
+    "place_id": 117901614398821,
+    "deal_date": "2026-11-20",
+    "deal_visits": 6821,
+    "deal_ccu": 11,
+    "deal_age_days": 60.7,
+    "game": {
+      "id": 10767298334,
+      "rootPlaceId": 117901614398821,
+      "name": "[\ud83d\udc7d] Catch an Alien!",
+      "description": "\ud83d\udc7d Welcome to Catch an Alien!\n\nHow to Play:\n\ud83d\udd0d Use your scanner to spot hidden aliens nearby\n\ud83d\udc7d Find aliens hiding across every zone\n\ud83e\udef3 Catch aliens to add them to your Alien Index\n\ud83d\udcaa Train your Strength to catch bigger, tougher aliens\n\ud83c\udf1f Hunt rare Legendary, Mythic and Secret aliens\n\u2728 Discover the one and only Divine alien!\n\n\ud83c\udfae Supports Desktop, Console, Mobile, and Tablet players",
+      "created": "2026-09-20T18:13:18.79Z",
+      "updated": "2026-11-24T10:27:34.863Z",
+      "visits": 6821,
+      "playing": 11,
+      "favoritedCount": 24,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 34496978,
+        "name": "EliteSimulators",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10767298334,
+      "upVotes": 16,
+      "downVotes": 6
+    }
+  },
+  {
+    "universe_id": 10771484169,
+    "place_id": 96539359792026,
+    "deal_date": "2026-11-21",
+    "deal_visits": 65041,
+    "deal_ccu": 176,
+    "deal_age_days": 35.0,
+    "game": {
+      "id": 10771484169,
+      "rootPlaceId": 96539359792026,
+      "name": "Break an Anime Egg",
+      "description": "Welcome to Break an Anime Egg!\n\n\u26cf\ufe0f Break an egg with your pickaxe\n\ud83e\udef3 Hold \"Steal\" to grab the anime that hatches\n\ud83c\udfc3 Carry it back to your base\n\ud83c\udfe0 Place it on a stand to earn cash every second\n\ud83d\udcb5 Walk over the green pad to collect your cash\n\u2b06\ufe0f Upgrade your anime to earn even more\n\ud83d\udd28 Buy stronger pickaxes at the Hammer shop\n\ud83d\udd04 Rebirth for cash multipliers, more stands and new gears!\n\n\u2b50 TIPS\n\ud83e\udd5a Secret, Godly & OG eggs spawn on a timer, don't miss them!\n\u2728 Golden & Diamond anime earn extra cash\n\ud83e\udd4a Hit thieves with the Bat or Slap to make them drop their anime\n\ud83d\udcd6 Collect every anime in the Index\n\ud83d\udc8e LIMITED anime have global stock, grab them before they sell out!\n\n\ud83d\udc4d Like & \u2b50 Favorite for more updates!",
+      "created": "2026-10-17T12:49:38.783Z",
+      "updated": "2026-11-23T11:58:06.126Z",
+      "visits": 65041,
+      "playing": 176,
+      "favoritedCount": 535,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 930941193,
+        "name": "and Become The Best",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10771484169,
+      "upVotes": 211,
+      "downVotes": 33
+    }
+  },
+  {
+    "universe_id": 10773738399,
+    "place_id": 117945363758077,
+    "deal_date": "2026-11-21",
+    "deal_visits": 3841630,
+    "deal_ccu": 3589,
+    "deal_age_days": 22.5,
+    "game": {
+      "id": 10773738399,
+      "rootPlaceId": 117945363758077,
+      "name": "Be a Cleaning Robot",
+      "description": "\ud83e\udd16 You ARE the cleaning robot! Suck up every speck of dust, empty your container at the dock and get rich!\n\n\u2708\ufe0f COMING SATURDAY: PRIVATE JET! Pool, cinema, sky bar and a supercar garage. Opens Sat Nov 21, 4 PM CET (10 AM EST)!\n\n\ud83e\uddf9 Clean every room until it's 100% spotless, your progress is saved\n\ud83c\udfe0 30 places: apartment, castle, cruise ship, space station, GALAXY MALL \u2026\n\ud83d\udcb0 Upgrade your container, speed, suction and combo\n\ud83e\udd16 Collect 35+ robots, from Lava and Diamond to Infinity\n\ud83d\udc8e LIMITED: Diamond King, only 100 will ever exist!\n\ud83d\udc51 VIP: exclusive Rainbow robot + 25% more cash\n\ud83d\udd04 Rebirth for more cash every time\n\ud83c\udf81 Daily rewards, quests and surprise mess events\n\ud83d\udc6b +10% cash for every friend in your server!\n\n\ud83d\udc4d Like and \u2b50 favorite so you don't miss the jet!",
+      "created": "2026-10-30T00:39:56.243Z",
+      "updated": "2026-11-22T09:08:28.471Z",
+      "visits": 3841630,
+      "playing": 3589,
+      "favoritedCount": 137906,
+      "maxPlayers": 10,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 898499780,
+        "name": "SweepPier Studios",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10773738399,
+      "upVotes": 2720,
+      "downVotes": 500
+    }
+  },
+  {
+    "universe_id": 10768135224,
+    "place_id": 93286138859972,
+    "deal_date": "2026-11-22",
+    "deal_visits": 94611,
+    "deal_ccu": 130,
+    "deal_age_days": 56.9,
+    "game": {
+      "id": 10768135224,
+      "rootPlaceId": 93286138859972,
+      "name": "\ud83d\udc12+1 Speed Monkey Escape For Eggs",
+      "description": "\u26a1 Welcome to +1 Speed Monkey For Animals!\n\n How to Play:\n\ud83d\udc12 Run and jump through stages as a Monkey  \n\ud83c\udfc3 Train on Treadmills to get faster  \n\ud83e\udd5a Steal Eggs from every stage  \n\ud83c\udfe0 Bring Eggs back to your Plot  \n\ud83d\udc23 Hatch Eggs to unlock new Animals  \n\ud83d\udc5f Upgrade your Treadmill for better Speed  \n\ud83d\udc12 Unlock better Tails for bigger multipliers  \n\ud83d\udd25 Get faster and reach harder stages  \n\nIf you\u2019re having fun, don't forget to like the game! \ud83d\udc4d",
+      "created": "2026-09-26T13:20:24.252Z",
+      "updated": "2026-11-24T08:21:15.963Z",
+      "visits": 94611,
+      "playing": 130,
+      "favoritedCount": 7079,
+      "maxPlayers": 5,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 849815799,
+        "name": "Jumping Into Algorithm",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10768135224,
+      "upVotes": 33,
+      "downVotes": 16
+    }
+  },
+  {
+    "universe_id": 10773153238,
+    "place_id": 78199013967940,
+    "deal_date": "2026-11-23",
+    "deal_visits": 10674,
+    "deal_ccu": 54,
+    "deal_age_days": 27.8,
+    "game": {
+      "id": 10773153238,
+      "rootPlaceId": 78199013967940,
+      "name": "(NEW) One Tower: Idle Defense",
+      "description": "\u26a1 ONE TOWER. ENDLESS WAVES. HOW FAR CAN YOU GO?\n\nWelcome to ONE TOWER, a futuristic idle incremental defense game!\n\nDefend your central tower against endless waves of enemies. Earn coins, upgrade your stats, and become stronger with every run!\n\n\ud83d\udee1\ufe0f HOW TO PLAY\n\u2694\ufe0f Your tower attacks enemies automatically!\n\ud83d\udcb0 Defeat enemies to earn coins.\n\u2b06\ufe0f Upgrade Damage, Attack Speed, and Health.\n\ud83c\udf0a Survive increasingly difficult waves.\n\ud83c\udfc6 Push your tower to its limits!\n\n\u2699\ufe0f Relax, upgrade, and watch your tower grow stronger!\n\n\ud83d\udea7 EARLY ALPHA\nThe game is still in development! More weapons, research, collectible cards, and progression systems are planned for future updates.\n\n\u2b50 Like and favorite to support development!",
+      "created": "2026-10-26T17:49:53.98Z",
+      "updated": "2026-11-23T15:37:53.591Z",
+      "visits": 10674,
+      "playing": 54,
+      "favoritedCount": 117,
+      "maxPlayers": 8,
+      "genre": "All",
+      "genre_l1": "Simulation",
+      "copyingAllowed": false,
+      "creator": {
+        "id": 1064406577,
+        "name": "Zyno Development",
+        "type": "Group",
+        "isRNVAccount": false,
+        "hasVerifiedBadge": false
+      }
+    },
+    "votes": {
+      "id": 10773153238,
+      "upVotes": 55,
+      "downVotes": 39
+    }
+  }
+]
