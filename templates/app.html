@@ -930,7 +930,6 @@ details.note-det > summary { cursor: pointer; color: var(--text-2); font-size: 1
 @keyframes v5open { from { opacity: 0; transform: translateY(-4px); } }
 #mob-drawer { transition: transform .35s var(--ease); }
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* ---- v6 ---- */
 .pace:empty { display: none; }
@@ -991,6 +990,70 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
   .fsel { flex: 1 1 auto; }
   .page-h { flex-wrap: wrap; align-items: flex-start; }
 }
+
+/* ---- MOTION v7 ---- */
+:root { --out: cubic-bezier(.16,1,.3,1); --snap: cubic-bezier(.34,1.56,.64,1); --std: cubic-bezier(.4,0,.2,1); }
+/* page transitions: only the content area moves, the sidebar/tab bar stay put */
+#page { view-transition-name: page; }
+.mobile-nav { view-transition-name: mnav; }
+.side { view-transition-name: side; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(side), ::view-transition-new(side), ::view-transition-old(mnav), ::view-transition-new(mnav) { animation: none; }
+::view-transition-old(page) { animation: vtOut .16s var(--std) both; }
+::view-transition-new(page) { animation: vtIn .34s var(--out) both; }
+html[data-vt-dir="back"]::view-transition-new(page) { animation-name: vtInBack; }
+@keyframes vtOut { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(14px); } }
+@keyframes vtInBack { from { opacity: 0; transform: translateY(-14px); } }
+/* sliding highlight in segmented controls */
+.seg { position: relative; isolation: isolate; }
+.seg.ind > button.on { background: transparent !important; box-shadow: none !important; }
+.seg-pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 7px; background: var(--panel-2); box-shadow: 0 1px 2px rgba(0,0,0,.4), inset 0 0 0 1px var(--line-2); transform-origin: left center; transition: transform .38s var(--out), width .38s var(--out); pointer-events: none; }
+.seg-lg .seg-pill { border-radius: 9px; }
+/* press + hover feedback (transform only, instant press) */
+.btn { transition: transform .14s var(--snap), background .15s, border-color .15s, color .15s, box-shadow .2s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(.96); transition-duration: .06s; }
+.btn-x:hover, .btn-q:hover, .icon-only:hover { transform: none; }
+.icon-btn, .nav, .seg button, .dtabs button, .menu button, .kpi, .mob-tile { -webkit-tap-highlight-color: transparent; }
+.icon-btn:active, .seg button:active, .menu button:active, .mob-tile:active { transform: scale(.94); transition: transform .06s; }
+:focus-visible { outline: 2px solid rgba(129,140,248,.85); outline-offset: 2px; border-radius: 8px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+/* cheap hover shadow: painted once on ::after, only opacity animates */
+.kpi, .ocard, .list-card, .hero { position: relative; }
+.kpi::after, .ocard::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 18px 40px -18px rgba(0,0,0,.8), 0 0 0 1px rgba(129,140,248,.18); opacity: 0; transition: opacity .25s var(--std); pointer-events: none; }
+.kpi:hover::after, .ocard:hover::after { opacity: 1; }
+.kpi:active { transform: scale(.98); transition-duration: .08s; }
+/* menus, toasts, drawers: arrive gracefully, leave promptly */
+.menu { transform-origin: top right; animation: menuIn .2s var(--out); }
+@keyframes menuIn { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
+.menu button { transition: background .12s, color .12s, transform .06s; }
+#toast { transition: transform .4s var(--snap), opacity .2s var(--std) !important; }
+#mob-drawer { transition: transform .38s var(--out) !important; }
+#mob-drawer-back { transition: opacity .25s var(--std) !important; }
+/* switches & checkboxes snap */
+.switch span::before { transition: transform .26s var(--snap) !important; }
+input[type=checkbox]:checked { animation: tick7 .28s var(--snap); }
+@keyframes tick7 { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* badges pop when they appear */
+.badge.due, .badge.new { animation: badgePop .4s var(--snap) both; }
+@keyframes badgePop { from { transform: scale(.4); opacity: 0; } }
+#page .badge.due, #page .badge.new, #nav .badge { animation: none; }
+/* detail panels open smoothly */
+.detail { animation: detailIn .32s var(--out); }
+@keyframes detailIn { from { opacity: 0; transform: translateY(-6px); } }
+/* mobile tab bar: active pill fades in */
+.mobile-nav .nav { transition: background .25s var(--std), color .2s; }
+/* tiered reduced motion: drop movement, keep short fades + feedback colors */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page), ::view-transition-new(page) { animation: vtFade .15s linear both !important; }
+  ::view-transition-old(page) { animation-direction: reverse !important; }
+  .v5-enter > *, .v5-enter .mini-row, .v5-enter .trow, .v5-enter .ocard, .v5-enter .sitem { animation: vtFade .15s linear both !important; }
+  .hero::after { animation: none !important; }
+  .btn:hover:not(:disabled), .kpi:hover { transform: none !important; }
+  .seg-pill { transition: none !important; }
+}
+@keyframes vtFade { from { opacity: 0; } }
 /* mobile */
 @media (max-width: 1000px) { .wrap { padding: 28px 24px 80px; } .hero { padding: 26px; } }
 @media (max-width: 760px) {
@@ -4157,6 +4220,66 @@ renderMobDrawer = function () {
   const ma = document.getElementById('mob-account'); if (ma) ma.value = $('#account').value;
 };
 // ===================== REDESIGN v6 (end) =====================
+
+// ===================== MOTION v7 (web-animation-skills: transform/opacity only, tiered reduced motion) =====================
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const motionOff = () => (typeof calm === 'function' && calm());
+// 1) Page transitions with the View Transitions API (only real navigation, not background refreshes)
+{
+  const _go7 = go;
+  go = function (p) {
+    const same = p === S.page || (p === 'discover' && DISCOVER.includes(S.page));
+    if (same || !document.startViewTransition || motionOff()) return _go7(p);
+    const order = ['home', 'discover', 'find', 'picks', 'watch', 'focus', 'outreach', 'deals', 'settings', 'admin'];
+    const dir = order.indexOf(p) >= order.indexOf(S.page) ? 'fwd' : 'back';
+    document.documentElement.dataset.vtDir = dir;
+    S._vtTap = p;
+    document.startViewTransition(() => _go7(p));
+  };
+}
+// 2) Sliding highlight inside segmented controls (FLIP: start where the old one was, glide to the new one)
+S._segPos = {};
+function segKey(el, i) { return S.page + ':' + i; }
+function placeSegs() {
+  document.querySelectorAll('#page .seg').forEach((seg, i) => {
+    const on = seg.querySelector(':scope > button.on'); if (!on) return;
+    seg.classList.add('ind');
+    let pill = seg.querySelector(':scope > .seg-pill');
+    if (!pill) { pill = document.createElement('i'); pill.className = 'seg-pill'; seg.prepend(pill); }
+    const x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight;
+    const k = segKey(seg, i), prev = S._segPos[k];
+    pill.style.width = w + 'px'; pill.style.height = h + 'px';
+    if (prev && !motionOff() && (prev.x !== x || prev.y !== y)) {
+      pill.style.transition = 'none';
+      pill.style.transform = 'translate(' + prev.x + 'px,' + prev.y + 'px) scaleX(' + (prev.w / w) + ')';
+      pill.getBoundingClientRect();
+      pill.style.transition = '';
+    }
+    pill.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    S._segPos[k] = {x, y, w};
+  });
+}
+{
+  const _r7 = render;
+  render = function () { _r7(); requestAnimationFrame(placeSegs); tapPop(); };
+  addEventListener('resize', () => requestAnimationFrame(placeSegs));
+}
+// 3) Bounce the phone tab you just tapped (once, not on refreshes)
+function tapPop() {
+  if (!S._vtTap) return;
+  const k = S._vtTap; S._vtTap = null;
+  if (motionOff()) return;
+  document.querySelectorAll('#mnav .nav.on svg.i').forEach(svg => svg.animate(
+    [{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1.12)'}, {transform: 'scale(1)'}],
+    {duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)'}));
+}
+// 4) Toast: spring in, quick out
+{
+  const _t7 = toast;
+  toast = function (msg, bad) { const t = $('#toast'); t.classList.remove('show'); void t.offsetWidth; return _t7(msg, bad); };
+}
+// ===================== MOTION v7 (end) =====================
+
 
 
 loadUser();
