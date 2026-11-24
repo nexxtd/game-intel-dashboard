@@ -115,6 +115,27 @@ def save_views(new: dict) -> dict:
     return VIEW_RULES
 
 
+def custom_rule(raw: dict) -> dict:
+    """A scout's own filter (sent from their browser). Same fields as the built-in views, validated."""
+    r = {**RECOMMENDED_VIEWS["main"], "label": "Custom", "min_ccu": None, "max_visits": None, "min_eff": 1.5, "sort": "best"}
+    raw = raw if isinstance(raw, dict) else {}
+    r["label"] = str(raw.get("label") or "Custom")[:60]
+    for f, typ in (("min_ccu", int), ("max_ccu", int), ("min_visits", int), ("max_visits", int),
+                   ("min_eff", float), ("min_age", int), ("max_age", int), ("min_growth", float)):
+        if f in raw:
+            try:
+                r[f] = _num(raw[f], typ)
+            except (TypeError, ValueError):
+                pass
+    for bf in ("no_slop", "no_egg_ugc_inc"):
+        v_b = raw.get(bf)
+        r[bf] = v_b if isinstance(v_b, bool) else str(v_b or "").strip().lower() in ("1", "true", "yes", "on")
+    r["nite_fit"] = False
+    if raw.get("sort") in SORT_KEYS:
+        r["sort"] = raw["sort"]
+    return r
+
+
 def reset_views() -> dict:
     VIEW_RULES.clear()
     VIEW_RULES.update({k: dict(v) for k, v in RECOMMENDED_VIEWS.items()})
@@ -729,8 +750,8 @@ async def pool(rbx, max_age=300):
     return await refresh_pool(rbx)
 
 
-def apply(view, games, sort: str | None = None):
-    r = VIEW_RULES[view]
+def apply(view, games, sort: str | None = None, rule: dict | None = None):
+    r = rule if rule is not None else VIEW_RULES[view]
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
     mine, min_age, max_age, min_gr = r["min_eff"] or 0.0, r.get("min_age"), r["max_age"], r["min_growth"]

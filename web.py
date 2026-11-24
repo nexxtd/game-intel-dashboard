@@ -92,13 +92,19 @@ def _bg_sync(uids: list[int], max_age: float = 45.0) -> None:
 
 async def api_games(request: web.Request) -> web.Response:
     view = request.query.get("view", "rare")
-    if view not in sniper.VIEWS:
+    rule = None
+    if view == "custom":   # a scout's own saved filter, sent as JSON
+        try:
+            rule = sniper.custom_rule(json.loads(request.query.get("rule") or "{}"))
+        except Exception:
+            rule = sniper.custom_rule({})
+    elif view not in sniper.VIEWS:
         view = "rare"
 
     sort = request.query.get("sort", "").strip().lower() or None
     if sort not in sniper.SORT_KEYS:
         sort = None
-    effective_sort = sort or sniper.VIEW_RULES[view]["sort"]
+    effective_sort = sort or (rule or sniper.VIEW_RULES[view])["sort"]
 
     show_contacted = request.query.get("show_contacted", "0").lower() in ("1", "true")
     try:
@@ -115,7 +121,7 @@ async def api_games(request: web.Request) -> web.Response:
         page_size = 24
 
     games = await sniper.pool(rbx)
-    filtered = sniper.apply(view, games, sort=sort)
+    filtered = sniper.apply(view, games, sort=sort, rule=rule)
     if filtered:
         _bg_sync([item[0]["id"] for item in filtered[:50] if item[0].get("id")], max_age=45.0)
     rejected_set = db.all_rejected_uids()
