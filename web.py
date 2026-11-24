@@ -2670,6 +2670,12 @@ def _build_admin_dashboard() -> dict:
         totals["total_dms_all"] += entry["dms_total"]
         if entry.get("tos_accepted"):
             totals["tos_accepted_count"] += 1
+        f = _kv_json(f"myfilters:{uid}", [])
+        s = _kv_json(f"skips:{uid}", [])
+        v = _kv_json(f"views:{uid}", {})
+        entry["filters_count"] = len(f) if isinstance(f, list) else 0
+        entry["skips_count"] = len(s) if isinstance(s, list) else 0
+        entry["views_changed"] = len(v) if isinstance(v, dict) else 0
         user_list.append(entry)
 
     user_list.sort(key=lambda x: (-x["contacted_count"], -x["dms_total"], -x["deals_volume"], x["id"]))
@@ -2810,11 +2816,24 @@ def _build_admin_user_detail(target_uid: int) -> dict | None:
                 "ts": ts or 0,
             })
 
+    filters = _kv_json(f"myfilters:{target_uid}", [])
+    pviews = _kv_json(f"views:{target_uid}", {})
+    skips = _kv_json(f"skips:{target_uid}", [])
+    skipped = []
+    for sid in (skips if isinstance(skips, list) else [])[::-1][:200]:
+        g = db.get_game_cache(sid) or meta_map.get(sid) or {}
+        skipped.append({"uid": sid, "name": g.get("name") or (leads_map.get(sid) or ("",))[0] or f"Universe {sid}",
+                        "ccu": g.get("playing") or 0})
+
     return {
         "user": u,
         "discord": discord_link,
         "ai_taste": ai_taste,
         "dm_script": dm_script,
+        "filters": filters if isinstance(filters, list) else [],
+        "personal_views": pviews if isinstance(pviews, dict) else {},
+        "skips": skipped,
+        "skips_total": len(skips) if isinstance(skips, list) else 0,
         "games": games,
         "dm_logs": dm_history,
         "deals": deals,

@@ -3847,6 +3847,7 @@ function pAdmin() {
       <td style="padding:11px 10px" class="num">${fmt(u.talking_count || 0)}</td>
       <td style="padding:11px 10px" class="num"><b>${fmt(u.dms_24h || 0)}</b> <span class="small faint">/ ${fmt(u.dms_total || 0)}</span></td>
       <td style="padding:11px 10px" class="num">${u.deals_count ? `<b style="color:#34d399">$${fmt(Math.round(u.deals_volume))}</b> <span class="small faint">(${u.deals_count})</span>` : '<span class="faint">—</span>'}</td>
+      <td style="padding:11px 10px" class="small faint num" title="Saved filters · personal view edits · games skipped for themselves">${u.filters_count || 0} · ${u.views_changed || 0} · ${u.skips_count || 0}</td>
       <td style="padding:11px 10px" class="small faint">${u.last_active_ts ? ago(u.last_active_ts) : '—'}</td>
       <td style="padding:11px 12px;text-align:right;white-space:nowrap" onclick="event.stopPropagation()">
         <div style="display:inline-flex;gap:4px;align-items:center;justify-content:flex-end">
@@ -3884,11 +3885,12 @@ function pAdmin() {
               <th style="padding:8px 10px">In Talk</th>
               <th style="padding:8px 10px">DMs (24h / All)</th>
               <th style="padding:8px 10px">Deals</th>
+              <th style="padding:8px 10px" title="Saved filters · personal view edits · games skipped">Filters · Views · Skips</th>
               <th style="padding:8px 10px">Last Active</th>
               <th style="padding:8px 12px;text-align:right">Actions</th>
             </tr>
           </thead>
-          <tbody>${rows || `<tr><td colspan="10" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
+          <tbody>${rows || `<tr><td colspan="11" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
@@ -3957,6 +3959,15 @@ function adminUserInspectorHtml() {
         <div><b>${esc(d.game)}</b> — <span style="color:#34d399;font-weight:700">$${fmt(d.amount)}</span>${d.my_cut ? ` <span class="small faint">(commission: $${fmt(d.my_cut)})</span>` : ''}${d.note ? `<div class="small muted">${esc(d.note)}</div>` : ''}</div>
         <span class="small faint">${fmtDateShort(d.ts)}</span>
       </div>`).join('')}</div>` : `<div class="small faint" style="padding:14px 0">No closed deals logged by this user yet.</div>`;
+  } else if (tab === 'filters') {
+    const box = 'padding:10px 14px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)';
+    const rule = r => esc(Object.entries(r || {}).filter(([k]) => k !== 'label').map(([k, v]) => k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join(' · ') || 'no conditions');
+    const fl = D.filters || [], pv = Object.entries(D.personal_views || {}), sk = D.skips || [];
+    tabBody = `<div style="display:grid;gap:16px;font-size:13px">
+      <div><b>Saved filters (${fl.length})</b>${fl.length ? `<div style="display:grid;gap:6px;margin-top:8px">${fl.map(f => `<div style="${box}"><b>${esc(f.name)}</b><div class="small faint">${rule(f.rule)}</div></div>`).join('')}</div>` : `<div class="small faint" style="padding:6px 0">No saved filters.</div>`}</div>
+      <div><b>Their changes to the team views (${pv.length})</b>${pv.length ? `<div style="display:grid;gap:6px;margin-top:8px">${pv.map(([k, r]) => `<div style="${box}"><b>${esc(k)}</b><div class="small faint">${rule(r)}</div></div>`).join('')}</div>` : `<div class="small faint" style="padding:6px 0">Using the team defaults.</div>`}</div>
+      <div><b>Games they skipped (${D.skips_total || 0})</b>${sk.length ? `<div style="max-height:320px;overflow-y:auto;display:grid;gap:4px;margin-top:8px">${sk.map(g => `<div class="row-gap" style="justify-content:space-between;padding:7px 12px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line)"><a class="link" href="javascript:openGame(${g.uid})">${esc(g.name)}</a><span class="small faint num">${fmt(g.ccu)} CCU</span></div>`).join('')}</div>` : `<div class="small faint" style="padding:6px 0">No skipped games.</div>`}</div>
+    </div>`;
   } else if (tab === 'profile') {
     tabBody = `<div style="display:grid;gap:14px;font-size:13px">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
@@ -3987,6 +3998,7 @@ function adminUserInspectorHtml() {
       <button class="${tab === 'games' ? 'on' : ''}" onclick="S.adminUserTab='games';render()">Contacted &amp; Pipeline Games <span class="faint">${games.length}</span></button>
       <button class="${tab === 'dms' ? 'on' : ''}" onclick="S.adminUserTab='dms';render()">DM Log History <span class="faint">${dms.length}</span></button>
       <button class="${tab === 'deals' ? 'on' : ''}" onclick="S.adminUserTab='deals';render()">Closed Deals <span class="faint">${deals.length}</span></button>
+      <button class="${tab === 'filters' ? 'on' : ''}" onclick="S.adminUserTab='filters';render()">Filters &amp; Skips <span class="faint">${(D.filters || []).length + (D.skips_total || 0)}</span></button>
       <button class="${tab === 'profile' ? 'on' : ''}" onclick="S.adminUserTab='profile';render()">Profile &amp; DM Script</button>
     </div>
     ${tabBody}
