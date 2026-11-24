@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Dashy · M&amp;A Scouting Suite</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23818cf8' stop-opacity='0'/><stop offset='1' stop-color='%23a5b4fc' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%236366f1' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%236366f1' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%236366f1' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23e0e7ff' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<script>
+// Start the first data requests while the rest of the page is still loading
+window.__pf = {};
+['/api/auth/me', '/api/desk?n=60&sort=fit', '/api/watch', '/api/picks?n=6'].forEach(u => { try { window.__pf[u] = fetch(u, {credentials: 'same-origin'}); } catch (e) {} });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 :root {
   --bg: #07090e;
@@ -3600,8 +3605,9 @@ async function adminResetPasswordPrompt(uid, uname, btn) {
 
 async function loadUser() {
   try {
-    const r = await fetch('/api/auth/me');
-    const d = await r.json();
+    const pf = window.__pf && window.__pf['/api/auth/me']; if (pf) delete window.__pf['/api/auth/me'];
+    const r = await (pf || fetch('/api/auth/me'));
+    const d = await r.clone().json();
     if (!d.authenticated) {
       location.href = '/login?next=' + encodeURIComponent(location.pathname + location.hash);
       return;
@@ -4279,6 +4285,76 @@ function tapPop() {
   toast = function (msg, bad) { const t = $('#toast'); t.classList.remove('show'); void t.offsetWidth; return _t7(msg, bad); };
 }
 // ===================== MOTION v7 (end) =====================
+
+// ===================== SPEED: instant load from cache, refresh in the background =====================
+// The last data you saw is kept in this browser (per user) and shown at once; fresh data replaces it when it arrives.
+const SWR_UID = 'dashy-uid', SWR_PREFIX = 'dashy-cache:';
+const swrKey = () => SWR_PREFIX + (localStorage.getItem(SWR_UID) || 'none');
+let _swrStore = {}; try { _swrStore = JSON.parse(localStorage.getItem(swrKey()) || '{}'); } catch (e) { _swrStore = {}; }
+const _swrFresh = {}, _swrMem = {};
+const swrable = u => /^\/api\/(desk\?|picks\?n=|watch$|games\?|deals$)/.test(u);
+let _swrSaveT = null;
+function swrSave(url, v) {
+  _swrStore[url] = {t: Date.now(), v};
+  clearTimeout(_swrSaveT);
+  _swrSaveT = setTimeout(() => { try { localStorage.setItem(swrKey(), JSON.stringify(_swrStore)); } catch (e) { try { localStorage.removeItem(swrKey()); } catch (_) {} } }, 400);
+}
+function swrRerun(url) {
+  if (url.startsWith('/api/picks')) S._picksTs = 0;
+  if (url.startsWith('/api/desk')) return loadBoard(true);
+  if (url.startsWith('/api/watch')) { S.watch = _swrMem[url]; delete _swrMem[url]; syncNav(); return render(); }
+  const L = _loaders()[S.page]; if (L) L();
+}
+async function _netGet(url, raw) {
+  const pf = window.__pf && window.__pf[url];
+  if (pf) { delete window.__pf[url]; try { const r = await pf; if (r && r.ok) return await r.json(); } catch (e) {} }
+  return raw(url);
+}
+{
+  const _apiS = api;
+  api = async function (url, body) {
+    if (body || !swrable(url)) return _apiS(url, body);
+    if (url in _swrMem) { const v = _swrMem[url]; delete _swrMem[url]; return v; }
+    const hit = _swrStore[url];
+    if (hit && !_swrFresh[url] && Date.now() - hit.t < 12 * 3600e3) {
+      _swrFresh[url] = true;
+      _netGet(url, _apiS).then(v => {
+        swrSave(url, v);
+        if (JSON.stringify(v) !== JSON.stringify(hit.v)) { _swrMem[url] = v; swrRerun(url); }
+      }).catch(() => {});
+      return hit.v;
+    }
+    const v = await _netGet(url, _apiS); _swrFresh[url] = true; swrSave(url, v); return v;
+  };
+}
+// who is signed in: remember it so the next visit opens that person's cache; never show one user's cache to another
+{
+  try { const me = _swrStore.__me; if (me && me.v && !S.user) { S.user = me.v; } } catch (e) {}
+  const _lu = loadUser;
+  loadUser = async function () {
+    const before = localStorage.getItem(SWR_UID);
+    await _lu();
+    if (!S.user) return;
+    const id = String(S.user.id ?? S.user.username);
+    if (before !== id) {
+      Object.keys(localStorage).filter(k => k.startsWith(SWR_PREFIX)).forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(SWR_UID, id);
+      _swrStore = {};
+    }
+    _swrStore.__me = {t: Date.now(), v: S.user}; swrSave('__me', S.user);
+  };
+  const _lo = logout;
+  logout = async function () {
+    try { Object.keys(localStorage).filter(k => k.startsWith(SWR_PREFIX) || k === SWR_UID).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { if (window.caches) await caches.delete('dashy-shell-v1'); } catch (e) {}
+    return _lo();
+  };
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') {
+  addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}));
+}
+// ===================== SPEED (end) =====================
+
 
 
 

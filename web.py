@@ -1330,12 +1330,24 @@ def _page(name: str, request: web.Request | None = None) -> web.Response:
         with open(fp, "rb") as f:
             raw = f.read()
         hit = _PAGE_CACHE[name] = (mtime, raw, gzip.compress(raw, 6))
-    headers = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "0",
-               "Vary": "Accept-Encoding"}
+    etag = '"%x-%x"' % (int(mtime), len(hit[1]))
+    # no-cache = the browser must check with us each time, but an unchanged page comes back as a tiny 304
+    headers = {"Cache-Control": "no-cache, must-revalidate", "ETag": etag, "Vary": "Accept-Encoding"}
+    if name == "app.html":
+        headers["X-Dashy-Shell"] = "app"
+    if request is not None and request.headers.get("If-None-Match") == etag:
+        return web.Response(status=304, headers=headers)
     if request is not None and "gzip" in request.headers.get("Accept-Encoding", ""):
         headers["Content-Encoding"] = "gzip"
         return web.Response(body=hit[2], content_type="text/html", charset="utf-8", headers=headers)
     return web.Response(body=hit[1], content_type="text/html", charset="utf-8", headers=headers)
+
+
+async def handle_sw(request: web.Request) -> web.Response:
+    with open(os.path.join(BASE_DIR, "templates", "sw.js"), "rb") as f:
+        body = f.read()
+    return web.Response(body=body, content_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 async def handle_app(request: web.Request) -> web.Response:
@@ -1689,6 +1701,7 @@ async def api_analytics_file(request):
 
 
 _PUBLIC_PATHS = {
+    "/sw.js",                      # service worker (no user data in it)
     "/api/discord/interactions",   # verified by Discord's Ed25519 signature
     "/api/cron/scan",              # verified by CRON_SECRET
     "/home",
@@ -2748,6 +2761,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/views", api_views)
     app.router.add_post("/api/desk", api_desk_action)
     app.router.add_get("/", handle_app)
+    app.router.add_get("/sw.js", handle_sw)
     app.router.add_get("/classic", handle_index)
     app.router.add_get("/api/settings", api_get_settings)
     app.router.add_post("/api/settings", api_save_settings)

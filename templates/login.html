@@ -326,6 +326,7 @@ html, body { overflow-x: clip; max-width: 100%; }
   .alert { font-size: 14px; padding: 12px 14px; }
 }
 </style>
+<script>try{Object.keys(localStorage).filter(k=>k.startsWith('dashy-cache:')||k==='dashy-uid').forEach(k=>localStorage.removeItem(k));window.caches&&caches.delete('dashy-shell-v1')}catch(e){}</script>
 </head>
 <body>
 <div class="bgfx"><div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><canvas id="lstars" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
