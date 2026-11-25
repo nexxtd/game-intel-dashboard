@@ -1212,6 +1212,7 @@ html[data-motion="off"] .tilt { transform: none !important; }
     <button class="search-btn" onclick="openSearch()"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <nav id="nav"></nav>
     <div class="side-foot">
+      <button class="help-btn" onclick="openHelp()" title="Problems scouts face and what to do"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg><span>Problems &amp; fixes</span></button>
       <div class="pace" id="pace"></div>
       <select id="account" aria-label="Sending from account"><option value="main">Main account</option><option value="alt">Alt account</option></select>
       <div id="user-card" style="display:none"></div>
@@ -1404,7 +1405,17 @@ function verdictBox(r) {
   return `<div class="verdict">${badge}<div style="flex:1">
       <b>${ev.decline ? esc(ev.decline) : `Looks good · ${esc(ev.trend || 'unknown')} trend`}</b>
       ${pts ? `<ul>${pts}</ul>` : ''}${aiTxt ? `<div class="small muted" style="margin-top:6px">AI: ${esc(aiTxt)}</div>` : ''}
+      ${trustBox(ev)}
     </div></div>`;
+}
+// Trust checks from the server (bots/ads, update cadence, same-hour CCU, spike vs growth) + when the numbers were read
+function trustBox(ev) {
+  const ch = ev.checks || [];
+  const when = ev.as_of ? new Date(ev.as_of * 1000).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  if (!ch.length && !when) return '';
+  const mark = {ok: '✓', info: 'i', warn: '!', bad: '!!'};
+  return '<div class="trust"><div class="trust-h">Trust checks' + (when ? '<span>numbers read ' + esc(when) + '</span>' : '') + '</div>' +
+    ch.map(c => '<div class="tc ' + esc(c.level) + '"><b>' + (mark[c.level] || 'i') + '</b><span>' + esc(c.t) + '</span></div>').join('') + '</div>';
 }
 async function checkGame(uid, btn) {
   selectGame(uid);
@@ -4673,6 +4684,219 @@ function closeWhatsNew() { try { localStorage.setItem('dashy-seen-update', UPDAT
 }
 // ===================== WHAT'S NEW (end) =====================
 
+// ===================== SCOUT HELP side panel: problems scouts face + fixes =====================
+const HELP_TABS = [['find', 'Finding'], ['contact', 'Contacting'], ['qualify', 'Qualifying'], ['submit', 'Submitting'], ['paid', 'Getting paid'], ['rules', 'Rules'], ['self', 'You & tools'], ['check', 'Pre-submit check']];
+// [tab, problem, why it happens (or ''), what to do, optional [button label, onclick]]
+const HELP = [
+  ['find', 'Everyone finds the same games', 'Same charts, same sorts, same tools.', 'Scan earlier (games only days old), niche genres, and owners\' second games.', ['Show New games', "closeHelp();setView('fresh');go('find')"]],
+  ['find', 'Public data hides the important numbers', 'Revenue, retention and traffic sources are private.', 'Use public signals to shortlist, then get the analytics pack. Never guess revenue.'],
+  ['find', 'CCU swings by hour and weekday', 'Time zones, school, Saturday peak.', 'Compare the same hour and weekday and track several days. Trust checks on each game show CCU vs the same hour yesterday and last week.'],
+  ['find', 'Botted or ad-pumped CCU', 'Cheap to fake; ads buy players.', 'Open a game: its Trust checks flag more players than votes, very few votes or favorites for its visits. Ask for traffic sources and ad spend.'],
+  ['find', 'Viral spike, then dead', 'One YouTuber video.', 'Wait 7–14 days or ask for daily charts. Growth means the daily low rises, not just the peak: Trust checks show both.', ['See Breakouts', "closeHelp();go('watch')"]],
+  ['find', 'Trend lifecycles are short', 'Formats saturate in weeks.', 'Move fast on trend games; prefer games with depth (D7, days 8–28 retention).'],
+  ['find', 'Clones are hard to tell from twists', 'Same genre, new skin.', 'One-sentence test: what is actually different? No sentence, no lead.'],
+  ['find', 'IP risk is subtle', 'Anime references, look-alike names.', 'When in doubt, decline. Buyers inherit DMCA risk.'],
+  ['find', 'API limits / bad data', '429s, cloud IPs rate-limited harder, vote endpoint sometimes returns 0.', 'Back off and retry later; cross-check odd numbers on the game page itself.'],
+  ['find', 'Algorithm changes', 'Aug 2026: Recommended For You moved to 28-day retention.', 'Re-learn what "growing" looks like. A rule from a 2025 guide may be wrong now.'],
+  ['contact', 'Can\'t find the owner', '', 'Group → socials → DevForum → in-game links. If none, skip it.', ['Find an owner', "closeHelp();go('find');setTimeout(()=>document.getElementById('scout-in')?.focus(),200)"]],
+  ['contact', 'Person replying isn\'t the owner', '', 'Check the group owner / game creator before qualifying.'],
+  ['contact', 'Owners are flooded with scout and scam DMs', '', 'Be specific, honest, link-free in the first message, and easy to verify.'],
+  ['contact', 'Discord limits, Limited Access, spam folder', '', 'Stay well under limits (main ~10 DMs/day, 3–5 min apart), space messages, rotate scripts, never automate.'],
+  ['contact', 'Owner is a minor', '', 'Professional, no pressure; a parent/guardian for any deal.'],
+  ['contact', 'Language and time zones', '', 'Short, simple English; message in their daytime.'],
+  ['contact', 'Another scout already has them', '', 'Respect claims in the shared pool and move on. Mark games Contacted so teammates skip them.'],
+  ['contact', 'Ghosting', '', 'Two follow-ups max, then stop. Dashy stops showing a lead after the follow-up limit.', ['Follow-ups due', "closeHelp();S.sub='followups';go('outreach')"]],
+  ['qualify', 'Won\'t share analytics', '', 'Explain why (partners can\'t price without it), offer the analytics-role route, respect a no.', ['Reply helper', "closeHelp();S.sub='reply';go('outreach')"]],
+  ['qualify', 'Screenshots incomplete, cropped, 7-day only', '', 'Ask for the exact missing pages, the daily view, and 30 days. The stats checklist on each conversation shows what is still missing.', ['Open conversations', "closeHelp();S.sub='talking';go('outreach')"]],
+  ['qualify', 'Edited numbers', '', 'Run the math checks (avg CCU ≈ DAU × playtime min ÷ 1440; ARPDAU × DAU ≈ revenue; peak CCU ≪ DAU). Ask for the role. Don\'t submit if it doesn\'t add up.', ['Check analytics numbers', "closeHelp();S.sub='math';go('outreach')"]],
+  ['qualify', 'Owner overvalues the game', '', 'Don\'t argue; let partner offers set reality.'],
+  ['qualify', 'Owner wants a number first', '', 'You don\'t have one. Explain that offers come from the stats; never bluff a range.'],
+  ['qualify', 'Co-owners disagree / unclear rights', '', 'Find out who can sign before submitting.'],
+  ['qualify', 'Seller\'s remorse mid-deal', '', 'Normal. Keep it no-pressure.'],
+  ['submit', 'Partners ghost or never explain rejections', '', 'Ask once for a reason, then log it under "What each studio said" on the conversation.', ['Open Deals', "closeHelp();go('deals')"]],
+  ['submit', 'Unclear partner criteria', '', 'Get each partner\'s requirements from its info channel and write them down.'],
+  ['submit', 'Low offers make you look bad', '', 'Set expectations early: offers come from stats, not from you.'],
+  ['submit', 'Double-submission confusion', '', 'Tell the owner which partners you are sending to: use "Tell owner where it went".'],
+  ['submit', 'Deals die in due diligence', '', 'Flag red flags yourself, up front.'],
+  ['submit', 'Long deal cycles', '', 'Keep a pipeline; don\'t depend on one deal.'],
+  ['paid', 'No written commission terms', '', 'Get %, base, timing and currency in writing before submitting. Save them under Owner details on each conversation.', ['Open conversations', "closeHelp();S.sub='talking';go('outreach')"]],
+  ['paid', 'Partner goes around you', '', 'Written terms covering direct contact; keep dated records of your introduction.'],
+  ['paid', 'Paid only on close', '', 'Expect months between the work and the money.'],
+  ['paid', 'Paid in Robux or crypto', '', 'Know the conversion and the risk; prefer USD.'],
+  ['paid', 'Taxes', '', 'Your responsibility. Keep records.'],
+  ['rules', 'Account bans (Discord, Roblox)', '', 'Never automate user accounts; respect limits. Dashy only copies messages, you send them yourself.'],
+  ['rules', 'Org rules (allowed partner list, no dashboard scraping)', '', 'Follow them; breaking them can get you banned.'],
+  ['rules', 'Off-platform sale grey zone', '', 'Roblox\'s Community Standards allow selling rights to your creations under a verifiable agreement, but Roblox won\'t help if it goes wrong.'],
+  ['rules', 'Publishing rule changes', '', 'New publishing fee and eligibility rules affect small games.'],
+  ['rules', 'Game moderated after the deal', '', 'Check IP and Community Standards risk before submitting.'],
+  ['self', 'Low hit rate', '', 'Most leads die. Measure by pipeline, not by single games.', ['Today overview', "closeHelp();go('home')"]],
+  ['self', 'Rejection fatigue / burnout', '', 'Fixed daily routine, time-boxed.'],
+  ['self', 'Income swings', '', 'Treat it as commission work.'],
+  ['self', 'Reputation', '', 'One dishonest pitch spreads in small dev communities. Honesty compounds.'],
+  ['self', 'Temptation to cut corners', '', 'Fake urgency, invented price ranges, "our studio": short-term wins, long-term losses.'],
+  ['self', 'Losing track of follow-ups', '', 'One pipeline with stages and next-action dates: Outreach → Follow-ups / Waiting / Conversations.'],
+  ['self', 'Stale data', '', 'Timestamp every number you record.'],
+  ['self', 'Duplicate outreach in a team', '', 'Shared claims: mark Contacted the moment you send.'],
+];
+const HELP_CHECK = ['3+ CCU readings on different days, Golden Ratio recomputed and compared within its age/size band', 'Analytics pack complete: daily view, 30 days', 'Math checks pass (CCU vs DAU × playtime, ARPDAU × DAU vs revenue)', 'Traffic mostly organic / Home Recs (or ad share stated)', 'Revenue isn\'t one whale (or it\'s stated)', 'Twist in one sentence; no IP risk', 'Owner verified as owner; their goal written in their words', 'Partner fit explained, risks listed', 'Nothing in my messages I can\'t prove: no price, no "our studio", no promises'];
+const HELP_PAGE = {find: 'find', picks: 'find', watch: 'find', discover: 'find', focus: 'contact', outreach: 'contact', deals: 'submit'};
+let helpTab = null, helpQ = '';
+function helpChecks() { try { return JSON.parse(localStorage.getItem('dashy-presubmit') || '[]'); } catch (e) { return []; } }
+function openHelp(tab) {
+  helpTab = tab || HELP_PAGE[S.page] || helpTab || 'find'; helpQ = '';
+  let el = document.getElementById('help-panel');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'help-panel';
+    el.innerHTML = '<div class="hp-bg" onclick="closeHelp()"></div><aside class="hp-box" role="dialog" aria-label="Problems and fixes"></aside>';
+    document.body.appendChild(el);
+  }
+  renderHelp(); requestAnimationFrame(() => el.classList.add('open'));
+  setTimeout(() => el.querySelector('.hp-search')?.focus(), 50);
+}
+function closeHelp() { const el = document.getElementById('help-panel'); if (!el) return; el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.remove(); }, 220); }
+function helpRows() {
+  const q = helpQ.trim().toLowerCase();
+  const rows = q ? HELP.filter(r => (r[1] + ' ' + r[2] + ' ' + r[3]).toLowerCase().includes(q)) : HELP.filter(r => r[0] === helpTab);
+  if (!rows.length) return '<div class="hp-empty">Nothing matches "' + esc(helpQ) + '".</div>';
+  return rows.map(r => '<details class="hp-item"' + (q ? ' open' : '') + '><summary>' + esc(r[1]) + (q ? '<span class="hp-tag">' + HELP_TABS.find(t => t[0] === r[0])[1] + '</span>' : '') + '</summary>' +
+    (r[2] ? '<div class="hp-why"><b>Why:</b> ' + esc(r[2]) + '</div>' : '') + '<div class="hp-fix">' + esc(r[3]) + '</div>' +
+    (r[4] ? '<button class="btn btn-s btn-sm" onclick="' + esc(r[4][1]) + '">' + esc(r[4][0]) + ic('arrow', 13) + '</button>' : '') + '</details>').join('');
+}
+function helpCheckHtml() {
+  const done = helpChecks();
+  return '<p class="hp-note">Run this before every submission. Ticks are saved on this device.</p>' +
+    HELP_CHECK.map((t, i) => '<label class="hp-chk"><input type="checkbox" ' + (done.includes(i) ? 'checked' : '') + ' onchange="toggleHelpCheck(' + i + ',this.checked)"><span>' + esc(t) + '</span></label>').join('') +
+    '<div class="hp-foot"><span class="faint small">' + done.length + ' / ' + HELP_CHECK.length + ' done</span><button class="btn btn-q btn-sm" onclick="localStorage.removeItem(\'dashy-presubmit\');renderHelp()">Clear for next game</button></div>';
+}
+function toggleHelpCheck(i, on) {
+  const d = helpChecks().filter(x => x !== i); if (on) d.push(i);
+  try { localStorage.setItem('dashy-presubmit', JSON.stringify(d)); } catch (e) {}
+  renderHelp();
+}
+function renderHelp() {
+  const box = document.querySelector('#help-panel .hp-box'); if (!box) return;
+  const searching = !!helpQ.trim();
+  const body = searching ? helpRows() : helpTab === 'check' ? helpCheckHtml() : helpRows();
+  const head = box.querySelector('.hp-head');
+  if (head) { box.querySelector('.hp-tabs').innerHTML = helpTabsHtml(searching); box.querySelector('.hp-body').innerHTML = body; return; }
+  box.innerHTML = '<div class="hp-head"><div><h2>Problems &amp; fixes</h2><p>What goes wrong for scouts, and what to do about it.</p></div><button class="btn btn-x" onclick="closeHelp()" aria-label="Close">' + ic('x') + '</button></div>' +
+    '<div class="search hp-s">' + ic('find', 15) + '<input class="hp-search" placeholder="Search problems, e.g. ghosting, bots, commission" oninput="helpQ=this.value;renderHelp()"></div>' +
+    '<div class="hp-tabs">' + helpTabsHtml(searching) + '</div><div class="hp-body">' + body + '</div>';
+}
+function helpTabsHtml(searching) {
+  return HELP_TABS.map(([k, l]) => '<button class="' + (!searching && helpTab === k ? 'on' : '') + '" onclick="helpTab=\'' + k + '\';helpQ=\'\';document.querySelector(\'.hp-search\').value=\'\';renderHelp()">' + l + '</button>').join('');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('help-panel')?.classList.contains('open')) closeHelp(); });
+{ const _md = renderMobDrawer; renderMobDrawer = function () { _md(); const g = document.querySelector('#mob-drawer .mob-grid'); if (g && !g.querySelector('.mob-help')) g.insertAdjacentHTML('beforeend', '<button class="mob-tile mob-help" onclick="closeMobMenu();openHelp()">' + ic('bell') + '<span>Problems &amp; fixes</span></button>'); }; }
+// ===================== SCOUT HELP (end) =====================
+
+// ===================== SCOUTING FIXES: analytics math check + deal terms / partner outcomes =====================
+// Qualifying: "Edited numbers / incomplete screenshots" → check the pack's numbers agree with each other.
+SUB_HELP.math = 'Type the numbers from the owner\'s analytics screenshots. Dashy checks they agree with each other and compares retention with Roblox benchmarks. Nothing is saved or sent.';
+const MATH_F = [['dau', 'DAU (daily active users)'], ['play', 'Avg playtime per user (minutes)'], ['avg', 'Avg CCU (from the chart)'], ['peak', 'Peak CCU (from the chart)'], ['pub', 'Public CCU right now (game page)'],
+  ['rev', 'Revenue per day (Robux)'], ['arpdau', 'ARPDAU (Robux)'], ['payers', 'Payers per day'], ['arppu', 'ARPPU (Robux)'], ['d1', 'D1 retention %'], ['d7', 'D7 retention %'], ['d30', 'D30 retention %']];
+function oMath() {
+  const v = S.mathIn || (S.mathIn = {});
+  const inp = MATH_F.map(([k, l]) => '<label class="mf"><span>' + l + '</span><input type="number" step="any" min="0" value="' + esc(v[k] ?? '') + '" oninput="S.mathIn.' + k + '=this.value===\'\'?\'\':+this.value;document.getElementById(\'math-out\').innerHTML=mathOut()"></label>').join('');
+  return '<div class="card ocard"><div class="math-grid">' + inp + '</div><div class="row-gap"><button class="btn btn-q btn-sm" onclick="S.mathIn={};render()">Clear</button>' +
+    '<span class="small faint">Use the daily view (not 7-day) and the same date for every number.</span></div></div><div id="math-out">' + mathOut() + '</div>';
+}
+function mathOut() {
+  const v = S.mathIn || {}, has = (...k) => k.every(x => typeof v[x] === 'number' && v[x] > 0), f = n => Math.round(n).toLocaleString(), out = [];
+  const row = (lvl, t, how) => out.push('<div class="tc ' + lvl + '"><b>' + ({ok: '✓', warn: '!', bad: '!!', info: 'i'})[lvl] + '</b><span>' + t + (how ? '<em>' + how + '</em>' : '') + '</span></div>');
+  const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(a, b);
+  if (has('dau', 'play', 'avg')) {
+    const exp = v.dau * v.play / 1440;
+    row(near(exp, v.avg, .35) ? 'ok' : 'bad', near(exp, v.avg, .35) ? 'Avg CCU fits DAU and playtime.' : 'Avg CCU doesn\'t fit DAU × playtime. Ask for the full, uncropped Overview page.', f(v.dau) + ' × ' + v.play + ' min ÷ 1440 = ' + f(exp) + ' expected vs ' + f(v.avg) + ' shown');
+  }
+  if (has('dau', 'peak')) row(v.peak < v.dau * .5 ? 'ok' : 'bad', v.peak < v.dau * .5 ? 'Peak CCU is well below DAU, as it should be.' : 'Peak CCU is too close to DAU. Real games have far more daily users than peak players.', f(v.peak) + ' peak vs ' + f(v.dau) + ' DAU');
+  if (has('avg', 'peak') && v.avg > v.peak) row('bad', 'Average CCU is higher than peak CCU. That can\'t happen.', f(v.avg) + ' avg vs ' + f(v.peak) + ' peak');
+  if (has('pub', 'peak')) row(v.pub <= v.peak * 1.2 ? 'ok' : 'warn', v.pub <= v.peak * 1.2 ? 'Public CCU fits the chart.' : 'Public CCU now is above the chart\'s peak. The screenshots may be old: ask for today\'s.', f(v.pub) + ' now vs ' + f(v.peak) + ' peak');
+  if (has('arpdau', 'dau', 'rev')) { const e = v.arpdau * v.dau; row(near(e, v.rev, .15) ? 'ok' : 'bad', near(e, v.rev, .15) ? 'ARPDAU × DAU matches revenue.' : 'ARPDAU × DAU doesn\'t match revenue. Numbers may be edited or from different days.', v.arpdau + ' × ' + f(v.dau) + ' = ' + f(e) + ' vs ' + f(v.rev) + ' shown'); }
+  if (has('arppu', 'payers', 'rev')) { const e = v.arppu * v.payers; row(near(e, v.rev, .15) ? 'ok' : 'bad', near(e, v.rev, .15) ? 'ARPPU × payers matches revenue.' : 'ARPPU × payers doesn\'t match revenue.', v.arppu + ' × ' + f(v.payers) + ' = ' + f(e) + ' vs ' + f(v.rev) + ' shown'); }
+  if (has('payers', 'dau')) { const c = v.payers / v.dau * 100; row(c <= 10 ? 'info' : 'warn', 'Payer conversion ' + c.toFixed(2) + '%' + (c > 10 ? ': unusually high, double-check it.' : '.'), f(v.payers) + ' ÷ ' + f(v.dau)); }
+  if (has('rev', 'arppu', 'payers') && v.payers < 20) row('warn', 'Very few payers: revenue may be one or two whales. Ask for top products and hourly revenue.');
+  const B = {d1: [10.3, 22.2], d7: [1.6, 9.1], d30: [.5, 4.7]};
+  for (const k of ['d1', 'd7', 'd30']) if (has(k)) { const [m, t] = B[k], x = v[k]; row(x >= m ? 'ok' : 'warn', k.toUpperCase() + ' ' + x + '%: ' + (x >= t ? 'top 1% on Roblox.' : x >= m ? 'above the median.' : 'below the median.'), 'median ' + m + '%, top 1% ' + t + '%'); }
+  if (has('d1', 'd7') && v.d7 > v.d1) row('bad', 'D7 is higher than D1. That can\'t happen: check the screenshot.');
+  if (has('d7', 'd30') && v.d30 > v.d7) row('bad', 'D30 is higher than D7. That can\'t happen: check the screenshot.');
+  if (!out.length) return '<div class="card ocard small faint">Fill in at least two related numbers (e.g. DAU, playtime and avg CCU) to see the checks.</div>';
+  const bad = out.filter(x => x.includes('tc bad')).length;
+  return '<div class="card ocard"><div class="trust-h">' + (bad ? bad + ' check' + (bad > 1 ? 's' : '') + ' failed: don\'t submit until the owner explains or sends the full pages.' : 'Nothing contradicts so far.') + '</div>' + out.join('') + '</div>';
+}
+{
+  const _ot = otabs;
+  otabs = function () {
+    let h = _ot();
+    const more = S.page === 'outreach' && S.sub === 'math';
+    h = h.replace('<option value="score"', '<option value="math" ' + (more ? 'selected' : '') + '>Check analytics numbers</option><option value="score"');
+    if (more) h = h.replace('class="sort-sel"', 'class="sort-sel on"');
+    return h;
+  };
+  const _po = pOutreach;
+  pOutreach = function () {
+    if (S.sub !== 'math' || !S.board) return _po();
+    return otabs() + '<div style="display:grid;gap:12px">' + oMath() + '</div>';
+  };
+}
+
+// Getting paid / submitting: commission terms in writing, partner outcomes, tell the owner where it went.
+// Saved inside the game's outreach "stats" JSON under _terms / _out (stat counts only look at the stat keys).
+function dealMeta(g) { const s = g.outreach.stats || (g.outreach.stats = {}); s._terms = s._terms || {}; s._out = s._out || {}; return s; }
+async function setTerm(uid, k, val) {
+  const g = S.board.talking.find(x => x.uid === uid); if (!g) return;
+  dealMeta(g)._terms[k] = val; await upd(uid, {stats: g.outreach.stats});
+  if (typeof val === 'boolean') render();
+}
+async function setOutcome(uid, studio, k, val) {
+  const g = S.board.talking.find(x => x.uid === uid); if (!g) return;
+  const o = dealMeta(g)._out; o[studio] = {...(o[studio] || {}), [k]: val, ts: Math.floor(Date.now() / 1000)};
+  await upd(uid, {stats: g.outreach.stats}); render();
+}
+function copyOwnerUpdate(uid) {
+  const g = S.board.talking.find(x => x.uid === uid); if (!g) return;
+  const subs = Object.keys(g.outreach.submissions || {});
+  if (!subs.length) return toast('Submit it to a studio first', true);
+  copy('Quick update on ' + g.name + ': I sent it to ' + subs.join(', ') + '. They look at the stats and reply to me; any offer comes from them, not from me, so I can\'t promise a number. I\'ll tell you as soon as I hear back.', 'Owner update copied');
+}
+function dealTermsHtml(g) {
+  const m = dealMeta(g), t = m._terms, uid = g.uid, subs = Object.keys(g.outreach.submissions || {});
+  const inp = (k, ph) => '<input placeholder="' + ph + '" value="' + esc(t[k] || '') + '" onchange="setTerm(' + uid + ', \'' + k + '\', this.value)">';
+  const chk = (k, l) => '<label class="check"><input type="checkbox" ' + (t[k] ? 'checked' : '') + ' onchange="setTerm(' + uid + ', \'' + k + '\', this.checked)">' + l + '</label>';
+  const ok = t.written && t.pct && t.timing;
+  const outs = subs.map(s => { const o = m._out[s] || {}; return '<div class="outc"><span class="nm">' + esc(s) + '<small>sent ' + ago(g.outreach.submissions[s]) + '</small></span>' +
+    '<select onchange="setOutcome(' + uid + ', \'' + esc(s).replace(/'/g, '') + '\', \'s\', this.value)">' + [['', 'Waiting'], ['asked', 'Asked for more'], ['offer', 'Made an offer'], ['rejected', 'Rejected'], ['ghosted', 'No reply']].map(([k, l]) => '<option value="' + k + '" ' + ((o.s || '') === k ? 'selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+    (o.s === 'rejected' || o.s === 'ghosted' ? '<input placeholder="Reason they gave (ask once)" value="' + esc(o.why || '') + '" onchange="setOutcome(' + uid + ', \'' + esc(s).replace(/'/g, '') + '\', \'why\', this.value)">' : '') + '</div>'; }).join('');
+  return '<div class="dbox terms"><h4>Your commission terms<span class="r ' + (ok ? 'okc' : 'warnc') + '">' + (ok ? 'In writing ✓' : 'Get these in writing before you submit') + '</span></h4>' +
+    '<div class="deal-cols">' + inp('pct', 'Commission % (e.g. 5%)') + inp('base', 'Of what? (sale price, first-year revenue…)') + inp('timing', 'When paid? (on close, 30 days after…)') + inp('currency', 'Currency (USD, Robux…)') + '</div>' +
+    '<div class="row-gap">' + chk('written', 'Terms are in writing (DM, email or contract)') + chk('direct', 'Terms cover the studio contacting the owner directly') + '</div>' +
+    '<div class="small faint">Your copied tickets are dated: that\'s your record of the introduction.</div></div>' +
+    (subs.length ? '<div class="dbox"><h4>What each studio said<span class="r"><button class="btn btn-s btn-sm" onclick="copyOwnerUpdate(' + uid + ')">' + ic('copy', 13) + 'Tell owner where it went</button></span></h4>' + outs +
+      '<div class="small faint">Ask once for a rejection reason, then log it here to learn what each studio takes.</div></div>' : '');
+}
+{
+  const _ota = oTalking;
+  oTalking = function () {
+    let h = _ota();
+    if (!S.board || !S.board.talking.length) return h;
+    // Insert the terms + outcomes block at the top of each "Owner details & notes" drawer, and warn on the submit box.
+    for (const g of S.board.talking) {
+      const marker = 'onchange="upd(' + g.uid + ', {friended: this.checked})"';
+      const i = h.indexOf(marker); if (i < 0) continue;
+      const at = h.lastIndexOf('<div class="inner">', i); if (at < 0) continue;
+      const ins = '<div class="inner">' + dealTermsHtml(g);
+      h = h.slice(0, at) + ins + h.slice(at + '<div class="inner">'.length);
+      const t = dealMeta(g)._terms;
+      if (!(t.written && t.pct)) {
+        const ownerBox = h.lastIndexOf('Copying a ticket marks it sent.', at);
+        if (ownerBox >= 0 && ownerBox > h.lastIndexOf('class="card ocard deal"', at)) h = h.slice(0, ownerBox) + '⚠ No written commission terms yet (see Owner details). ' + h.slice(ownerBox);
+      }
+    }
+    return h;
+  };
+}
+// ===================== SCOUTING FIXES (end) =====================
+
 
 
 
@@ -4728,6 +4952,56 @@ loadUser();
 #tour .tour-foot{display:flex;gap:8px;align-items:center;margin-top:14px}
 html[data-motion="off"] #tour .tour-hole,html[data-motion="off"] #tour .tour-card{transition:none}
 
+
+
+/* trust checks + math check + deal terms */
+.trust{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}
+.trust-h{font-size:11.5px;font-weight:600;color:var(--text-2);display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.trust-h span{font-weight:400;color:var(--text-3);margin-left:auto}
+.tc{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--text-2);margin-bottom:4px}
+.tc b{flex:none;min-width:20px;height:18px;padding:0 4px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;background:var(--panel-2);color:var(--text-3)}
+.tc.ok b{background:rgba(34,197,94,.12);color:#4ade80}.tc.warn b{background:rgba(245,158,11,.13);color:#fbbf24}.tc.bad b{background:rgba(239,68,68,.14);color:#f87171}
+.tc em{display:block;font-style:normal;font-size:11.5px;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+.math-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.mf{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-3)}
+.terms .deal-cols{margin-bottom:8px}
+.terms .r.okc{color:#4ade80}.terms .r.warnc{color:#fbbf24}
+.outc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.outc .nm{flex:1;min-width:120px;font-size:13px;font-weight:500}.outc .nm small{display:block;font-weight:400;color:var(--text-3);font-size:11px}
+.outc select{width:auto}.outc input{flex-basis:100%}
+/* Scout help side panel */
+.help-btn{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;margin-bottom:8px;border-radius:var(--r-sm);border:1px solid var(--line);background:none;color:var(--text-2);font:500 13px var(--font);cursor:pointer;transition:background .15s,color .15s}
+.help-btn:hover{background:var(--panel);color:var(--text)}
+.help-btn svg.i{width:16px;height:16px;color:var(--text-3)}
+#help-panel{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+#help-panel.open{pointer-events:auto}
+#help-panel .hp-bg{position:absolute;inset:0;background:rgba(4,5,8,.55);opacity:0;transition:opacity .2s}
+#help-panel.open .hp-bg{opacity:1}
+#help-panel .hp-box{position:absolute;top:0;right:0;bottom:0;width:min(440px,100vw);background:#0f1015;border-left:1px solid var(--line-2);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s var(--ease,ease)}
+#help-panel.open .hp-box{transform:none}
+.hp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:18px 18px 10px}
+.hp-head h2{font-size:16px;font-weight:600;margin:0}
+.hp-head p{font-size:12.5px;color:var(--text-3);margin:4px 0 0}
+.hp-s{margin:0 18px 10px}
+.hp-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 12px;border-bottom:1px solid var(--line)}
+.hp-tabs button{height:28px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text-2);font:500 12px var(--font);cursor:pointer}
+.hp-tabs button.on{background:var(--accent-soft);border-color:rgba(99,102,241,.4);color:var(--accent-hi)}
+.hp-body{flex:1;overflow:auto;padding:12px 18px 24px;display:flex;flex-direction:column;gap:8px}
+.hp-item{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+.hp-item summary{cursor:pointer;padding:11px 0;font-size:13.5px;font-weight:500;display:flex;gap:8px;align-items:center;list-style:none}
+.hp-item summary::-webkit-details-marker{display:none}
+.hp-item summary::before{content:'›';color:var(--text-3);transition:transform .15s;display:inline-block;width:10px}
+.hp-item[open] summary::before{transform:rotate(90deg)}
+.hp-tag{margin-left:auto;font-size:10.5px;color:var(--text-3);border:1px solid var(--line);border-radius:99px;padding:1px 7px;font-weight:500}
+.hp-why{font-size:12.5px;color:var(--text-3);margin:0 0 6px 18px}
+.hp-fix{font-size:13px;line-height:1.55;color:var(--text-2);margin:0 0 10px 18px}
+.hp-item .btn{margin:0 0 12px 18px}
+.hp-empty,.hp-note{font-size:12.5px;color:var(--text-3)}
+.hp-chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px;line-height:1.5;color:var(--text-2);cursor:pointer}
+.hp-chk input{margin-top:3px;accent-color:var(--accent)}
+.hp-chk:has(input:checked) span{color:var(--text-3);text-decoration:line-through}
+.hp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+html[data-motion="off"] #help-panel .hp-box,html[data-motion="off"] #help-panel .hp-bg{transition:none}
 .logo{background:none!important;box-shadow:none!important;border-radius:0!important;}
 .logo svg.mark{width:100%!important;height:100%!important;stroke:none!important;}
 </style>

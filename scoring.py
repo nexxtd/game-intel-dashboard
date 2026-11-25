@@ -183,10 +183,90 @@ def evaluate(game: dict, passes: list | None, votes: dict | None, hr_d1: float |
         if matches_good and (ai_match is None or ai_match >= 50):
             reasons.append(f"🏷️ Approved genre/title traits: {', '.join(matches_good[:2])}")
 
-    return {"name": name, "ccu": ccu, "visits": visits, "ratio": ratio, "age": age,
+    try:
+        checks = trust_checks(game, votes)
+    except Exception:
+        checks = []
+    import time as _t
+    return {"name": name, "ccu": ccu, "visits": visits, "ratio": ratio, "age": age, "checks": checks, "as_of": int(_t.time()),
             "trend": tr, "passes": n_passes, "like": like, "decline": decline,
             "reasons": reasons, "flags": flags, "score": score,
             "ai_match": ai_match, "picker": p_info,
             "kind": "new" if age < 180 else "old",
             "hr_d1": hr_d1, "hr_arpdau": hr_arpdau}
 
+
+# ---------------- Trust checks: the problems scouts hit with public data ----------------
+# Shown next to the verdict; they never change the score or auto-decline (they're "look closer" notes).
+def _hours(ts):
+    return (ts or 0) / 3600
+
+
+def trust_checks(game: dict, votes: dict | None) -> list[dict]:
+    """Each check: {"level": ok|info|warn|bad, "t": text}. Uses only public data + our own snapshots."""
+    import time
+    out = []
+    add = lambda lvl, t: out.append({"level": lvl, "t": t})
+    ccu = game.get("playing") or 0
+    visits = game.get("visits") or 0
+    favs = game.get("favoritedCount") or 0
+    now = int(time.time())
+
+    # 1) Botted / ad-pumped CCU: lots of players but almost nobody votes or favorites
+    up = (votes or {}).get("upVotes") or 0
+    down = (votes or {}).get("downVotes") or 0
+    nv = up + down
+    if votes is not None and nv == 0 and visits >= 50_000:
+        add("info", "Roblox returned 0 votes. The vote endpoint sometimes does this: check likes on the game page before judging.")
+    elif nv and visits >= 50_000:
+        per_k = nv / (visits / 1000)
+        if ccu >= 50 and nv < ccu:
+            add("bad", f"More players online ({ccu:,}) than total votes ever ({nv:,}). Often a sign of bots or paid ads: ask for traffic sources.")
+        elif per_k < 1:
+            add("warn", f"Very few votes for its visits ({per_k:.1f} per 1K). Could be ads or bots: ask for traffic sources and ad spend.")
+    if favs and visits >= 50_000 and favs / visits < 0.002:
+        add("warn", f"Few favorites for its visits ({favs / visits:.2%}). Players may not be coming back on their own.")
+
+    # 2) Update cadence
+    try:
+        upd = datetime.fromisoformat(str(game.get("updated", "")).replace("Z", "+00:00"))
+        d = (datetime.now(timezone.utc) - upd).days
+        if d > 30:
+            add("bad", f"Not updated in {d} days. Owners who stopped updating rarely sell a live game.")
+        elif d > 14:
+            add("warn", f"Last update {d} days ago (want 2 weeks or less).")
+        else:
+            add("ok", f"Updated {d} day{'s' if d != 1 else ''} ago.")
+    except Exception:
+        pass
+
+    # 3) CCU swings by hour and weekday: compare the same hour, need several days
+    h = db.history(game.get("id"), days=14) if game.get("id") else []
+    days = sorted({ts // 86400 for ts, _, _ in h})
+    if len(days) < 3:
+        seen = f"Only {len(h)} reading{'s' if len(h) != 1 else ''} over {len(days)} day{'s' if len(days) != 1 else ''}" if h else "No saved CCU readings yet"
+        add("info", f"{seen}. One CCU number is a snapshot: recheck at the same hour on 3+ days.")
+    else:
+        def near(target, tol=5400):
+            best = min(h, key=lambda r: abs(r[0] - target))
+            return best if abs(best[0] - target) <= tol else None
+        for label, back in (("same hour yesterday", 86400), ("same hour last week", 7 * 86400)):
+            r = near(now - back)
+            if r and r[1]:
+                ch = (ccu - r[1]) / r[1]
+                add("ok" if ch >= -0.1 else "warn", f"CCU vs {label}: {r[1]:,} → {ccu:,} ({ch:+.0%}).")
+        # Spike vs growth: growth means the daily floor rises, not only the peak
+        floors = {}
+        peaks = {}
+        for ts, c, _ in h:
+            k = ts // 86400
+            floors[k] = min(floors.get(k, c), c)
+            peaks[k] = max(peaks.get(k, c), c)
+        ks = sorted(floors)
+        f0, f1 = floors[ks[0]], floors[ks[-1]]
+        p0, p1 = peaks[ks[0]], peaks[ks[-1]]
+        if f0 and f1 > f0 * 1.15:
+            add("ok", f"Daily low is rising ({f0:,} → {f1:,} over {len(ks)} days): real growth, not just a spike.")
+        elif p1 > p0 * 1.5 and f1 <= f0 * 1.05:
+            add("warn", f"Peak jumped ({p0:,} → {p1:,}) but the daily low didn't move. Could be a one-video spike: wait 7–14 days.")
+    return out
