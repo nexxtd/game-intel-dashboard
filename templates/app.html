@@ -4658,7 +4658,7 @@ function deleteMyView(id) {
 // ===================== MY FILTERS (end) =====================
 
 // ===================== WHAT'S NEW popup =====================
-const UPDATE_ID = '2026-11-24-v6';
+const UPDATE_ID = '2026-11-25-scout-fixes';
 function showWhatsNew(force) {
   try { if (!force && localStorage.getItem('dashy-seen-update') === UPDATE_ID) return; } catch (e) {}
   if (document.getElementById('wn-modal') || document.getElementById('tos-modal')) return;
@@ -4666,13 +4666,12 @@ function showWhatsNew(force) {
   const back = document.createElement('div');
   back.id = 'wn-modal'; back.className = 'modal-bg';
   back.innerHTML = '<div class="modal-box wn-box"><span class="eyebrow">' + ic('spark', 13) + 'New update</span>' +
-    '<h2>Dashy got simpler and faster</h2><p class="wn-sub">Here is what changed. Everything you had is still here, just easier to find.</p>' +
+    '<h2>Dashy now catches scouting problems for you</h2><p class="wn-sub">New checks and tools built around the problems scouts run into most.</p>' +
     '<div class="wn-list">' +
-      item('home', '4 places instead of 7', 'Today, Find, Outreach and Deals. Settings and Admin moved to your profile card.') +
-      item('bolt', 'Loads almost instantly', 'Your last data shows right away and refreshes in the background.') +
-      item('find', 'Your own filters and views', 'In Find pick "＋ New filter", or edit the scan views in Settings → Advanced. They are yours only and follow you to any device.') +
-      item('check', 'One-click Contacted', 'A green Contacted button now sits next to every game on Today and Find.') +
-      item('send', 'Outreach in one place', 'Send DMs one at a time or as a list, plus follow-ups, waiting and conversations.') +
+      item('eye', 'Trust checks on every game', 'Open a game to see bot and ad warning signs, how recently it was updated, players vs the same hour yesterday and last week, and whether it is really growing or just spiked.') +
+      item('check', 'Check analytics numbers', 'Outreach → More tools. Type in the owner\'s screenshot numbers: Dashy checks they agree with each other and compares retention with Roblox benchmarks.') +
+      item('deal', 'Commission terms and studio replies', 'On each conversation, under Owner details: save your commission terms, log what each studio said, and copy an update telling the owner where their game went.') +
+      item('bell', 'Problems & fixes', 'A new button at the bottom of the sidebar: common scouting problems and what to do, with a pre-submit checklist.') +
     '</div><button class="btn btn-p btn-lg" style="width:100%" onclick="closeWhatsNew()">Got it' + ic('arrow', 15) + '</button></div>';
   back.onclick = e => { if (e.target === back) closeWhatsNew(); };
   document.body.appendChild(back);
