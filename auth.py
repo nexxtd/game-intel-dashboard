@@ -37,7 +37,7 @@ PBKDF2_ITERS = 200_000
 
 # The two admins, with their ids from before accounts existed
 ADMINS = {"detrix": 1001, "nexxt": 1002}
-TOS_VERSION = "2026-11-22"
+TOS_VERSION = "2026-11-25"   # added click & page activity logging
 _TOS_CACHE: dict[int, tuple[float, dict]] = {}
 
 _USER_COLS = ("id", "username", "email", "display_name", "role", "scout_name", "discord_tag", "bio",

@@ -3779,6 +3779,7 @@ function showTosModalIfNeeded() {
         <li><b>DM Logs &amp; Scripts:</b> Your outreach DM history, pacing, custom DM script templates, and AI preferences.</li>
         <li><b>Pipeline Notes, Offers &amp; Stats:</b> Your notes, contact handles, offers, studio ticket submissions, and uploaded analytics screenshots.</li>
         <li><b>Deals &amp; Commissions:</b> All closed deals, commissions, AI training picks, and linked Discord account info.</li>
+        <li><b>Clicks &amp; Page Activity:</b> Every click, right-click, copy and page you open in the app (what was clicked, its link, the game and copied text), kept for 60 days. What you type is never recorded.</li>
       </ul>
       <div><b style="color:#fff">2. Account &amp; Outreach Rules:</b> Dashy is invite-only. Do not share your account or invite code, never use self-bots or spam developers, and only submit leads to approved partner studios.</div>
     </div>
@@ -3863,6 +3864,7 @@ function pAdmin() {
     <div class="card stat"><div class="small faint">Games Contacted</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:#818cf8">${fmt(T.total_contacted || 0)}</div><div class="small muted">${fmt(T.total_followups || 0)} follow-ups sent</div></div>
     <div class="card stat"><div class="small faint">Replies &amp; In Talk</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:var(--green)">${fmt(T.total_replied || 0)}</div><div class="small muted">${fmt(T.total_talking || 0)} active conversations</div></div>
     <div class="card stat"><div class="small faint">DMs Logged</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px">${fmt(T.total_dms_24h || 0)} <span class="small faint" style="font-weight:500">24h</span></div><div class="small muted">${fmt(T.total_dms_all || 0)} total DMs sent</div></div>
+    <div class="card stat"><div class="small faint">Clicks (24h)</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px">${fmt(T.clicks_24h || 0)}</div><div class="small muted">${T.active_24h || 0} people active · ${fmt(T.right_clicks_24h || 0)} right-clicks</div></div>
     <div class="card stat"><div class="small faint">Total Deals Volume</div><div class="num" style="font-size:24px;font-weight:800;margin-top:4px;color:#34d399">$${fmt(Math.round(T.total_deals_volume || 0))}</div><div class="small muted">${T.total_deals_count || 0} deals · $${fmt(Math.round(T.total_deals_commission || 0))} cuts</div></div>
   </div>`;
 
@@ -3884,6 +3886,7 @@ function pAdmin() {
       <td style="padding:11px 10px" class="num"><b>${fmt(u.dms_24h || 0)}</b> <span class="small faint">/ ${fmt(u.dms_total || 0)}</span></td>
       <td style="padding:11px 10px" class="num">${u.deals_count ? `<b style="color:#34d399">$${fmt(Math.round(u.deals_volume))}</b> <span class="small faint">(${u.deals_count})</span>` : '<span class="faint">—</span>'}</td>
       <td style="padding:11px 10px" class="small faint num" title="Saved filters · personal view edits · games skipped for themselves">${u.filters_count || 0} · ${u.views_changed || 0} · ${u.skips_count || 0}</td>
+      <td style="padding:11px 10px" class="num" title="Clicks in the last 24 hours · right-clicks (copy link etc.) in brackets">${u.clicks_24h ? `<b>${fmt(u.clicks_24h)}</b>` : '<span class="faint">0</span>'}${u.right_clicks_24h ? ` <span class="small" style="color:#fbbf24">(${fmt(u.right_clicks_24h)} right)</span>` : ''}</td>
       <td style="padding:11px 10px" class="small faint">${u.last_active_ts ? ago(u.last_active_ts) : '—'}</td>
       <td style="padding:11px 12px;text-align:right;white-space:nowrap" onclick="event.stopPropagation()">
         <div style="display:inline-flex;gap:4px;align-items:center;justify-content:flex-end">
@@ -3922,15 +3925,38 @@ function pAdmin() {
               <th style="padding:8px 10px">DMs (24h / All)</th>
               <th style="padding:8px 10px">Deals</th>
               <th style="padding:8px 10px" title="Saved filters · personal view edits · games skipped">Filters · Views · Skips</th>
+              <th style="padding:8px 10px">Clicks (24h)</th>
               <th style="padding:8px 10px">Last Active</th>
               <th style="padding:8px 12px;text-align:right">Actions</th>
             </tr>
           </thead>
-          <tbody>${rows || `<tr><td colspan="11" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
+          <tbody>${rows || `<tr><td colspan="12" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
     ${adminUserInspectorHtml()}`;
+}
+
+const ACT_KIND = {click: ['Click', ''], right_click: ['Right-click', 'color:#fbbf24;background:rgba(245,158,11,.14)'], middle_click: ['New tab', 'color:#93c5fd;background:rgba(59,130,246,.14)'], copy: ['Copy', 'color:#f472b6;background:rgba(236,72,153,.14)'], view: ['Page', 'color:var(--text-3)']};
+function adminActivityHtml(ev) {
+  const f = S.adminActFilter || 'all';
+  const shown = ev.filter(e => f === 'all' || (f === 'nopage' ? e.kind !== 'view' : e.kind === f));
+  const n = k => ev.filter(e => e.kind === k).length;
+  const btn = (k, t) => `<button class="${f === k ? 'on' : ''}" onclick="S.adminActFilter='${k}';render()">${t}</button>`;
+  const rows = shown.map(e => {
+    const [kl, ks] = ACT_KIND[e.kind] || [e.kind, ''];
+    const link = e.href && /^https?:/.test(e.href) ? `<a class="link small" href="${esc(e.href)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(e.href.length > 70 ? e.href.slice(0, 70) + '…' : e.href)}</a>` : (e.href ? `<span class="small faint">${esc(e.href.slice(0, 70))}</span>` : '');
+    const game = e.uid ? `<a class="link small" href="javascript:openGame(${e.uid})">${esc(e.game || 'Game ' + e.uid)}</a>` : '';
+    return `<tr style="border-top:1px solid var(--line)">
+      <td style="padding:7px 10px;white-space:nowrap" class="small faint" title="${new Date(e.ts * 1000).toLocaleString()}">${ago(e.ts)}</td>
+      <td style="padding:7px 10px"><span class="pill" style="font-size:10.5px;${ks}">${kl}</span></td>
+      <td style="padding:7px 10px">${esc(e.label)}${link ? '<br>' + link : ''}</td>
+      <td style="padding:7px 10px">${game}</td>
+      <td style="padding:7px 10px" class="small faint">${esc(e.page)}</td></tr>`;
+  }).join('');
+  return `<div class="small muted" style="margin-bottom:10px">Latest ${ev.length} actions (kept 60 days). Right-clicks on a link usually mean "Copy link" or "Open in new tab"; copies show the copied text.</div>
+    <div class="seg" style="margin-bottom:10px">${btn('all', 'All ' + ev.length)}${btn('nopage', 'Without page views')}${btn('right_click', 'Right-clicks ' + n('right_click'))}${btn('copy', 'Copies ' + n('copy'))}${btn('middle_click', 'New tab ' + n('middle_click'))}${btn('view', 'Pages ' + n('view'))}</div>
+    ${shown.length ? `<div style="max-height:560px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr class="small faint"><th style="padding:6px 10px">When</th><th style="padding:6px 10px">Type</th><th style="padding:6px 10px">What</th><th style="padding:6px 10px">Game</th><th style="padding:6px 10px">Page</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="small faint" style="padding:10px 0">No activity recorded yet. Clicks show up here a few seconds after they happen.</div>'}`;
 }
 
 async function adminDashToggleUser(id, off, btn) {
@@ -3957,7 +3983,9 @@ function adminUserInspectorHtml() {
   const tab = S.adminUserTab || 'games';
 
   let tabBody = '';
-  if (tab === 'games') {
+  if (tab === 'activity') {
+    tabBody = adminActivityHtml(D.activity || []);
+  } else if (tab === 'games') {
     tabBody = games.length ? `<div style="display:grid;gap:10px">${games.map(g => {
       const stColor = g.status === 'deal' ? 'g' : (g.status === 'replied' || g.status === 'interested') ? 'g' : 'b';
       return `<div style="padding:12px 14px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);display:grid;gap:6px">
@@ -4035,6 +4063,7 @@ function adminUserInspectorHtml() {
       <button class="${tab === 'dms' ? 'on' : ''}" onclick="S.adminUserTab='dms';render()">DM Log History <span class="faint">${dms.length}</span></button>
       <button class="${tab === 'deals' ? 'on' : ''}" onclick="S.adminUserTab='deals';render()">Closed Deals <span class="faint">${deals.length}</span></button>
       <button class="${tab === 'filters' ? 'on' : ''}" onclick="S.adminUserTab='filters';render()">Filters &amp; Skips <span class="faint">${(D.filters || []).length + (D.skips_total || 0)}</span></button>
+      <button class="${tab === 'activity' ? 'on' : ''}" onclick="S.adminUserTab='activity';render()">Activity &amp; Clicks <span class="faint">${(D.activity || []).length}</span></button>
       <button class="${tab === 'profile' ? 'on' : ''}" onclick="S.adminUserTab='profile';render()">Profile &amp; DM Script</button>
     </div>
     ${tabBody}
@@ -4920,6 +4949,94 @@ loadUser();
   setTimeout(() => sp && sp.remove(), hold + 450);
 })();
 
+
+// ---- Activity log for the admin dashboard: every click, right-click, middle-click, copy and page view ----
+// Only what was clicked is sent (its label, link and game), never what anyone types.
+(function () {
+  const Q = [];
+  let timer = null;
+  const now = () => Math.floor(Date.now() / 1000);
+  const page = () => (typeof S !== 'undefined' && S.page) ? String(S.page) + (S.sub ? '/' + S.sub : '') : (location.hash.slice(1) || 'home');
+  const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  function gameOf(el) {
+    for (let n = el, i = 0; n && n !== document.body && i < 12; n = n.parentElement, i++) {
+      const s = (n.getAttribute && ((n.getAttribute('onclick') || '') + ' ' + (n.getAttribute('href') || ''))) || '';
+      const m = s.match(/(?:openGame|openLead|claim\w*|skip\w*)\(\s*(\d{4,})/) || s.match(/universeId=(\d+)/);
+      if (m) return +m[1];
+      const d = n.dataset && (n.dataset.uid || n.dataset.universe);
+      if (d && /^\d+$/.test(d)) return +d;
+    }
+    if (el.closest && el.closest('#gd') && typeof S !== 'undefined' && S.gdOpen) return +S.gdOpen;   // inside the open game's panel
+    return 0;
+  }
+  function labelOf(el) {
+    if (el.matches && el.matches('input,textarea,select')) {
+      if (el.type === 'password') return 'Password field';
+      if (el.type === 'checkbox' || el.type === 'radio') return clean((el.closest('label')?.innerText || el.name || el.type) + (el.checked ? ' (on)' : ' (off)'));
+      return clean((el.tagName === 'SELECT' ? 'Dropdown: ' : 'Field: ') + (el.getAttribute('aria-label') || el.placeholder || el.name || el.id || el.tagName.toLowerCase()));
+    }
+    const t = el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.getAttribute('alt') || '';
+    return clean(t) || el.tagName.toLowerCase() + (el.id ? '#' + el.id : '');
+  }
+  function push(ev) {
+    Q.push(ev);
+    if (Q.length >= 40) flush();
+    else if (!timer) timer = setTimeout(flush, 5000);
+  }
+  function flush(beacon) {
+    clearTimeout(timer); timer = null;
+    if (!Q.length) return;
+    const body = JSON.stringify({events: Q.splice(0, 60)});
+    if (beacon && navigator.sendBeacon) {
+      navigator.sendBeacon('/api/track', new Blob([body], {type: 'application/json'}));
+    } else {
+      fetch('/api/track', {method: 'POST', headers: {'Content-Type': 'application/json'}, body, keepalive: true, credentials: 'same-origin'}).catch(() => {});
+    }
+    if (Q.length) timer = setTimeout(flush, 1000);
+  }
+  function onPointer(kind) {
+    return e => {
+      const raw = e.target;
+      if (!raw || !raw.closest) return;
+      const el = raw.closest('a,button,input,select,textarea,label,summary,[onclick],[role=button],tr,.card') || raw;
+      const a = raw.closest('a');
+      const href = a ? (a.getAttribute('href') || '') : '';
+      let label = labelOf(el);
+      if (kind === 'right_click') label = (a ? 'Right-clicked link: ' : 'Right-clicked: ') + label;
+      if (kind === 'middle_click' && a) label = 'Opened in new tab: ' + label;
+      push({k: kind, t: now(), l: label, h: href.startsWith('javascript:') ? '' : href, u: gameOf(raw), p: page()});
+    };
+  }
+  document.addEventListener('click', onPointer('click'), true);
+  document.addEventListener('contextmenu', onPointer('right_click'), true);
+  document.addEventListener('auxclick', e => { if (e.button === 1) onPointer('middle_click')(e); }, true);
+  document.addEventListener('copy', () => {
+    const s = String(window.getSelection ? window.getSelection() : '');
+    const at = document.activeElement;
+    if (at && at.type === 'password') return;
+    push({k: 'copy', t: now(), l: 'Copied text: ' + clean(s).slice(0, 120), h: /^https?:\/\//.test(s.trim()) ? s.trim() : '', u: 0, p: page()});
+  }, true);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    const w = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = t => {
+      const s = String(t || '');
+      push({k: 'copy', t: now(), l: 'Copy button: ' + clean(s).slice(0, 120), h: /^https?:\/\//.test(s.trim()) ? s.trim().split(/\s/)[0] : '', u: 0, p: page()});
+      return w(t);
+    };
+  }
+  let lastView = '';
+  function view() {
+    const p = page();
+    if (p === lastView) return;
+    lastView = p;
+    push({k: 'view', t: now(), l: 'Opened page: ' + p, h: '', u: 0, p});
+  }
+  window.addEventListener('hashchange', () => setTimeout(view, 50));
+  setTimeout(view, 1500);
+  setInterval(view, 3000);   // pages switched without a hash change
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+  window.addEventListener('pagehide', () => flush(true));
+})();
 </script>
 <style>
 /* Claude AI picks */

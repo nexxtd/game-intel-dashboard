@@ -10,6 +10,7 @@ import aiohttp
 from aiohttp import web
 
 import auth
+import clicks
 import config
 import db
 import engine
@@ -2179,7 +2180,7 @@ async def _auth_middleware(request: web.Request, handler):
         if (request.method, path) in _ADMIN_ONLY and user.get("role") != "admin":
             return web.json_response({"error": "Only an admin can change that."}, status=403,
                                      headers={"Cache-Control": "no-store"})
-        if is_api:
+        if is_api and path != "/api/track":   # click logging doesn't need the latest team data
             fresh = _needs_fresh(request)
             await _pull_marks(force=bool(is_write or fresh), need_after=None if is_write else fresh)
         return await handler(request)
@@ -2234,7 +2235,7 @@ def _from_snapshot(snap: tuple) -> web.Response:
 @web.middleware
 async def _shared_reads(request: web.Request, handler):
     path = request.path
-    if not path.startswith("/api/"):
+    if not path.startswith("/api/") or path == "/api/track":   # a click log write changes nothing anyone reads
         return await handler(request)
     if request.method not in ("GET", "HEAD"):
         resp = None
@@ -2687,6 +2688,18 @@ def _build_admin_dashboard() -> dict:
         entry["views_changed"] = len(v) if isinstance(v, dict) else 0
         user_list.append(entry)
 
+    seen = clicks.summary()
+    totals["clicks_24h"] = totals["right_clicks_24h"] = totals["active_24h"] = 0
+    for entry in user_list:
+        c = seen.get(int(entry["id"])) or {}
+        for k in ("clicks_24h", "right_clicks_24h", "clicks_7d", "right_clicks_7d", "copies_7d"):
+            entry[k] = c.get(k, 0)
+        entry["last_seen_ts"] = c.get("last_seen_ts", 0)
+        if entry["last_seen_ts"] > entry["last_active_ts"]:
+            entry["last_active_ts"] = entry["last_seen_ts"]
+        totals["clicks_24h"] += entry["clicks_24h"]
+        totals["right_clicks_24h"] += entry["right_clicks_24h"]
+        totals["active_24h"] += 1 if entry["clicks_24h"] else 0
     user_list.sort(key=lambda x: (-x["contacted_count"], -x["dms_total"], -x["deals_volume"], x["id"]))
     return {"totals": totals, "users": user_list, "tos_version": auth.TOS_VERSION}
 
@@ -2846,7 +2859,36 @@ def _build_admin_user_detail(target_uid: int) -> dict | None:
         "games": games,
         "dm_logs": dm_history,
         "deals": deals,
+        "activity": _with_game_names(clicks.recent(target_uid), meta_map, leads_map),
     }
+
+
+def _with_game_names(events: list, meta_map: dict, leads_map: dict) -> list:
+    names: dict = {}
+    for e in events:
+        gid = e.get("uid")
+        if gid:
+            if gid not in names:
+                g = db.get_game_cache(gid) or meta_map.get(gid) or {}
+                names[gid] = g.get("name") or (leads_map.get(gid) or ("",))[0] or ""
+            e["game"] = names[gid]
+    return events
+
+
+async def api_track(request: web.Request) -> web.Response:
+    """Clicks, right-clicks, copies and page views from the page, batched (see clicks.py)."""
+    uid = _user_id(request)
+    try:
+        body = await request.json(content_type=None)
+    except Exception:
+        body = None
+    events = (body or {}).get("events") if isinstance(body, dict) else None
+    if uid and isinstance(events, list) and events:
+        try:
+            await _in_thread(clicks.record, int(uid), events)
+        except Exception as e:
+            print("track: not saved:", e)
+    return web.Response(status=204, headers={"Cache-Control": "no-store"})
 
 
 async def api_admin_dashboard(request: web.Request) -> web.Response:
@@ -2901,6 +2943,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/admin/users", api_admin_users)
     app.router.add_get("/api/admin/dashboard", api_admin_dashboard)
     app.router.add_get("/api/admin/user_detail", api_admin_user_detail)
+    app.router.add_post("/api/track", api_track)
     app.router.add_get("/analytics", handle_analytics_page)
     app.router.add_get("/api/analytics", api_analytics)
     app.router.add_get("/api/analytics/pack", api_analytics_pack)
