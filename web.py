@@ -1711,7 +1711,7 @@ async def api_desk_action(request: web.Request) -> web.Response:
                                   "names": scripts.active_names(), "ids": scripts.ACTIVE_OPENERS})
     if act == "scripts":
         return web.json_response({"go_to": scripts.GO_TO, "studios_q": scripts.STUDIOS_QUESTION,
-                                  "stats": scripts.stats_request(), "partners": scripts.PARTNERS_REPLY})
+                                  "stats": scripts.stats_request(), "partners": scripts.partners_reply()})
     return web.json_response({"error": f"Unknown action {act}"}, status=400)
 
 
@@ -2310,7 +2310,8 @@ async def api_auth_me(request: web.Request) -> web.Response:
             user = {**user, "tos_accepted": st["accepted"], "tos_ts": st["ts"], "tos_version": auth.TOS_VERSION}
         except Exception:
             user = {**user, "tos_accepted": False, "tos_ts": 0, "tos_version": auth.TOS_VERSION}
-    return web.json_response({"authenticated": user is not None, "user": user},
+    return web.json_response({"authenticated": user is not None, "user": user,
+                              "invite_required": auth.INVITE_REQUIRED},
                              headers={"Cache-Control": "no-store"})
 
 
@@ -2451,12 +2452,20 @@ async def api_auth_dm_script(request: web.Request) -> web.Response:
             body = await request.json()
         except Exception:
             body = {}
-        raw = "" if body.get("reset") else str(body.get("text") or "")
-        saved = await _in_thread(scripts.save_custom_template, raw, uid)
+        out = {"default": scripts.DEFAULT_DM_SCRIPT}
+        if "partners" in body:
+            out["partners"] = await _in_thread(scripts.save_partner_links, str(body.get("partners") or ""), uid)
+        if body.get("reset") or "text" in body:
+            raw = "" if body.get("reset") else str(body.get("text") or "")
+            try:
+                out["text"] = await _in_thread(scripts.save_custom_template, raw, uid)
+            except ValueError as e:
+                return _no_store({"error": str(e)}, 400)
         bust_read_cache()
-        return _no_store({"text": saved, "default": scripts.DEFAULT_DM_SCRIPT})
+        return _no_store(out)
     cur = await _in_thread(scripts.get_custom_template, uid)
-    return _no_store({"text": cur, "default": scripts.DEFAULT_DM_SCRIPT})
+    partners = await _in_thread(scripts.get_partner_links, uid)
+    return _no_store({"text": cur, "default": scripts.DEFAULT_DM_SCRIPT, "partners": partners})
 
 
 async def api_auth_discord(request: web.Request) -> web.Response:

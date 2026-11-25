@@ -3469,61 +3469,87 @@ async function saveTaste(btn) {
 
 const DEFAULT_DM_TPL = `Hey [User],
 
-I'm [Your Name], an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
+I'm [Your Name], an independent Roblox game scout. I help Roblox creators find funding, LiveOps support or a buyout for their games.
 
-[Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
+[Game Name] stood out to me, really like what you've built. Would you be open to hearing what options could look like for it? You'd keep full control of any decision.
 
-If you're up for a quick look, happy to answer any questions.
-
-Our Partners (Portfolios):
-https://www.indg.vc/
-https://studio.misfitsgaming.gg/
-https://creatorexchange.io/portfolio
-https://www.xolbor.io/
-https://increates.com/
-https://www.locked.dev/
-https://www.loopedgaming.com/`;
+No pressure at all, happy to answer any questions.`;
+const DM_LOCKED = ['[User]', '[Game Name]'];
+const DM_URL_RE = /(https?:\/\/\S+|www\.\S+)/i;
 
 function dmScriptCard() {
   if (!S.user) return '';
   if (S.dmScript === undefined) {
     S.dmScript = DEFAULT_DM_TPL;
+    S.dmPartners = '';
     api('/api/auth/dm_script').then(r => {
-      if (r && r.text) {
-        S.dmScript = r.text;
-        S.dmScriptDefault = r.default || DEFAULT_DM_TPL;
-        const el = $('#dm-script-in');
-        if (el) el.value = S.dmScript;
-      }
+      if (!r) return;
+      if (r.text) S.dmScript = r.text;
+      S.dmPartners = r.partners || '';
+      S.dmScriptDefault = r.default || DEFAULT_DM_TPL;
+      const el = $('#dm-script-in'), pl = $('#dm-partners-in');
+      if (el && !S.dmDirty) el.value = S.dmScript;
+      if (pl && !S.dmDirty) pl.value = S.dmPartners;
     }).catch(() => {});
   }
   return `<div class="card" style="padding:18px 22px;margin-bottom:16px">
     <div style="margin-bottom:10px"><b>${ic('msg', 15)} Outreach DM script</b>
-      <div class="small muted">Your default outreach DM when you click <b>Copy DM</b> or generate an opener. Use placeholders: <code>[User]</code>, <code>[Your Name]</code>, <code>[Game Name]</code>, <code>[CCU]</code>, <code>[Partners]</code>.</div></div>
-    <textarea id="dm-script-in" rows="12" maxlength="4000" style="font-family:var(--mono,monospace);font-size:12.5px;line-height:1.5">${esc(S.dmScript || DEFAULT_DM_TPL)}</textarea>
-    <div class="row-gap" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap">
-      <button class="btn btn-q btn-sm" onclick="resetDmScript(this)">Reset to default</button>
-      <button class="btn btn-p btn-sm" onclick="saveDmScript(this)">Save DM script</button>
+      <div class="small muted">Your outreach DM for <b>Copy DM</b>. Edit it however you like. <code>[User]</code> (the owner) and <code>[Game Name]</code> are filled in for each game, so keep them in. Optional: <code>[Your Name]</code>, <code>[CCU]</code>, <code>[Partners]</code>. Links are removed automatically.</div></div>
+    <textarea id="dm-script-in" rows="12" maxlength="4000" oninput="dmEdited()" onblur="dmAutosave(true)" style="font-family:var(--mono,monospace);font-size:12.5px;line-height:1.5">${esc(S.dmScript || DEFAULT_DM_TPL)}</textarea>
+    <div style="margin:14px 0 6px"><b>Partner text</b>
+      <div class="small muted">Only goes into a DM where you put <code>[Partners]</code>, and into the <b>Partner links</b> reply. Empty by default.</div></div>
+    <textarea id="dm-partners-in" rows="4" maxlength="2000" oninput="dmEdited()" onblur="dmAutosave(true)" placeholder="Who you work with, in your own words" style="font-size:12.5px;line-height:1.5">${esc(S.dmPartners || '')}</textarea>
+    <div class="row-gap" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-q btn-sm" onclick="resetDmScript(this)">Reset script to default</button>
+      <span id="dm-save-st" class="small muted">Saves automatically</span>
     </div>
   </div>`;
 }
-async function saveDmScript(btn) {
-  await busy(btn, async () => {
-    const val = ($('#dm-script-in') && $('#dm-script-in').value) || '';
-    const r = await api('/api/auth/dm_script', {text: val});
-    S.dmScript = r.text;
-    if (S.focus) S.focus.all = null;
-    toast('DM script saved! All Copy DM buttons now use your script.');
-  });
+function dmCheck(val) {
+  const low = val.toLowerCase();
+  const miss = DM_LOCKED.filter(p => !low.includes(p.toLowerCase()));
+  if (miss.length) return 'Keep ' + miss.join(' and ') + ' in the script';
+  return '';
 }
+function dmEdited() {
+  S.dmDirty = true;
+  const st = $('#dm-save-st'), el = $('#dm-script-in');
+  const err = el ? dmCheck(el.value) : '';
+  if (st) { st.textContent = err ? err + ' (not saved)' : (el && DM_URL_RE.test(el.value) ? 'Links get removed on save' : 'Unsaved changes'); st.style.color = err ? 'var(--bad,#f87171)' : ''; }
+  clearTimeout(S.dmTimer);
+  S.dmTimer = setTimeout(() => dmAutosave(false), 1500);
+}
+async function dmAutosave(now) {
+  if (!S.dmDirty || S.dmSaving) return;
+  const el = $('#dm-script-in'), pl = $('#dm-partners-in'), st = $('#dm-save-st');
+  if (!el) return;
+  const err = dmCheck(el.value);
+  const body = {partners: pl ? pl.value : (S.dmPartners || '')};
+  if (!err) body.text = el.value;
+  S.dmSaving = true; S.dmDirty = false;
+  try {
+    const r = await api('/api/auth/dm_script', body);
+    if (r.text !== undefined) {
+      S.dmScript = r.text;
+      if (r.text !== el.value && document.activeElement !== el) el.value = r.text;   // links stripped
+    }
+    if (r.partners !== undefined) S.dmPartners = r.partners;
+    if (S.focus) S.focus.all = null;
+    if (st) { st.textContent = err ? err + ' (partner text saved)' : 'Saved ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); st.style.color = err ? 'var(--bad,#f87171)' : ''; }
+  } catch (e) {
+    S.dmDirty = true;
+    if (st) st.textContent = 'Not saved, will retry';
+  } finally { S.dmSaving = false; }
+}
+setInterval(() => { if (S.dmDirty) dmAutosave(false); }, 20000);
 async function resetDmScript(btn) {
   await busy(btn, async () => {
     const r = await api('/api/auth/dm_script', {reset: true});
-    S.dmScript = r.text;
+    S.dmScript = r.text; S.dmDirty = false;
     const el = $('#dm-script-in');
     if (el) el.value = r.text;
     if (S.focus) S.focus.all = null;
-    toast('Reset to default DM script.');
+    toast('Reset to the default DM script.');
   });
 }
 function resetCard() {

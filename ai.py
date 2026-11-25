@@ -492,17 +492,15 @@ def _heuristic_negotiation_reply(dev_msg: str, game_name: str = "your game", dev
 
     elif any(w in low for w in ["scam", "bot", "fake", "legit", "proof", "trust", "who are you", "virus"]):
         reply = (
-            f"Totally fair to ask — Discord has a ton of spam bots. I'm real, I'm an independent scout and I introduce games to established gaming studios and funds like "
-            f"INDG Capital (https://www.indg.vc/), Misfits Gaming (https://studio.misfitsgaming.gg/), Creator Exchange (https://creatorexchange.io/portfolio), "
-            f"Xolbor (https://www.xolbor.io/), Increates (https://increates.com/), Locked (https://www.locked.dev/), and Looped Gaming (https://www.loopedgaming.com/). "
+            f"Totally fair to ask — Discord has a ton of spam bots. I'm real, I'm an independent scout and I introduce games to established Roblox studios and funds. "
             f"We never ask for account credentials or place files; any deal is handled through standard legal contracts and escrow/bank wire. Happy to verify anything you need!"
         )
         alt = (
-            f"100% understandable skepticism with all the random DMs on Discord! We work with verified institutional buyers like INDG, Misfits, Creator Exchange, Xolbor, Increates, Locked, and Looped. "
+            f"100% understandable skepticism with all the random DMs on Discord! I introduce games to established studios and funds, and I'm happy to walk you through who they are on a call. "
             f"You never share passwords or game files, and contracts are standard legal agreements. Happy to hop on Discord or answer any questions."
         )
-        analysis = "Paranoia and security concern. Provide immediate social proof (partner URLs) and reassure them they never share account/files."
-        move = "Reassure safety, cite partner websites, offer verification."
+        analysis = "Paranoia and security concern. Be open about who you are and reassure them they never share account/files."
+        move = "Reassure safety and offer to verify on a call."
 
     elif any(w in low for w in ["for fun", "hobby", "solo dev", "just me", "school", "not serious"]):
         reply = (

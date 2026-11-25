@@ -1,38 +1,45 @@
-"""Outreach Pitch Scripts.
-Single standard prompt connecting Roblox creators with partners.
-"""
+"""Outreach DM scripts. No studio names or links are built in; each scout edits their own text in Settings."""
 import re
 
 import config
 
-PARTNERS_LIST = [
-    "https://www.indg.vc/",
-    "https://studio.misfitsgaming.gg/",
-    "https://creatorexchange.io/portfolio",
-    "https://www.xolbor.io/",
-    "https://increates.com/",
-    "https://www.locked.dev/",
-    "https://www.loopedgaming.com/",
-]
-
-PARTNERS = "Our Partners (Portfolios):\n" + "\n".join(PARTNERS_LIST)
+# No studio names or links are built in: naming studios we don't officially represent is a legal risk.
+# Each scout can type their own partner text in Settings; it only shows up where they put [Partners].
+PARTNERS_MAX = 2000
+_URL_RE = re.compile(r"(https?://\S+|www\.\S+|\b[\w-]+\.(?:com|io|gg|vc|dev|net|org|co)(?:/\S*)?)", re.I)
 
 DEFAULT_DM_SCRIPT = """Hey [User],
 
-I'm [Your Name], an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
+I'm [Your Name], an independent Roblox game scout. I help Roblox creators find funding, LiveOps support or a buyout for their games.
 
-[Game Name] caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
+[Game Name] stood out to me, really like what you've built. Would you be open to hearing what options could look like for it? You'd keep full control of any decision.
 
-If you're up for a quick look, happy to answer any questions.
+No pressure at all, happy to answer any questions."""
 
-Our Partners (Portfolios):
-https://www.indg.vc/
-https://studio.misfitsgaming.gg/
-https://creatorexchange.io/portfolio
-https://www.xolbor.io/
-https://increates.com/
-https://www.locked.dev/
-https://www.loopedgaming.com/"""
+# The two placeholders that must stay in every script: they are filled per game, never typed by hand.
+LOCKED_PLACEHOLDERS = ("[User]", "[Game Name]")
+
+
+def sanitize_script(text: str) -> str:
+    """Strip links, the old 'Our Partners' block and any RoScouts mention from a DM script."""
+    out = []
+    for line in (text or "").replace("\r\n", "\n").split("\n"):
+        if re.match(r"\s*our partners\b", line, re.I):
+            continue
+        line = _URL_RE.sub("", line)
+        line = re.sub(r"\s*\bro\s?scouts?\b", "", line, flags=re.I)
+        line = re.sub(r"(?<=\S)[ \t]{2,}", " ", line)
+        if line.strip() == "" and out and out[-1].strip() == "" :
+            continue
+        out.append(line.rstrip())
+    return "\n".join(out).strip()
+
+
+def missing_placeholders(text: str) -> list[str]:
+    low = (text or "").lower()
+    return [p for p in LOCKED_PLACEHOLDERS if p.lower() not in low and p.replace("[", "{").replace("]", "}").lower() not in low
+            and not (p == "[Game Name]" and "[game]" in low)]
+
 
 _script_cache: dict[str, tuple[float, str]] = {}
 
@@ -54,42 +61,75 @@ def get_custom_template(user_id: int | None = None) -> str:
     if hit and (now - hit[0] < 10.0):
         return hit[1]
     val = ""
-    try:
-        import db
-        if user_id:
-            val = db.get_setting(f"custom_dm_script:{user_id}") or ""
-        if not val:
-            val = db.get_setting("custom_dm_script") or ""
-    except Exception:
-        pass
-    if not val:
+    if user_id:   # each scout's own script only; the old shared one could hold someone else's text and links
         try:
-            import auth
-            val = auth.get_dm_script(user_id)
+            import db
+            val = db.get_setting(f"custom_dm_script:{user_id}") or ""
         except Exception:
             pass
-    res = val.strip() if (val and val.strip()) else DEFAULT_DM_SCRIPT
+        if not val:
+            try:
+                import auth
+                val = auth.get_dm_script(user_id, fallback=False)
+            except Exception:
+                pass
+    val = sanitize_script(val)
+    res = val if (val and not missing_placeholders(val)) else DEFAULT_DM_SCRIPT
     _script_cache[cache_key] = (now, res)
     return res
 
 
 def save_custom_template(text: str, user_id: int | None = None) -> str:
-    """Save or reset (when text is empty) the custom DM script in local DB + Turso app_kv."""
-    cleaned = (text or "").strip()
+    """Save or reset (when text is empty) this scout's DM script. Links are stripped; [User] and [Game Name] must stay."""
+    cleaned = sanitize_script(text)
+    if cleaned and missing_placeholders(cleaned):
+        raise ValueError("Keep " + " and ".join(missing_placeholders(cleaned)) + " in the script: they're filled in for each game.")
+    if not user_id:
+        return cleaned or DEFAULT_DM_SCRIPT
     try:
         import db
-        if user_id:
-            db.set_setting(f"custom_dm_script:{int(user_id)}", cleaned)
-        db.set_setting("custom_dm_script", cleaned)
+        db.set_setting(f"custom_dm_script:{int(user_id)}", cleaned)
     except Exception:
         pass
     try:
         import auth
-        auth.set_dm_script(user_id, cleaned, set_global=True)
+        auth.set_dm_script(user_id, cleaned, set_global=False)
     except Exception:
         pass
     _script_cache.clear()
     return cleaned or DEFAULT_DM_SCRIPT
+
+
+def _uid(user_id: int | None) -> int | None:
+    if user_id:
+        return int(user_id)
+    try:
+        import pipeline
+        u = pipeline.CURRENT_USER.get()
+        return int(u["id"]) if u and u.get("id") else None
+    except Exception:
+        return None
+
+
+def get_partner_links(user_id: int | None = None) -> str:
+    """The scout's own partner text from Settings ('' when they haven't written any)."""
+    uid = _uid(user_id)
+    if not uid:
+        return ""
+    try:
+        import auth
+        return (auth._kv_get(f"partner_links:{uid}") or "").strip()
+    except Exception:
+        return ""
+
+
+def save_partner_links(text: str, user_id: int | None = None) -> str:
+    uid = _uid(user_id)
+    cleaned = (text or "").replace("\r\n", "\n").strip()[:PARTNERS_MAX]
+    if uid:
+        import auth
+        auth._kv_set(f"partner_links:{uid}", cleaned)
+    return cleaned
 
 
 def _current_scout_name() -> str:
@@ -126,49 +166,36 @@ def format_dm_template(tpl: str, user: str, game: str, scout: str, ccu: str, hoo
 # says to rotate at least 2-3 different scripts, so these are deliberately different
 # in structure, not just a word or two. All are truthful (no fake offers, no pricing).
 OPENER_TEMPLATES = [
-    """Hey {user},
-
-I'm {scout}, an independent Roblox game scout. I connect Roblox creators with studios for acquisitions, funding, and scaling support.
-
-{game} caught our eye recently, and love what you've built. Reaching out to see if you're open to exploring options like funding, buyouts or LiveOps support.
-
-If you're up for a quick look, happy to answer any questions.
-
-{partners}""",
+    DEFAULT_DM_SCRIPT,   # slot 0 is replaced by the scout's own script from Settings
 
     """Hi {user}! Came across {game} and really liked it.
 
-I scout games for a few studios that partner with Roblox devs (buyouts, funding, or LiveOps help where you keep ownership). Would you be open to a quick chat about what that could look like for {game}? Totally fine if not.
-
-{partners}""",
+I'm {scout}, I scout Roblox games for studios that partner with devs: buyouts, funding, or LiveOps help where you keep ownership. Would you be open to a quick chat about what that could look like for {game}? Totally fine if not.""",
 
     """Hey {user}, hope you're doing well.
 
-Quick one: I'm an independent Roblox scout and I've been watching {game}, it's doing really nicely. Some of the studios I work with are looking at games like yours for acquisition, investment or LiveOps partnerships.
+Quick one: I'm {scout}, an independent Roblox scout, and {game} is doing really nicely. Some of the studios I talk to are looking at games like yours for investment, LiveOps partnerships or acquisition.
 
-    No pressure at all, just let me know if you'd like to hear more.
+No pressure at all, just let me know if you'd like to hear more.""",
 
-{partners}""",
-
-    # --- Short, no links. A wall of links from a stranger reads as spam; links go in message #2 (PARTNERS_REPLY). ---
-    """Hey {user}! I'm {scout}, I scout Roblox games for a few studios and {game} stood out, holding around {ccu} players is no joke.
+    """Hey {user}! I'm {scout}, I scout Roblox games and {game} stood out, holding around {ccu} players is no joke.
 
 Are you the right person to talk to about funding, LiveOps help or a buyout offer for it?""",
 
     """Hi {user}, quick question: are you the owner of {game}?
 
-I'm {scout}, an independent Roblox scout. I connect Roblox devs with studios for funding, LiveOps support or acquisitions. Happy to share details if you're open to it, and totally fine if not.""",
+I'm {scout}, an independent Roblox scout. I help Roblox devs find funding, LiveOps support or a buyer. Happy to share details if you're open to it, and totally fine if not.""",
 
-    # --- Game-specific first line (the AI "hook"), no links. Shows you actually looked at the game. ---
+    # Game-specific first line (the AI "hook"). Shows you actually looked at the game.
     """Hey {user}! {game} {hook}, really liked it.
 
-I'm {scout}, an independent Roblox game scout. A few of the studios I work with do funding, LiveOps help or buyouts for games like yours. Are you the right person to talk to about that?""",
+I'm {scout}, an independent Roblox game scout. I help games like yours get funding, LiveOps help or a buyout. Are you the right person to talk to about that?""",
 
     """Hi {user}, been checking out {game}, it {hook}.
 
-I'm {scout}, an independent Roblox scout. I connect Roblox devs with studios for funding, LiveOps support (you keep ownership) or acquisitions. Would you be open to a quick chat? Totally fine if not.""",
+I'm {scout}, an independent Roblox scout. I help Roblox devs find funding, LiveOps support (you keep ownership) or a buyer. Would you be open to a quick chat? Totally fine if not.""",
 ]
-OPENER_NAMES = ["Default DM script", "Friendly + links", "Watching + links", "Short: right person?", "Short: are you the owner?",
+OPENER_NAMES = ["Your DM script", "Friendly: quick chat?", "Doing nicely", "Short: right person?", "Short: are you the owner?",
                 "Game line: right person?", "Game line: quick chat?"]
 ACTIVE_OPENERS = [0, 3, 4, 5, 6, 1, 2]
 _NEEDS_HOOK = {5, 6}
@@ -196,10 +223,15 @@ def _hook(hook: str | None) -> str:
         return ""
     return h[0].lower() + h[1:]
 
-# Sent AFTER they answer a short opener
-PARTNERS_REPLY = ("Sure! These are the studios we work with, you can check their portfolios:\n"
-                  + "\n".join(PARTNERS_LIST)
-                  + "\n\nWhich would you be more open to: funding, LiveOps support while you keep ownership, or a full buyout?")
+# Sent AFTER they answer a short opener. Uses the scout's own partner text from Settings, if any.
+_OPTIONS_Q = "Which would you be more open to: funding, LiveOps support while you keep ownership, or a full buyout?"
+
+
+def partners_reply(user_id: int | None = None) -> str:
+    own = get_partner_links(user_id)
+    if own:
+        return f"Sure! Here's who I work with:\n{own}\n\n{_OPTIONS_Q}"
+    return f"Sure! Happy to tell you more about the studios I work with. {_OPTIONS_Q}"
 
 
 def _round_ccu(ccu) -> str:
@@ -228,7 +260,7 @@ def opener(user: str, game: str, hook: str | None = None, variant: int | None = 
         scout=scout_clean,
         ccu=_round_ccu(ccu),
         hook=h,
-        partners=PARTNERS,
+        partners=get_partner_links(),
     )
 
 

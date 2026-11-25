@@ -362,7 +362,7 @@ html, body { overflow-x: clip; max-width: 100%; }
 
       <div id="tutorial-banner" class="hidden" style="margin-bottom:16px;padding:12px 14px;border-radius:12px;background:rgba(99,102,241,.14);border:1px solid rgba(129,140,248,.35);font-size:12.5px;line-height:1.55;color:#e0e7ff">
         <b style="display:block;font-size:13.5px;color:#fff;margin-bottom:4px">📖 Connect Discord Tutorial — Step 1 of 2</b>
-        1. <b>Sign in</b> below (or click <b>Create Account</b> if you have an invite code — need one? Open a ticket in <b>#tickets</b> on Discord!).<br>
+        1. <b>Sign in</b> below (or click <b>Create Account</b> if you're new).<br>
         2. Right after you sign in, we'll automatically open <b>Settings</b> and generate your <b>6-letter Discord link code</b>.
       </div>
 
@@ -397,9 +397,9 @@ html, body { overflow-x: clip; max-width: 100%; }
       </form>
 
       <form id="f-reg" class="fields hidden" onsubmit="submitRegister(event)">
-        <label class="f">
+        <label class="f hidden" id="r-invite-f">
           <span>Invite code</span>
-          <input id="r-invite" type="text" autocomplete="off" spellcheck="false" placeholder="From your team admin" required>
+          <input id="r-invite" type="text" autocomplete="off" spellcheck="false" placeholder="From your team admin">
         </label>
         <div class="row2">
           <label class="f">
@@ -456,7 +456,7 @@ html, body { overflow-x: clip; max-width: 100%; }
       </form>
 
       <div id="foot-login" class="foot">
-        Got an invite? <a href="/register" onclick="event.preventDefault();setMode('register')">Create your account</a>
+        New here? <a href="/register" onclick="event.preventDefault();setMode('register')">Create your account</a>
       </div>
       <div class="foot" style="margin-top:8px;font-size:12px">Dashy is an independent tool, not affiliated with Roblox or Discord. We never ask for your Roblox or Discord password. <a href="/tos" target="_blank">Terms of Service &amp; Privacy</a></div>
       <div id="foot-reg" class="foot hidden">
@@ -468,6 +468,7 @@ html, body { overflow-x: clip; max-width: 100%; }
 
 <script>
 const $ = s => document.querySelector(s);
+let INVITE_REQUIRED = false;
 const params = new URLSearchParams(location.search);
 const nextUrl = (() => {
   const n = params.get('next') || '/';
@@ -503,9 +504,9 @@ function setMode(mode) {
   $('#foot-reg').classList.toggle('hidden', !reg);
   $('#form-title').textContent = reg ? 'Create your account' : 'Welcome back';
   $('#form-sub').textContent = reg
-    ? 'You need the invite code from your team admin.'
+    ? (INVITE_REQUIRED ? 'You need the invite code from your team admin.' : 'Free to join. Takes a few seconds.')
     : 'Sign in with your username or email to open the dashboard.';
-  setTimeout(() => $(reg ? ($('#r-invite').value ? '#r-user' : '#r-invite') : '#l-ident')?.focus(), 10);
+  setTimeout(() => $(reg ? ((!INVITE_REQUIRED || $('#r-invite').value) ? '#r-user' : '#r-invite') : '#l-ident')?.focus(), 10);
 }
 
 function togglePw(id, btn) {
@@ -616,6 +617,10 @@ async function submitRegister(e) {
   if (inv || /^\/(register|signup)$/.test(location.pathname)) setMode('register');
   try {
     const me = await (await fetch('/api/auth/me')).json();
+    INVITE_REQUIRED = !!me.invite_required;
+    $('#r-invite-f').classList.toggle('hidden', !INVITE_REQUIRED);
+    $('#r-invite').required = INVITE_REQUIRED;
+    if (!$('#f-reg').classList.contains('hidden')) setMode('register');
     if (me.authenticated && !params.get('switch')) location.href = nextUrl;
   } catch {}
 })();

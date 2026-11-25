@@ -139,6 +139,10 @@ def _secret_key() -> bytes:
     return key
 
 
+# Sign-up without an invite code. Set INVITE_REQUIRED=1 (env) to need the admin's code again.
+INVITE_REQUIRED = os.getenv("INVITE_REQUIRED", "0").strip() == "1"
+
+
 def get_invite_code() -> str:
     return (_kv_get("invite_code") or os.getenv("INVITE_CODE") or "").strip()
 
@@ -319,11 +323,12 @@ def create_user(username: str, password: str, invite_code: str = "", email: str 
                 scout_name: str = "", discord_tag: str = "", accept_tos_flag: bool = False) -> dict:
     if not accept_tos_flag:
         raise ValueError("You must read and accept the Terms of Service to create an account.")
-    expected = get_invite_code()
-    if not expected:
-        raise ValueError("Sign-up is closed right now. Ask an admin for an invite.")
-    if not hmac.compare_digest((invite_code or "").strip().encode(), expected.encode()):
-        raise ValueError("That invite code isn't right. Ask an admin for the current one.")
+    if INVITE_REQUIRED:
+        expected = get_invite_code()
+        if not expected:
+            raise ValueError("Sign-up is closed right now. Ask an admin for an invite.")
+        if not hmac.compare_digest((invite_code or "").strip().encode(), expected.encode()):
+            raise ValueError("That invite code isn't right. Ask an admin for the current one.")
     uname = (username or "").strip()
     if not USERNAME_RE.match(uname):
         raise ValueError("Username must be 3-32 characters (letters, numbers, ., _, -).")
@@ -625,11 +630,13 @@ def set_ai_taste(user_id: int, text: str) -> str:
 DM_SCRIPT_MAX = 4000
 
 
-def get_dm_script(user_id: int | None = None) -> str:
+def get_dm_script(user_id: int | None = None, fallback: bool = True) -> str:
     if user_id:
         val = _kv_get(f"dm_script:{int(user_id)}")
         if val and val.strip():
             return val
+    if not fallback:
+        return ""
     val = _kv_get("dm_script:default")
     return val if (val and val.strip()) else ""
 
