@@ -1315,6 +1315,14 @@ input[type=checkbox]:checked, .badge.due, .badge.new { animation: none; }
 .btn-g:hover:not(:disabled) { background: var(--hover); border-color: rgba(255,255,255,.16); }
 .btn-g svg.i { color: var(--green); }
 .deal-next .lbl, .best .tag { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+/* TEMP trend chip on Find */
+.trend-chip { display: inline-flex; align-items: center; height: 34px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line-2); transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.trend-chip > button { height: 100%; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.trend-chip > button:hover { color: var(--text); }
+.trend-chip .tc-x { padding: 0 9px; border-left: 1px solid var(--line); color: var(--text-3); }
+.trend-chip .tc-x:hover { color: var(--red); }
+.trend-chip.on { background: var(--accent-soft); border-color: rgb(var(--accent-rgb) / .45); }
+.trend-chip.on > button:first-child { color: var(--text); }
 /* Settings › Theme */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
 .theme-tile { display: grid; gap: 0; padding: 0; text-align: left; border-radius: 14px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); cursor: pointer;
@@ -4556,8 +4564,26 @@ renderUserCard = function () {
 };
 { const _sn = syncNav; syncNav = function () { _sn(); renderUserCard(); if (typeof closeRowMenu === 'function') closeRowMenu(); }; }
 
+// ===== TEMP trend tab: "2011 Jupiter Incident" games. Remove this block, the trendChip() call in pFind,
+// the .trend-chip CSS and the TEMP block in web.py when the trend is over. =====
+const trendOn = () => { try { return localStorage.getItem('trendJupiter') !== 'off'; } catch (e) { return true; } };
+function trendChip() {
+  if (!trendOn()) return '';
+  const on = S.view === 'trend';
+  return '<span class="trend-chip' + (on ? ' on' : '') + '"><button onclick="setView(\'' + (on ? 'rare' : 'trend') + '\')" aria-pressed="' + on + '">' +
+    '<span class="live-dot"></span>Jupiter Incident trend</button>' +
+    '<button class="tc-x" title="Remove this tab" aria-label="Remove the trend tab" onclick="hideTrend()">' + ic('x', 12) + '</button></span>';
+}
+function hideTrend() {
+  try { localStorage.setItem('trendJupiter', 'off'); } catch (e) {}
+  toast('Trend tab removed');
+  if (S.view === 'trend') setView('rare'); else render();
+}
+V5_NOTE.trend = 'Live Roblox search for 2011 Jupiter Incident and "O Algo Keys" games, refreshed every 10 minutes. Size limits are off for this list, so big games show too.';
+// ===== end TEMP trend =====
+
 // ---- Find ----
-const LIST6 = [['rare', 'Rare finds'], ['rising', 'Rising'], ['fresh', 'New'], ['early', 'Early gems'], ['strong', 'Strong'], ['small', 'Small'], ['gems', 'Mid-size'], ['main', 'All games']];
+const LIST6 =[['rare', 'Rare finds'], ['rising', 'Rising'], ['fresh', 'New'], ['early', 'Early gems'], ['strong', 'Strong'], ['small', 'Small'], ['gems', 'Mid-size'], ['main', 'All games']];
 const STUDIO6 = [['increates', 'Increates'], ['indigo', 'Indigo'], ['nite', 'Nite Studio']];
 dtabs = function () {
   const n = S.watch?.unseen;
@@ -4583,10 +4609,11 @@ pFind = function () {
         '<div class="detail" style="padding-left:16px;border-bottom:0">' + verdictBox(sc) + contactBox(sc.uid) + otherGames(sc.other_games) + '</div></div>' : '') +
     '<div class="filters">' +
       sel('Studio', STUDIO6, isStudio ? S.view : '', 'Any studio') +
-      (isStudio ? '' : sel('Show', LIST6.concat(myViews().map(v => ['c:' + v.id, '★ ' + v.name])).concat([['__new', '＋ New filter…']]), S.view)) +
+      (isStudio ? '' : sel('Show', LIST6.concat(myViews().map(v => ['c:' + v.id, '★ ' + v.name])).concat([['__new', '＋ New filter…']]), S.view, S.view === 'trend' ? 'Pick a list' : '')) +
       (curMyView() ? '<button class="btn btn-s btn-sm fsel-edit" onclick="openFilterEditor(\'' + curMyView().id + '\')">' + ic('gear', 13) + 'Edit filter</button>' : '<button class="btn btn-q btn-sm fsel-edit" onclick="openFilterEditor()">' + ic('plus', 13) + 'New filter</button>') +
       '<label class="fsel"><span>Sort</span><select onchange="S.gsort=this.value;S.games=null;render();loadGames(1)">' +
         GAME_SORTS.map(([k, l]) => '<option value="' + k + '" ' + ((S.gsort || '') === k ? 'selected' : '') + '>' + (k ? l : 'Best match') + '</option>').join('') + '</select></label>' +
+      trendChip() +
       '<div class="grow"></div>' +
       '<label class="check small"><input type="checkbox" ' + (S.showContacted ? 'checked' : '') + ' onchange="S.showContacted=this.checked;loadGames()">Show contacted</label>' +
       (G ? '<span class="count-pill num">' + fmt(G.total_qualifying) + ' games</span>' : '') +

@@ -91,10 +91,45 @@ def _bg_sync(uids: list[int], max_age: float = 45.0) -> None:
     loop.create_task(_run())
 
 
+# ===== TEMP trend tab: "2011 Jupiter Incident" games. Remove this block, the view == "trend"
+# branches in api_games, and the TEMP block in templates/app.html when the trend is over. =====
+TREND_TERMS = ["jupiter incident", "2011 jupiter incident", "o algo keys", "jupiter 2011", "algo keys incident"]
+TREND_MATCH = re.compile(r"jupiter|o\s*algo|algo\s*keys|black\s*box.*2011|2011.*incident", re.I)
+_trend_cache: tuple[float, list] = (0.0, [])
+
+
+async def _trend_games() -> list:
+    """Live Roblox search for the trend's games, cached 10 minutes."""
+    global _trend_cache
+    if time.time() - _trend_cache[0] < 600 and _trend_cache[1]:
+        return _trend_cache[1]
+    import uuid
+    ids: list[int] = []
+    sid = str(uuid.uuid4())
+    for term in TREND_TERMS:
+        try:
+            d = await rbx.get("https://apis.roblox.com/search-api/omni-search",
+                              SearchQuery=term, SessionId=sid, PageType="Game", PageSize=40)
+        except Exception:
+            d = None
+        for sr in (d or {}).get("searchResults", []):
+            for c in sr.get("contents", []):
+                if c.get("universeId"):
+                    ids.append(int(c["universeId"]))
+    ids = list(dict.fromkeys(ids))[:150]
+    games = await rbx.games(ids) if ids else []
+    games = [g for g in games if TREND_MATCH.search((g.get("name") or "") + " " + (g.get("description") or ""))]
+    _trend_cache = (time.time(), games)
+    return games
+# ===== end TEMP trend =====
+
+
 async def api_games(request: web.Request) -> web.Response:
     view = request.query.get("view", "rare")
     rule = None
-    if view == "custom":   # a scout's own saved filter, sent as JSON
+    if view == "trend":
+        rule = sniper.custom_rule({"label": "Jupiter Incident trend", "min_eff": 0})
+    elif view == "custom":   # a scout's own saved filter, sent as JSON
         try:
             rule = sniper.custom_rule(json.loads(request.query.get("rule") or "{}"))
         except Exception:
@@ -125,8 +160,21 @@ async def api_games(request: web.Request) -> web.Response:
     if page_size < 1 or page_size > 100:
         page_size = 24
 
-    games = await sniper.pool(rbx)
-    filtered = sniper.apply(view, games, sort=sort, rule=rule)
+    if view == "trend":   # TEMP trend tab: live search results, no size limits, most players first
+        games = await _trend_games()
+        filtered = [(g, sniper.efficiency(g), 0) for g in games]
+        if sort == "visits":
+            filtered.sort(key=lambda x: -(x[0].get("visits") or 0))
+        elif sort == "visits_asc":
+            filtered.sort(key=lambda x: x[0].get("visits") or 0)
+        elif sort == "eff":
+            filtered.sort(key=lambda x: -x[1])
+        else:
+            filtered.sort(key=lambda x: -(x[0].get("playing") or 0))
+            effective_sort = "ccu"
+    else:
+        games = await sniper.pool(rbx)
+        filtered = sniper.apply(view, games, sort=sort, rule=rule)
     if filtered:
         _bg_sync([item[0]["id"] for item in filtered[:50] if item[0].get("id")], max_age=45.0)
     rejected_set = db.all_rejected_uids()
@@ -142,7 +190,7 @@ async def api_games(request: web.Request) -> web.Response:
         if uid in my_skips or uid in rejected_set or sniper.blocked(g, rejected_set=rejected_set):
             continue
         v = g.get("visits") or 0
-        if v > config.MAX_VISITS or sniper.below_floor(g):
+        if view != "trend" and (v > config.MAX_VISITS or sniper.below_floor(g)):
             continue
         lead = leads_map.get(uid)
         if not show_contacted and lead and lead[3] == "contacted":
