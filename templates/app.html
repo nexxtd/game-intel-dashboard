@@ -364,7 +364,7 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
   padding: 6px 11px; border-radius: 8px;
   background: var(--panel-2-solid); border: 1px solid var(--line-2);
   font-size: 12px; font-weight: 500; color: var(--text-2);
-  transition: all .14s;
+  transition: background-color .15s, border-color .15s, color .15s;
 }
 .chip-btn:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
 .chip-btn.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -460,7 +460,7 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
 .pics { display: flex; align-items: center; gap: 6px; flex: none; }
 .pic { position: relative; width: 34px; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line-2); flex: none; }
 .pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
-.pic:hover img { transform: scale(1.15); }
+.pic:hover img { transform: none; }
 .pic button { position: absolute; top: 0; right: 0; width: 15px; height: 15px; border: 0; padding: 0; line-height: 13px; font-size: 13px;
   background: rgba(0,0,0,.75); color: #fff; border-radius: 0 0 0 5px; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .pic:hover button { opacity: 1; }
@@ -1314,6 +1314,7 @@ input[type=checkbox]:checked, .badge.due, .badge.new { animation: none; }
 .btn-g, .btn-g:hover:not(:disabled) { background: var(--panel-2); color: var(--text); border-color: var(--line-2); box-shadow: none; filter: none; }
 .btn-g:hover:not(:disabled) { background: var(--hover); border-color: rgba(255,255,255,.16); }
 .btn-g svg.i { color: var(--green); }
+.deal-next .lbl, .best .tag { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
 /* Settings › Theme */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
 .theme-tile { display: grid; gap: 0; padding: 0; text-align: left; border-radius: 14px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); cursor: pointer;
@@ -3820,7 +3821,7 @@ function discordTutorialBox(codeStr) {
     <div style="display:grid;gap:8px;font-size:13px;line-height:1.55">
       <div><b>Step 1:</b> Click <b>Get link code</b> below (we generated one for you automatically if you just opened this tutorial)${codeStr ? ` — your code is <code style="font-weight: 600;color:#6ee7b7;padding:2px 6px;border-radius:6px;background:rgba(76,195,138,.15)">${esc(codeStr)}</code>. Click <b>Copy</b>.` : '.'}</div>
       <div><b>Step 2:</b> Go back to Discord and open the <b>#welcome</b> channel.</div>
-      <div><b>Step 3:</b> Click the green <b>Connect account</b> button in Discord, paste your 6-letter code into the popup, and submit — you'll get the <b>Verified</b> role right away!</div>
+      <div><b>Step 3:</b> Click the green <b>Connect account</b> button in Discord, paste your 6-letter code into the popup, and submit — you'll get the <b>Verified</b> role right away</div>
       <div class="small faint">Need help or something didn't work? Open a ticket in the <b>#tickets</b> channel in Discord and our support bot will assist you immediately.</div>
     </div>
   </div>`;
@@ -4045,7 +4046,7 @@ async function acceptTosNow(btn) {
       S.user.tos_ts = r.ts;
     }
     showTosModalIfNeeded();
-    toast('Terms of Service accepted!');
+    toast('Terms of Service accepted');
   });
 }
 
@@ -4410,7 +4411,7 @@ pHome = function () {
   if (fu) n = {k: 'Follow up', t: fu + ' studio' + (fu > 1 ? 's' : '') + ' waiting on a nudge', d: 'They went quiet 3+ days ago. A short follow-up gets most of the replies.', b: 'Send follow-ups', a: "S.sub='followups';go('outreach')", i: 'send'};
   else if (left && B.queue_total) n = {k: 'Scout', t: left + ' DM' + (left > 1 ? 's' : '') + ' left today', d: B.ready_total ? B.ready_total + ' queued games already have the owner contact and a message ready.' : B.queue_total + ' games are in your queue.', b: 'Start scouting', a: "go('focus')", i: 'bolt'};
   else if (left) n = {k: 'Discover', t: 'Your queue is empty', d: 'Browse rising games that fit partner studios and queue the good ones.', b: 'Find games', a: "go('discover')", i: 'find'};
-  else n = {k: 'Done', t: 'Daily limit reached', d: 'Nice work. New DMs unlock tomorrow. Check your pipeline for replies in the meantime.', b: 'Open pipeline', a: "go('outreach')", i: 'pipe'};
+  else n = {k: 'Done', t: 'Daily limit reached', d: 'Nice work. New DMs open up tomorrow. Check your pipeline for replies in the meantime.', b: 'Open pipeline', a: "go('outreach')", i: 'pipe'};
   const kpi = (v, l, sub, act, key) => '<button class="kpi' + (key ? ' key' : '') + '" onclick="' + act + '"><span class="kpi-l">' + l + ic('arrow', 14) + '</span><span class="kpi-v num">' + v + '</span><span class="kpi-s">' + sub + '</span></button>';
   const picks = (P?.picks || []).slice(0, 5).map(g => '<div class="mini-row" data-uid="' + g.id + '">' + thumb(g.id) +
       '<div class="mr-main"><a class="tname">' + esc(g.name) + '</a><div class="tsub num">' + fmt(g.ccu) + ' playing · ' + short(g.visits) + ' visits</div></div>' +
@@ -5163,7 +5164,7 @@ function dealTermsHtml(g) {
       const t = dealMeta(g)._terms;
       if (!(t.written && t.pct)) {
         const ownerBox = h.lastIndexOf('Copying a ticket marks it sent.', at);
-        if (ownerBox >= 0 && ownerBox > h.lastIndexOf('class="card ocard deal"', at)) h = h.slice(0, ownerBox) + '⚠ No written commission terms yet (see Owner details). ' + h.slice(ownerBox);
+        if (ownerBox >= 0 && ownerBox > h.lastIndexOf('class="card ocard deal"', at)) h = h.slice(0, ownerBox) + 'No written commission terms yet (see Owner details). ' + h.slice(ownerBox);
       }
     }
     return h;
