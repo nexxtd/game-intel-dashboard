@@ -1236,6 +1236,57 @@ html body #gd.open { animation: none; }
 input[type=checkbox]:checked, .badge.due, .badge.new { animation: none; }
 #tour .tour-hole { transition: transform .2s var(--ease), opacity .2s var(--ease); }
 :focus-visible { outline-color: rgba(232,176,78,.8); }
+
+/* ---- UNSLOP v2: moments + motion that explains something ---- */
+/* Today card: the one bright element */
+.hero { background: linear-gradient(180deg, #1c1c1e, #171719); box-shadow: inset 0 1px 0 rgba(242,196,109,.14); }
+.hero h2 { font-weight: 500; letter-spacing: -.025em; }
+.hero .eyebrow { color: var(--accent-hi); }
+.ring5 .arc { filter: none; }
+/* stat cards: big calm figures, an arrow says "click me" */
+.kpi { transition: background .16s var(--ease), border-color .16s var(--ease); }
+.kpi:hover { border-color: var(--line-2); }
+.kpi-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-l svg.i { opacity: 0; transform: translateX(-4px); color: var(--accent); transition: opacity .16s var(--ease), transform .16s var(--ease); }
+.kpi:hover .kpi-l svg.i, .kpi:focus-visible .kpi-l svg.i { opacity: 1; transform: none; }
+.kpi-v { font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+.kpi.key .kpi-v { color: var(--accent-hi); }
+.stat .v { font-weight: 500; }
+/* rows: name lights up, thumbnail edge sharpens */
+.trow:hover .tname, .mini-row:hover .tname { color: var(--accent-hi); }
+.trow:hover .thumb, .mini-row:hover .thumb { box-shadow: inset 0 0 0 1px var(--line-2); }
+.tname { transition: color .14s var(--ease); }
+/* AI score: a thin meter fills to the score */
+.score { position: relative; overflow: hidden; }
+.score::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; opacity: .55; transform-origin: left; transform: scaleX(var(--s, 0)); transition: transform .8s var(--ease); }
+.v5-enter .score::after, .gd-enter .score::after { animation: unslopMeter .9s var(--ease) .35s both; }
+@keyframes unslopMeter { from { transform: scaleX(0); } }
+/* charts draw themselves in */
+.v5-enter .spk, .gd-enter .gd-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: unslopDraw 1.1s var(--ease) .2s forwards; }
+.gd-enter .gd-area { animation: unslopFade .6s var(--ease) .6s both; }
+.gd-enter .gd-end, .gd-enter .gd-end-pulse { animation: unslopFade .3s var(--ease) 1.1s both; }
+@keyframes unslopDraw { to { stroke-dashoffset: 0; } }
+@keyframes unslopFade { from { opacity: 0; } }
+/* signature: the live dot. Only on things that are actually live (breakouts, latest CCU) */
+.live-dot { position: relative; display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
+.live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--green); animation: unslopPulse 2s var(--ease) infinite; }
+.gd-end-pulse { transform-box: fill-box; transform-origin: center; animation: unslopPulse 2s var(--ease) infinite; }
+.gd-enter .gd-end-pulse { animation: unslopFade .3s var(--ease) 1.1s both, unslopPulse 2s var(--ease) 1.4s infinite; }
+@keyframes unslopPulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.8); opacity: 0; } }
+.live-link { display: inline-flex; align-items: center; gap: 7px; color: var(--green); }
+.pill .live-dot { width: 6px; height: 6px; }
+/* game panel: slides in, then its sections rise in order */
+.gd-enter .gd-hero > *:not(.gd-close) { animation: v5rise .4s var(--ease) both; }
+.gd-enter .gd-sec { animation: v5rise .45s var(--ease) both; animation-delay: var(--d, 0ms); }
+#gd { transition: transform .32s var(--ease) !important; }
+/* popovers and toasts */
+#toast { transition: transform .3s var(--ease), opacity .2s var(--ease) !important; }
+.btn-p:active:not(:disabled) { background: var(--accent-2); }
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after, .gd-end-pulse { animation: none !important; }
+  .v5-enter .spk, .gd-enter .gd-line { animation: none !important; stroke-dasharray: none; }
+  .gd-enter .gd-sec, .gd-enter .gd-hero > * { animation: unslopFade .15s linear both !important; }
+}
 </style>
 </head>
 <body>
@@ -1856,7 +1907,7 @@ function spark(vals, w = 110, h = 30) {
   const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - mn) / r * (h - 6)).toFixed(1)}`).join(' ');
   const up = vals[vals.length - 1] >= vals[0];
   const col = up ? 'var(--green)' : 'var(--red)';
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline class="spk" pathLength="1" points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 const ago = ts => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 function pWatch() {
@@ -1864,12 +1915,12 @@ function pWatch() {
   if (!W) return skel('stats');
   const stat = (l, v, sub, c) => `<div class="card stat"><div class="label">${l}</div><div class="v num" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="small faint">${sub || ''}</div></div>`;
   const growth = gr => gr == null ? '' : `<span class="pill ${gr > 0.05 ? 'g' : gr < -0.05 ? 'r' : ''}">${gr > 0 ? '+' : ''}${Math.round(gr * 100)}%</span>`;
-  const bo = W.breakouts.map(r => `<div class="card ocard" style="border-color:rgba(62,207,142,.35)">
+  const bo = W.breakouts.map(r => `<div class="card ocard" style="border-color:rgba(76,195,138,.3)">
       <div class="ohead">${thumb(r.universe_id, 1)}<div class="meta">
         <a class="tname" style="font-size:15px" target="_blank" href="https://www.roblox.com/games/${r.place_id}">${esc(r.name)} ${ic('ext', 13)}</a>
         <div class="tsub">${esc(r.creator || '')} · ${r.age != null ? r.age + 'd old · ' : ''}broke out ${ago(r.breakout_ts)}</div></div>
         ${spark(r.spark, 130, 36)}</div>
-      <div class="row-gap"><span class="pill g"><span class="dot"></span>${esc(r.breakout_reason)}</span>
+      <div class="row-gap"><span class="pill g"><span class="live-dot"></span>${esc(r.breakout_reason)}</span>
         <span class="small muted num">${fmt(r.base_ccu)} → <b style="color:var(--text)">${fmt(r.last_ccu)}</b> CCU · AI ${r.ai_score}/100</span>
         <span style="flex:1"></span>
         <button class="btn btn-p btn-sm" onclick="go('focus')">${ic('bolt', 13)}Contact now</button></div>
@@ -1953,15 +2004,18 @@ function chart(hist) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const X = t => P + (t - x0) / ((x1 - x0) || 1) * (W - 2 * P), Y = v => H - P - (v - y0) / ((y1 - y0) || 1) * (H - 2 * P);
   const pts = hist.map(h => `${X(h[0]).toFixed(1)},${Y(h[1]).toFixed(1)}`).join(' ');
-  const col = ys[ys.length - 1] >= ys[0] ? '#3ecf8e' : '#f0616d';
+  const col = ys[ys.length - 1] >= ys[0] ? '#4cc38a' : '#e5484d';
   const oneDay = x1 - x0 < 86400 * 1.5;
   const lab = t => { const d = new Date(t * 1000); return oneDay ? d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); };
   S.chart = {hist, W, H, X, Y, col};
   return `<div id="gd-chart" style="position:relative;cursor:crosshair">
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible">
         <defs><linearGradient id="gdg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-        <polygon points="${P},${H - P} ${pts} ${W - P},${H - P}" fill="url(#gdg)"/>
-        <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+        <g stroke="var(--line)" stroke-dasharray="2 4">${[.25, .5, .75].map(f => `<line x1="${P}" x2="${W - P}" y1="${(H * f).toFixed(1)}" y2="${(H * f).toFixed(1)}"/>`).join('')}</g>
+        <polygon class="gd-area" points="${P},${H - P} ${pts} ${W - P},${H - P}" fill="url(#gdg)"/>
+        <polyline class="gd-line" pathLength="1" points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle class="gd-end-pulse" cx="${X(xs[xs.length - 1]).toFixed(1)}" cy="${Y(ys[ys.length - 1]).toFixed(1)}" r="4" fill="${col}"/>
+        <circle class="gd-end" cx="${X(xs[xs.length - 1]).toFixed(1)}" cy="${Y(ys[ys.length - 1]).toFixed(1)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="2"/>
         <g id="gd-hover" style="display:none">
           <line id="gd-hl" y1="0" y2="${H}" stroke="var(--text-3)" stroke-dasharray="3 3"/>
           <circle id="gd-hc" r="4.5" fill="${col}" stroke="var(--panel)" stroke-width="2"/>
@@ -2102,7 +2156,7 @@ function renderGame(r) {
   const favk = g.visits && g.favoritedCount != null ? g.favoritedCount / g.visits * 1000 : null;
   const kv = (l, v, sub) => `<div class="gd-kv"><div class="label">${l}</div><b class="num">${v}</b>${sub ? `<div class="small faint">${sub}</div>` : ''}</div>`;
   const status = r.lead_status ? `<span class="pill v">${esc(r.lead_status === 'new' ? 'In your queue' : r.lead_status)}</span>` : '<span class="pill">Not in your pipeline</span>';
-  const watch = r.watch ? `<span class="pill ${r.watch.status === 'breakout' ? 'g' : ''}">${r.watch.status === 'breakout' ? 'Watchlist breakout' : 'On watchlist'}</span>` : '';
+  const watch = r.watch ? `<span class="pill ${r.watch.status === 'breakout' ? 'g' : ''}">${r.watch.status === 'breakout' ? '<span class="live-dot"></span>Watchlist breakout' : 'On watchlist'}</span>` : '';
   const scoreCol = v => v >= 70 ? 'var(--green)' : v >= 45 ? 'var(--amber)' : 'var(--red)';
   box.innerHTML = `
     <div class="gd-hero">
@@ -4235,7 +4289,7 @@ pHome = function () {
   else if (left && B.queue_total) n = {k: 'Scout', t: left + ' DM' + (left > 1 ? 's' : '') + ' left today', d: B.ready_total ? B.ready_total + ' queued games already have the owner contact and a message ready.' : B.queue_total + ' games are in your queue.', b: 'Start scouting', a: "go('focus')", i: 'bolt'};
   else if (left) n = {k: 'Discover', t: 'Your queue is empty', d: 'Browse rising games that fit partner studios and queue the good ones.', b: 'Find games', a: "go('discover')", i: 'find'};
   else n = {k: 'Done', t: 'Daily limit reached', d: 'Nice work. New DMs unlock tomorrow. Check your pipeline for replies in the meantime.', b: 'Open pipeline', a: "go('outreach')", i: 'pipe'};
-  const kpi = (v, l, sub, act) => '<button class="kpi" onclick="' + act + '"><span class="kpi-l">' + l + '</span><span class="kpi-v num">' + v + '</span><span class="kpi-s">' + sub + '</span></button>';
+  const kpi = (v, l, sub, act, key) => '<button class="kpi' + (key ? ' key' : '') + '" onclick="' + act + '"><span class="kpi-l">' + l + ic('arrow', 14) + '</span><span class="kpi-v num">' + v + '</span><span class="kpi-s">' + sub + '</span></button>';
   const picks = (P?.picks || []).slice(0, 5).map(g => '<div class="mini-row" data-uid="' + g.id + '">' + thumb(g.id) +
       '<div class="mr-main"><a class="tname">' + esc(g.name) + '</a><div class="tsub num">' + fmt(g.ccu) + ' playing · ' + short(g.visits) + ' visits</div></div>' +
       '<span class="score ' + (g.ai_score >= 70 ? 'hi' : '') + '">' + g.ai_score + '</span>' +
@@ -4252,10 +4306,10 @@ pHome = function () {
     '<div class="kpis">' +
       kpi(fmt(B.queue_total || 0), 'In queue', B.ready_total ? B.ready_total + ' ready to DM' : B.queue_total ? 'Finding owner contacts' : 'Queue games from Discover', "go('focus')") +
       kpi(fmt(B.talking.length), 'Conversations', waiting ? waiting + ' waiting on you' : 'All answered', "S.sub='talking';go('outreach')") +
-      kpi(st.commission ? '$' + fmt(st.commission) : (st.rate != null ? Math.round(st.rate * 100) + '%' : '—'), st.commission ? 'Earned' : 'Reply rate', st.commission ? 'From closed deals' : 'Across all DMs', "go('deals')") +
+      kpi(st.commission ? '$' + fmt(st.commission) : (st.rate != null ? Math.round(st.rate * 100) + '%' : '—'), st.commission ? 'Earned' : 'Reply rate', st.commission ? 'From closed deals' : 'Across all DMs', "go('deals')", !!st.commission) +
     '</div>' +
     '<div class="card list-card"><div class="card-h"><span>Top picks for you</span>' +
-      (bo ? '<button class="link small" onclick="go(\'watch\')">' + bo + ' breakout' + (bo > 1 ? 's' : '') + ' today</button>' : '') +
+      (bo ? '<button class="link small live-link" onclick="go(\'watch\')"><span class="live-dot"></span>' + bo + ' breakout' + (bo > 1 ? 's' : '') + ' today</button>' : '') +
       '<button class="btn btn-q btn-sm" onclick="go(\'picks\')">See all' + ic('arrow', 13) + '</button></div>' + picks + '</div>';
 };
 
@@ -4313,7 +4367,7 @@ pFind = function () {
 
 // ---- v5 motion: entrance stagger, count-up, sliding nav highlight ----
 function v5Count(root) {
-  root.querySelectorAll('.kpi-v, .stat .v, .hero-ring-t b').forEach(el => {
+  root.querySelectorAll('.kpi-v, .stat .v, .hero-ring-t b, .gd-kv b').forEach(el => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!node) return;
     const m = node.textContent.match(/^([^\d]*)([\d,]+)(.*)$/); if (!m) return;
     const target = parseInt(m[2].replace(/,/g, ''), 10); if (!target || target > 1e9) return;
@@ -5095,6 +5149,29 @@ loadUser();
   setInterval(view, 3000);   // pages switched without a hash change
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
   window.addEventListener('pagehide', () => flush(true));
+})();
+
+// ===================== UNSLOP motion: score meters, game panel entrance =====================
+(function () {
+  const meters = root => root.querySelectorAll('.score').forEach(el => {
+    const v = parseInt(el.textContent, 10); if (!isNaN(v)) el.style.setProperty('--s', Math.max(0, Math.min(100, v)) / 100);
+  });
+  const _r = render;
+  render = function () { _r.apply(this, arguments); const pg = $('#page'); if (pg) meters(pg); };
+  const _rg = renderGame;
+  renderGame = function (r) {
+    _rg(r);
+    const box = $('#gd'); if (!box) return;
+    meters(box);
+    if (S._gdAnim === r.uid || calm()) return;
+    S._gdAnim = r.uid;
+    box.classList.remove('gd-enter'); void box.offsetWidth; box.classList.add('gd-enter');
+    box.querySelectorAll('.gd-sec').forEach((el, i) => el.style.setProperty('--d', 80 + Math.min(i, 6) * 50 + 'ms'));
+    v5Count(box);
+    clearTimeout(S._gdT); S._gdT = setTimeout(() => box.classList.remove('gd-enter'), 1400);
+  };
+  const _cg = closeGame;
+  closeGame = function () { S._gdAnim = null; return _cg.apply(this, arguments); };
 })();
 </script>
 <style>
