@@ -1283,6 +1283,10 @@ input[type=checkbox]:checked, .badge.due, .badge.new { animation: none; }
 #toast { transition: transform .3s var(--ease), opacity .2s var(--ease) !important; }
 .btn-p:active:not(:disabled) { background: var(--accent-2); }
 .page-h h1 { font-weight: 500; }
+/* green action buttons (Contacted, I sent it…): quiet surface, only the icon is green */
+.btn-g, .btn-g:hover:not(:disabled) { background: var(--panel-2); color: var(--text); border-color: var(--line-2); box-shadow: none; filter: none; }
+.btn-g:hover:not(:disabled) { background: var(--hover); border-color: rgba(255,255,255,.16); }
+.btn-g svg.i { color: var(--green); }
 /* Today: picks + breakouts side by side */
 .home-grid.has-bo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .bo-card .card-h > span:first-child { gap: 8px; }
