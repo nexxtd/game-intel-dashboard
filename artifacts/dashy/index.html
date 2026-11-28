@@ -1,0 +1,1031 @@
+<title>Dashy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: left rail with the 4 places (Today, Find, Outreach, Deals) + Settings; bottom tab bar on phones. Clean pro dark, one accent from the theme. */
+:root{
+  --bg:#131211; --panel:#1b1918; --raise:#252220; --line:#2f2b28; --fg:#f2ede9; --mute:#a39a93; --faint:#6f6761;
+  --accent:#ff7a59; --accent-hi:#ff9d82; --on-accent:#2b0e05;
+  --good:#5fcf8f; --warn:#f2b84b; --bad:#ef6a6a; --info:#7fb2ff;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f7f4f1; --panel:#ffffff; --raise:#f0ebe6; --line:#e3dcd5; --fg:#1d1a18; --mute:#6b625b; --faint:#9a918a;
+  --good:#1f9a5a; --warn:#a8720c; --bad:#c83e3e; --info:#2f6fd0; color-scheme:light }}
+:root[data-theme="light"]{
+  --bg:#f7f4f1; --panel:#ffffff; --raise:#f0ebe6; --line:#e3dcd5; --fg:#1d1a18; --mute:#6b625b; --faint:#9a918a;
+  --good:#1f9a5a; --warn:#a8720c; --bad:#c83e3e; --info:#2f6fd0; color-scheme:light }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* shell */
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%}
+.rail{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;padding-left:max(12px,env(safe-area-inset-left,0px))}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--on-accent);font:700 14px/1 var(--display);font-style:normal}
+.logo b{font:700 18px/1 var(--display);letter-spacing:-.01em}
+.nav{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--mute);padding:9px 10px;border-radius:8px;text-align:left;font-weight:500;text-decoration:none}
+.nav:hover{color:var(--fg);background:var(--raise)}
+.nav[aria-current="page"]{color:var(--fg);background:var(--raise)}
+.nav svg{width:17px;height:17px;flex:none}
+.nav .badge{margin-left:auto;font:600 11px/1 var(--mono);background:var(--warn);color:#241703;padding:3px 6px;border-radius:999px}
+.rail .sp{flex:1}
+.searchbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--faint);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+.searchbtn kbd{margin-left:auto}
+.snapnote{font-size:11px;color:var(--faint);padding:8px 10px;line-height:1.4}
+main{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.page{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+@media (max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .rail{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);background:var(--bg);z-index:8;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .rail .logo,.rail .sp,.rail .snapnote,.searchbtn{display:none}
+  .nav{flex-direction:column;gap:3px;font-size:11px;padding:6px 8px;position:relative}
+  .nav .badge{position:absolute;top:0;right:2px;margin:0}
+  main{padding-block:18px 96px}
+}
+
+/* type + pieces */
+.ph{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.ph h1{font:700 28px/1.1 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+.ph p{margin:4px 0 0;color:var(--mute)}
+.ph .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+.phead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.phead h2{font:600 14px/1 var(--display);margin:0}
+.phead .r{margin-left:auto}
+.pbody{padding:14px 16px}
+.hint{font-size:12px;color:var(--faint)}
+.mute{color:var(--mute)}
+.warnline{font-size:12px;color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--raise);border-radius:8px;padding:7px 12px;font-weight:500;white-space:nowrap;text-decoration:none;color:var(--fg)}
+.btn:hover{border-color:var(--faint)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.p:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+.btn.q{background:none}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.big{padding:11px 16px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:15px;height:15px}
+kbd{font:500 10.5px/1 var(--mono);padding:2px 5px;border-radius:4px;border:1px solid currentColor;opacity:.6}
+input,textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+textarea{resize:vertical;min-height:70px}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;overflow-x:auto;max-width:100%}
+.seg button{border:0;background:none;color:var(--mute);padding:6px 12px;border-radius:7px;font-weight:500;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--raise);color:var(--fg)}
+.seg b{font:600 11px/1 var(--mono);color:var(--faint)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-new{color:var(--info)} .c-dm{color:var(--mute)} .c-due{color:var(--warn)} .c-replied{color:var(--good)} .c-deal{color:var(--accent)} .c-done,.c-pass{color:var(--faint)}
+.tier{font:700 11px/1 var(--mono);padding:3px 6px;border-radius:5px;background:var(--raise);border:1px solid var(--line)}
+.tier.A{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.up{color:var(--good)} .down{color:var(--bad)}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}
+.empty h3{font:600 15px/1.3 var(--display);color:var(--fg);margin:0 0 6px}
+.empty p{margin:0 0 12px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:14px 16px;display:grid;gap:6px}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi b{font:600 26px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi small{font-size:12px;color:var(--faint)}
+.pips{display:flex;gap:3px;flex-wrap:wrap}
+.pip{width:7px;height:14px;border-radius:2px;background:var(--raise);border:1px solid var(--line)}
+.pip.on{background:var(--accent);border-color:var(--accent)}
+.pip.over{background:var(--bad);border-color:var(--bad)}
+.cool{font:500 12px/1 var(--mono);padding:7px 10px;border-radius:7px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.cool.wait{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.cool.go{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+/* game rows */
+.tile{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font:700 13px/1 var(--display);flex:none;color:#fff}
+.mini{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.mini:first-child{border-top:0}
+.mini:hover{background:var(--raise)}
+.mini .m{min-width:0;flex:1}
+.mini .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .s{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .r{text-align:right;font:500 12px/1.4 var(--mono);color:var(--mute);flex:none}
+.mini .r b{display:block;color:var(--fg);font-size:13px}
+.spark{width:64px;height:22px;flex:none}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.fsel{display:grid;gap:3px;font-size:11px;color:var(--faint)}
+.fsel select{width:auto;padding:6px 8px}
+.search{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px}
+.search input{border:0;background:none;padding:8px 0}
+.search svg{width:18px;height:18px;color:var(--faint);flex:none}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--faint);font-size:12px;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--raise)}
+.gcell{display:flex;align-items:center;gap:10px;min-width:220px}
+.gcell .t{font-weight:600}
+.gcell .s{font-size:12px;color:var(--mute)}
+.rowacts{display:flex;gap:6px;justify-content:flex-end}
+.count{font:500 12px/1 var(--mono);color:var(--faint);margin-left:auto}
+
+/* drawer */
+.drawer{position:fixed;inset:0;z-index:30;display:flex;justify-content:flex-end;background:rgba(0,0,0,.45)}
+.drawer .card{width:min(560px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:22px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) 20px;display:grid;gap:18px;align-content:start}
+.dh{display:flex;gap:14px;align-items:flex-start}
+.dh h2{font:700 22px/1.15 var(--display);margin:0;text-wrap:balance}
+.dh .x{margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.stats span{display:block;font-size:11px;color:var(--faint)}
+.stats b{font:600 16px/1.2 var(--display);font-variant-numeric:tabular-nums}
+@media (max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.desc{white-space:pre-wrap;font-size:13px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;max-height:150px;overflow:auto}
+.why{font-size:13px;border-left:2px solid var(--accent);padding-left:10px}
+.sect h3{font:600 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.verdict{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);display:grid;gap:6px;font-size:13px}
+.verdict b.v-submit{color:var(--good)} .verdict b.v-maybe{color:var(--warn)} .verdict b.v-skip{color:var(--bad)}
+.names{display:flex;gap:6px;flex-wrap:wrap}
+.name{font:500 12px/1 var(--mono);border:1px dashed var(--line);background:none;border-radius:6px;padding:7px 9px}
+.name:hover{border-color:var(--accent);color:var(--accent)}
+
+/* outreach workbench */
+.ogrid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px}
+@media (max-width:900px){.ogrid{grid-template-columns:minmax(0,1fr)}}
+.queue{max-height:66vh;overflow:auto}
+@media (max-width:900px){.queue{max-height:none}}
+.qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 14px}
+.qi:first-child{border-top:0}
+.qi:hover,.qi[aria-current="true"]{background:var(--raise)}
+.qi .g{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .o{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .chip{justify-self:end}
+.bench{padding:18px;display:grid;gap:16px}
+.scripts{display:flex;gap:6px;flex-wrap:wrap}
+.sbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--mute)}
+.sbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.sbtn .k{font-family:var(--mono);color:var(--faint);margin-right:5px}
+.sbtn.used{text-decoration:line-through;text-decoration-color:var(--faint)}
+.preview{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;white-space:pre-wrap;line-height:1.6;min-height:110px;max-width:68ch}
+.preview mark{background:color-mix(in srgb,var(--warn) 25%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.snips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.snip{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px}
+.snip:hover{border-color:var(--accent)}
+.snip b{display:block;font-size:13px;margin-bottom:2px}
+.snip span{font-size:12px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.timeline{display:grid;gap:4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ai-out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;max-width:68ch}
+
+/* deals */
+.dealrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.dealrow:first-child{border-top:0}
+.dealrow .t{font-weight:600}
+@media (max-width:560px){.dealrow{grid-template-columns:minmax(0,1fr) auto}}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc output{grid-column:1/-1;font:600 24px/1.2 var(--display);font-variant-numeric:tabular-nums}
+
+/* settings */
+.themes{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 11px}
+.sw i{width:14px;height:14px;border-radius:50%}
+.sw[aria-pressed="true"]{border-color:var(--fg)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.keys kbd{opacity:1;color:var(--mute);justify-self:start}
+
+/* palette, sheet, toast */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:start center;z-index:40;padding:12vh 16px 16px}
+.sheet .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:70vh;overflow:auto;display:grid}
+.pal input{border:0;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;padding:14px 16px;font-size:15px;background:none}
+.pal .res{max-height:50vh;overflow:auto}
+.pal .mini[aria-selected="true"]{background:var(--raise)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:500;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:50;max-width:calc(100% - 32px)}
+@media (max-width:820px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.toast button{background:none;border:0;color:var(--accent);font-weight:600;padding:0}
+.menu{position:fixed;z-index:45;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;display:grid;min-width:180px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.menu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px}
+.menu button:hover{background:var(--raise)}
+@media (prefers-reduced-motion:no-preference){
+  .page>*{animation:rise .35s ease both}
+  .page>*:nth-child(2){animation-delay:.04s}.page>*:nth-child(3){animation-delay:.08s}.page>*:nth-child(4){animation-delay:.12s}
+  @keyframes rise{from{transform:translateY(6px)}to{transform:none}}
+}
+</style>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Main"></nav>
+  <main><div class="page" id="page"><div class="empty"><h3>Loading your games</h3><p>Reading the latest snapshot.</p></div></div></main>
+</div>
+<div id="layer"></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastTxt"></span><button id="toastUndo" type="button" hidden>Undo</button></div>
+
+<script>
+(() => {
+"use strict";
+/* ================= constants ================= */
+const THEMES = {
+  coral:{name:"Coral", a:"#ff7a59", hi:"#ff9d82", on:"#2b0e05", la:"#e35a36", lhi:"#c94621"},
+  gold:{name:"Gold", a:"#e8b04e", hi:"#f3c877", on:"#2a1c03", la:"#b07d1a", lhi:"#8f6410"},
+  teal:{name:"Teal", a:"#2ec4b6", hi:"#6fded2", on:"#03201d", la:"#14897e", lhi:"#0d6d64"},
+  cobalt:{name:"Cobalt", a:"#6c8cff", hi:"#94aeff", on:"#0a1336", la:"#3d5fe0", lhi:"#2c47b8"},
+  mono:{name:"Mono", a:"#e8e4df", hi:"#ffffff", on:"#161412", la:"#2a2724", lhi:"#000000"},
+};
+const DEFAULT_SCRIPT = `Hey {user},
+
+I'm {scout}, an independent Roblox game scout. I help Roblox creators find funding, LiveOps support or a buyout for their games.
+
+{game} stood out to me, really like what you've built. Would you be open to hearing what options could look like for it? You'd keep full control of any decision.
+
+No pressure at all, happy to answer any questions.`;
+const OPENERS = [
+  {name:"Your script", t:null},
+  {name:"Short: right person?", t:`Hey {user}! I'm {scout}, I scout Roblox games and {game} stood out, holding around {ccu} players is no joke.
+
+Are you the right person to talk to about funding, LiveOps help or a buyout offer for it?`},
+  {name:"Are you the owner?", t:`Hi {user}, quick question: are you the owner of {game}?
+
+I'm {scout}, an independent Roblox scout. I help Roblox devs find funding, LiveOps support or a buyer. Happy to share details if you're open to it, and totally fine if not.`},
+  {name:"Game line: right person?", hook:true, t:`Hey {user}! {game} {hook}, really liked it.
+
+I'm {scout}, an independent Roblox game scout. I help games like yours get funding, LiveOps help or a buyout. Are you the right person to talk to about that?`},
+  {name:"Game line: quick chat?", hook:true, t:`Hi {user}, been checking out {game}, it {hook}.
+
+I'm {scout}, an independent Roblox scout. I help Roblox devs find funding, LiveOps support (you keep ownership) or a buyer. Would you be open to a quick chat? Totally fine if not.`},
+  {name:"Friendly: quick chat?", t:`Hi {user}! Came across {game} and really liked it.
+
+I'm {scout}, I scout Roblox games for studios that partner with devs: buyouts, funding, or LiveOps help where you keep ownership. Would you be open to a quick chat about what that could look like for {game}? Totally fine if not.`},
+  {name:"Doing nicely", t:`Hey {user}, hope you're doing well.
+
+Quick one: I'm {scout}, an independent Roblox scout, and {game} is doing really nicely. Some of the studios I talk to are looking at games like yours for investment, LiveOps partnerships or acquisition.
+
+No pressure at all, just let me know if you'd like to hear more.`},
+];
+const FOLLOWUPS = [
+  `Hey {user}, just bumping this in case it got buried. No pressure at all - even if you're not looking to sell, partners also do funding & LiveOps support while you keep ownership. Happy to share more if useful!`,
+  `Hi {user}, hope you're having a great week! Just following up on my previous message regarding {game}. No worries if you're busy or not interested right now, but feel free to let me know if you'd ever like to chat!`,
+  `Hey {user}! Wanted to quickly check back in on {game}. We have partners actively looking at experiences in your genre. Let me know if you'd be open to hearing more details, no obligations at all.`,
+];
+const STATS = `Great! To move forward with the next steps, could you please provide the following statistics?
+* Overview Benchmarks (Daily not 7 day) (Full Page - Including snapshots under benchmarks)
+* Acquisitions -> Overall & Home Recommendations (Full Page)
+* Hourly Revenue
+* Retention (Full Page)
+* Creator Rewards
+* Demographics
+
+Could you also let me know if you currently have any current offers from other studios, just so we can present a competitive counter offer?`;
+const SNIPPETS = [
+  {k:"stats", name:"Stats request", t:STATS},
+  {k:"studios", name:"Who else reached out?", t:`Just so I don't waste your time: which studios have already reached out to you about {game}? And do you have any current offers on the table?`},
+  {k:"keep", name:"“I want to keep it”", t:`Totally get that, {user}. Selling isn't the only option: some partners do funding or LiveOps help where you keep full ownership and the final say. Want me to share what that could look like for {game}?`},
+  {k:"price", name:"“How much?”", t:`Fair question! I can't give a number before the studios see the analytics, any figure before that would just be a guess. If you send the stats, I'll get you a real answer instead of a ballpark.`},
+  {k:"scam", name:"“Is this legit?”", t:`Good instinct to ask, {user}. I'll never ask for your account, password, game ownership or any payment. You'd talk to the studio directly and nothing happens without your signature. Happy to answer anything you want to check first.`},
+  {k:"later", name:"“Not now”", t:`No worries at all, {user}! Mind if I check back in a month or two to see how {game} is doing? Good luck with the next update.`},
+];
+const LISTS = [
+  ["rare","Rare finds", g => g.ccu >= 51 && g.v <= 200000 && eff(g) >= 5],
+  ["rising","Rising", g => (g.g24 || 0) >= .3],
+  ["fresh","New", g => age(g) <= 45 && g.ccu >= 100],
+  ["strong","Strong", g => g.ccu >= 300 && g.v < 1e6 && eff(g) >= 1],
+  ["small","Small", g => g.ccu >= 51 && g.ccu < 300 && g.v <= 250000],
+  ["gems","Mid-size", g => g.v >= 1e6 && g.v <= 1e7 && g.ccu >= 800],
+  ["main","All games", g => g.ccu >= 51],
+];
+const SORTS = [["best","Best match"],["ccu","Players"],["growth","Growth"],["eff","Players per visit"],["new","Newest"]];
+const LABEL = {new:"To DM", dm:"Waiting", due:"Follow up", replied:"Replied", deal:"Deal", done:"Done", pass:"Passed"};
+const ICONS = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+  deal:'<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  ext:'<path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v7H3V3h7"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  dots:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+};
+const ic = (k, s = 17) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now = () => Date.now();
+const DAY = 864e5;
+const fmt = n => n == null || n === "" ? "–" : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e3 ? (n/1e3).toFixed(n >= 1e5 ? 0 : 1) + "K" : String(Math.round(n));
+const money = n => "$" + Number(n || 0).toLocaleString(undefined, {maximumFractionDigits:0});
+const eff = g => g.v ? g.ccu / g.v * 1000 : 0;
+const age = g => g.created ? (now() - Date.parse(g.created)) / DAY : 9999;
+const dt = t => t ? new Date(t).toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
+const ago = t => { const d = Math.floor((now() - t) / DAY); return d <= 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"; };
+const robloxUrl = g => g.p ? "https://www.roblox.com/games/" + Number(g.p) : null;
+function tileColor(s){ let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 38% 38%)`; }
+const tile = g => `<span class="tile" style="background:${tileColor(g.n)}" aria-hidden="true">${esc((String(g.n).replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("") || "?").toUpperCase())}</span>`;
+function spark(arr){
+  if (!arr || arr.length < 3) return "";
+  const w = 64, h = 22, mx = Math.max(...arr), mn = Math.min(...arr), r = mx - mn || 1;
+  const pts = arr.map((v, i) => [i / (arr.length - 1) * (w - 4) + 2, h - 3 - (v - mn) / r * (h - 6)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const last = pts[pts.length - 1], up = arr[arr.length - 1] >= arr[0];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d} L${last[0]} ${h} L2 ${h} Z" fill="${up ? "var(--good)" : "var(--bad)"}" opacity=".12"/><path d="${d}" fill="none" stroke="${up ? "var(--good)" : "var(--bad)"}" stroke-width="1.5"/><circle cx="${last[0]}" cy="${last[1]}" r="2" fill="${up ? "var(--good)" : "var(--bad)"}"/></svg>`;
+}
+const ago2 = t => { const m = Math.round((now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const growth = g => g.g24 ? `<span class="${g.g24 >= 0 ? "up" : "down"}">${g.g24 >= 0 ? "+" : ""}${Math.round(g.g24 * 100)}%</span>` : "";
+
+/* ================= state ================= */
+const S = {
+  snap:null, games:[], byId:new Map(), track:{}, deals:{}, prefs:{scout:"", limit:10, gap:4, fuDays:3, script:"", theme:"coral"},
+  page:"today", src:"top", list:"rare", studio:"", sort:"best", q:"", showContacted:false, limit:60,
+  sel:null, oTab:"send", script:0, fu:0, ai:{}, drawer:null, verdicts:{},
+  store:null, aiReady:false, downloads:null, live:{}, mcp:null, liveBusy:false,
+};
+
+/* game view = snapshot + live Roblox numbers + my changes */
+function G(uid){ const b = S.byId.get(+uid); return b ? {...b, ...(S.live[uid] || {}), ...(S.track[uid] || {})} : null; }
+function status(g){
+  let st = g.status || ({new:"new", contacted:"dm", replied:"replied", deal:"deal"})[g.lead] || null;
+  if (!st) return null;
+  if (st === "dm" && (g.fu || 0) < (S.prefs.maxFu ?? 2)) { const last = g.fuAt || g.dmAt; if (last && now() - last > S.prefs.fuDays * DAY) return "due"; }
+  return st;
+}
+const allTracked = () => S.games.map(b => G(b.u)).filter(g => status(g));
+function sendsToday(){ const s = new Date(); s.setHours(0,0,0,0); return Object.values(S.track).flatMap(t => t.sends || []).filter(t => t >= s.getTime()); }
+function lastSend(){ const a = Object.values(S.track).flatMap(t => t.sends || []); return a.length ? Math.max(...a) : 0; }
+
+/* ================= storage ================= */
+function localStore(){
+  const KEY = "dashy-artifact-v1"; let subs = [];
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+  const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
+  const fire = () => { const o = read(); subs.forEach(f => f(o)); };
+  return {
+    kind:"local",
+    put(col, id, data){ const o = read(); (o[col] ||= {})[id] = data; write(o); fire(); },
+    del(col, id){ const o = read(); if (o[col]) delete o[col][id]; write(o); fire(); },
+    watch(f){ subs.push(f); f(read()); },
+  };
+}
+function dbStore(db){
+  return {
+    kind:"db",
+    put(col, id, data){ return db.collection(col).doc(String(id)).set(data).catch(e => toast(e && e.code === "not_granted" ? "Only the owner can save changes here" : "Couldn't save. Try again.")); },
+    del(col, id){ return db.collection(col).doc(String(id)).delete().catch(() => toast("Couldn't delete. Try again.")); },
+    watch(f){
+      const o = {track:{}, deals:{}, prefs:{}, live:{}};
+      ["track","deals","prefs","live"].forEach(col => db.collection(col).onSnapshot(snap => {
+        o[col] = {}; snap.docs.forEach(d => o[col][d.id] = d.data()); f(o);
+      }, () => toast("Couldn't reach your saved data")));
+    },
+  };
+}
+function applyStore(o){
+  S.track = o.track || {}; S.deals = o.deals || {};
+  if (o.prefs && o.prefs.me) S.prefs = {...S.prefs, ...o.prefs.me};
+  S.live = (o.live && o.live.all && o.live.all.games) || {};
+  // games you checked by link that weren't in the snapshot
+  Object.values(S.live).forEach(x => { if (x.added && x.n && !S.byId.has(x.u)) { const g = {u:x.u, n:x.n}; S.games.push(g); S.byId.set(x.u, g); } });
+  applyTheme(); render();
+}
+let liveSaveT;
+function saveLive(){ clearTimeout(liveSaveT); liveSaveT = setTimeout(() => S.store.put("live", "all", {games:S.live, ts:now()}), 400); }
+
+/* ================= live Roblox data (public endpoints, through the Claude app's browser) ================= */
+let browserChain = Promise.resolve();
+function browserJson(url){
+  const run = async () => {
+    await S.mcp.callTool("host:claude_browser", "navigate", {url}, {cache:false});
+    const r = await S.mcp.callTool("host:claude_browser", "get_page_text", {max_chars:200000}, {cache:false});
+    const text = typeof r.payload === "string" ? r.payload : (r.content || []).filter(c => c.type === "text").map(c => c.text).join("\n");
+    const a = text.indexOf("{"), b = text.lastIndexOf("}");
+    if (a < 0 || b < a) throw {code:"bad_page"};
+    return JSON.parse(text.slice(a, b + 1));
+  };
+  const p = browserChain.then(run, run); browserChain = p.catch(() => {}); return p;
+}
+const liveErr = e => e && e.code === "server_not_connected" ? "Live data needs the Claude desktop app. Open this page there." : e && e.code === "not_granted" ? "Browser access was declined for this page." : e && e.code === "bad_page" ? "Roblox didn't return data. Try again in a minute." : "Couldn't reach Roblox right now.";
+async function refreshLive(uids, quiet){
+  if (!S.mcp || S.liveBusy) return;
+  uids = [...new Set(uids.map(Number))].filter(Boolean); if (!uids.length) return;
+  S.liveBusy = true; render(); renderLayer();
+  let n = 0;
+  try {
+    for (let i = 0; i < uids.length; i += 50) {
+      const ids = uids.slice(i, i + 50).join(",");
+      const [info, votes] = [await browserJson("https://games.roblox.com/v1/games?universeIds=" + ids), await browserJson("https://games.roblox.com/v1/games/votes?universeIds=" + ids).catch(() => ({data:[]}))];
+      const vmap = {}; (votes.data || []).forEach(v => vmap[v.id] = v);
+      (info.data || []).forEach(m => {
+        const prev = S.live[m.id] || {}, base = S.byId.get(m.id) || {}, v = vmap[m.id];
+        const oldCcu = prev.ccu ?? base.ccu;
+        S.live[m.id] = {...prev, u:m.id, ccu:m.playing, v:m.visits, fav:m.favoritedCount, upd:(m.updated || "").slice(0,10), liveAt:now(),
+          ...(v && (v.upVotes + v.downVotes) ? {like:v.upVotes / (v.upVotes + v.downVotes)} : {}),
+          ...(oldCcu && !prev.added ? {delta:(m.playing - oldCcu) / oldCcu} : {})};
+        n++;
+      });
+    }
+    saveLive(); if (!quiet) toast(`Live numbers updated for ${n} game${n === 1 ? "" : "s"}`);
+  } catch (e) { toast(liveErr(e)); }
+  S.liveBusy = false; render(); renderLayer();
+}
+function parseGameRef(s){
+  s = (s || "").trim();
+  let m = s.match(/roblox\.com\/(?:[a-z-]+\/)?games\/(\d+)/i) || s.match(/^(\d{6,})$/);
+  return m ? m[1] : null;
+}
+async function checkLink(s){
+  const place = parseGameRef(s);
+  if (!place) { toast("Paste a Roblox game link or place ID"); return; }
+  if (!S.mcp) { toast("Checking links needs the Claude desktop app. Open this page there."); return; }
+  S.liveBusy = true; render();
+  try {
+    const known = S.games.find(g => String(g.p) === place);
+    let uid = known && known.u;
+    if (!uid) { const r = await browserJson(`https://apis.roblox.com/universes/v1/places/${place}/universe`); uid = r.universeId; }
+    if (!uid) throw {code:"bad_page"};
+    const info = await browserJson("https://games.roblox.com/v1/games?universeIds=" + uid);
+    const m = (info.data || [])[0]; if (!m) throw {code:"bad_page"};
+    const votes = await browserJson("https://games.roblox.com/v1/games/votes?universeIds=" + uid).catch(() => ({data:[]}));
+    const v = (votes.data || [])[0];
+    const cr = m.creator || {};
+    const isNew = !S.byId.has(uid);
+    S.live[uid] = {...(S.live[uid] || {}), u:uid, ccu:m.playing, v:m.visits, fav:m.favoritedCount, upd:(m.updated || "").slice(0,10), liveAt:now(),
+      ...(v && (v.upVotes + v.downVotes) ? {like:v.upVotes / (v.upVotes + v.downVotes)} : {}),
+      ...(isNew ? {added:true, n:m.name, p:m.rootPlaceId, cr:cr.name, crt:cr.type, gen:m.genre_l1 || m.genre, created:(m.created || "").slice(0,10), desc:(m.description || "").slice(0,220)} : {})};
+    if (isNew) { const g = {u:uid, n:m.name}; S.games.push(g); S.byId.set(uid, g); }
+    saveLive(); S.liveBusy = false; S.q = ""; render(); openGame(uid);
+  } catch (e) { S.liveBusy = false; render(); toast(liveErr(e)); }
+}
+function putTrack(uid, patch){
+  const cur = S.track[uid] || {};
+  const next = {...cur, ...patch};
+  S.track = {...S.track, [uid]:next};  // instant feel; store echo re-renders
+  S.store.put("track", uid, next); render();
+  return cur;
+}
+const restoreTrack = (uid, prev) => { S.track = {...S.track, [uid]:prev}; S.store.put("track", uid, prev); render(); };
+const savePrefs = () => { S.store.put("prefs", "me", {...S.prefs}); applyTheme(); };
+
+function applyTheme(){
+  const t = THEMES[S.prefs.theme] || THEMES.coral;
+  const light = matchMedia("(prefers-color-scheme: light)").matches && document.documentElement.dataset.theme !== "dark" || document.documentElement.dataset.theme === "light";
+  const r = document.documentElement.style;
+  r.setProperty("--accent", light ? t.la : t.a); r.setProperty("--accent-hi", light ? t.lhi : t.hi);
+  r.setProperty("--on-accent", light ? (S.prefs.theme === "mono" ? "#fff" : "#fff") : t.on);
+}
+matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
+/* ================= clipboard + toast ================= */
+let toastTimer, undoFn = null;
+function toast(msg, undo){
+  $("#toastTxt").textContent = msg; undoFn = undo || null; $("#toastUndo").hidden = !undo;
+  $("#toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").hidden = true, undo ? 6000 : 2200);
+}
+$("#toastUndo").onclick = () => { if (undoFn) undoFn(); $("#toast").hidden = true; };
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    ta.remove(); return ok;
+  }
+}
+async function copyMsg(text, label){ const ok = await copy(text); toast(ok ? label + " copied" : "Copy blocked here. Select the text and copy it by hand."); return ok; }
+
+/* ================= DM text ================= */
+function fill(t, g){
+  const scout = (S.prefs.scout || "").trim() || "[Your Name]";
+  return t.replaceAll("{user}", (g.owner || "").trim() || "there").replaceAll("{game}", g.n || "your game")
+    .replaceAll("{scout}", scout).replaceAll("{ccu}", g.ccu ? Number(g.ccu).toLocaleString() : "a steady number of")
+    .replaceAll("{hook}", (g.hook || "").trim() || "{hook}");
+}
+const opener = i => OPENERS[i].t ?? ((S.prefs.script || "").trim() || DEFAULT_SCRIPT);
+function nameVariants(n){
+  n = (n || "").trim(); if (!n) return [];
+  return [...new Set([n, n.toLowerCase(), n.replace(/[_\-.]/g, ""), n.replace(/\d+$/, ""), n.replace(/([a-z])([A-Z])/g, "$1 $2"), n.replace(/[_\-.\d\s]/g, "").toLowerCase()])].filter(Boolean).slice(0, 6);
+}
+
+/* ================= actions ================= */
+function queue(uid){
+  const g = G(uid); if (!g) return;
+  if (status(g) && status(g) !== "pass") { S.page = "outreach"; S.oTab = "send"; S.sel = +uid; closeLayer(); go("outreach"); return; }
+  const prev = putTrack(uid, {status:"new", log:[...(g.log || []), {t:now(), what:"Added to queue"}]});
+  toast("Added to your DM queue", () => restoreTrack(uid, prev));
+}
+async function copyDM(){
+  const g = G(S.sel); if (!g) return;
+  if (!(g.owner || "").trim()) { toast("Add the owner's name first"); $("#ownerIn")?.focus(); return; }
+  const text = fill(opener(S.script), g);
+  if (text.includes("{hook}")) { toast("This script needs a game line. Write one or tap “Suggest”."); return; }
+  if (!await copy(text)) { toast("Copy blocked here. Select the text and copy it by hand."); return; }
+  const t = now();
+  const prev = putTrack(g.u, {status:"dm", dmAt:g.dmAt || t, script:S.script, sends:[...(g.sends || []), t], log:[...(g.log || []), {t, what:"Opener: " + OPENERS[S.script].name}]});
+  toast(sendsToday().length > S.prefs.limit ? "DM copied. You're over today's cap." : "DM copied and logged", () => restoreTrack(g.u, prev));
+}
+async function copyFU(){
+  const g = G(S.sel); if (!g || !status(g) || status(g) === "new") return;
+  if (!await copy(fill(FOLLOWUPS[S.fu % FOLLOWUPS.length], g))) { toast("Copy blocked here. Select the text and copy it by hand."); return; }
+  const t = now(), n = (g.fu || 0) + 1;
+  const prev = putTrack(g.u, {status:"dm", fuAt:t, fu:n, sends:[...(g.sends || []), t], log:[...(g.log || []), {t, what:"Follow-up " + n}]});
+  toast("Follow-up copied and logged", () => restoreTrack(g.u, prev));
+}
+function setStatus(uid, st){
+  const g = G(uid); if (!g) return;
+  const prev = putTrack(uid, {status:st, ...(st === "replied" ? {repAt:now()} : {}), log:[...(g.log || []), {t:now(), what:"Marked " + LABEL[st].toLowerCase()}]});
+  toast("Marked " + LABEL[st].toLowerCase(), () => restoreTrack(uid, prev));
+}
+
+/* ================= Claude (sample) ================= */
+let samplePromise = null;
+const getSample = () => samplePromise ??= (window.claude?.use ? window.claude.use("sample") : Promise.resolve(null));
+const aiErr = e => e && e.code === "rate_limited" ? "Too many requests. Wait a minute and try again." : e && e.code === "not_granted" ? "Claude isn't allowed on this page. Turn it on in the artifact's permissions." : "Couldn't reach Claude right now.";
+function gameBrief(g){
+  return `Name: ${g.n}
+Creator: ${g.cr || "unknown"} (${g.crt || "?"})
+Genre: ${g.gen || "unknown"}
+Players now (CCU): ${g.ccu ?? "?"}; peak seen: ${g.peak ?? "?"}
+Visits: ${g.v ?? "?"}; players per 1K visits: ${eff(g).toFixed(2)}
+Favorites: ${g.fav ?? "?"}; like ratio: ${g.like != null ? Math.round(g.like * 100) + "%" : "?"}
+Created: ${g.created || "?"}; last updated: ${g.upd || "?"}
+24h growth: ${g.g24 != null ? Math.round(g.g24 * 100) + "%" : "?"}
+Dashy AI score: ${g.ai ?? "?"}/100; tier: ${g.tier || "-"}; partner fit: ${g.partner || "-"}
+Description: ${(g.desc || "").slice(0, 220)}`;
+}
+async function aiVerdict(uid){
+  const g = G(uid); const sample = await getSample(); if (!g || !sample) return;
+  S.verdicts[uid] = {busy:true}; renderLayer();
+  try {
+    const v = await sample.json(`You are an expert Roblox game scout. Decide whether this game is worth reaching out to its owner about, for studios that fund, run LiveOps for, or buy rising original Roblox games (partners: ${(S.snap.studios || []).join(", ")}).
+Judge: is it original (not a copy of a trending game), is CCU real and growing (watch for ad spikes or bots: very high CCU with few favorites, or CCU far above what visits suggest), retention signals (favorites vs visits, like ratio), age and update cadence, and which partner fits.
+${gameBrief(g)}
+Reply as JSON: {"verdict":"submit"|"maybe"|"skip","why":"2 short sentences","risks":"1 short sentence","partner":"best partner name or none"}`, {modelTier:"default"});
+    S.verdicts[uid] = v && v.verdict ? v : {err:"Claude's answer couldn't be read. Try again."};
+  } catch (e) { S.verdicts[uid] = {err:aiErr(e)}; }
+  renderLayer();
+}
+async function aiHook(){
+  const g = G(S.sel); const sample = await getSample(); if (!g || !sample) return;
+  S.ai = {busy:"hook"}; render();
+  try {
+    const r = await sample(`Write the opening compliment for a DM from a Roblox game scout to a developer.
+${gameBrief(g)}
+Write ONE short, specific, genuine phrase that completes: "${g.n} ____, really liked it." Start lowercase, no trailing punctuation, under 12 words, no emoji, no hype words, only claims the info supports. Reply with the phrase only.`, {modelTier:"quick"});
+    putTrack(g.u, {hook:(r.text || "").trim().replace(/^["']|["'.]$/g, "")}); S.ai = {}; toast("Game line added");
+  } catch (e) { S.ai = {err:aiErr(e)}; }
+  render();
+}
+async function aiReply(){
+  const g = G(S.sel); const sample = await getSample(); const msg = $("#replyIn")?.value.trim();
+  if (!g || !sample || !msg) return;
+  S.ai = {busy:"reply", replyIn:msg, out:""}; render();
+  try {
+    const r = await sample(`You help an independent Roblox game scout reply to a game developer on Discord. The scout connects devs with studios for funding, LiveOps support (dev keeps ownership) or a buyout. Rules: honest, friendly, brief (2-4 sentences); never promise a price, never claim to be a studio, never ask for passwords, account access or payment; if the dev is interested, ask for their Creator Dashboard analytics (overview benchmarks, acquisition, retention, revenue); if they decline, thank them and leave the door open.
+Game: ${g.n} (CCU ${g.ccu ?? "?"})
+Developer: ${g.owner || "the developer"}
+Scout: ${S.prefs.scout || "the scout"}
+The developer wrote:
+"""${msg}"""
+Write only the reply text the scout will paste.`, {modelTier:"default", onText:({text}) => { S.ai.out = text; const o = $("#aiOut"); if (o) o.textContent = text; }});
+    S.ai = {replyIn:msg, out:(r.text || "").trim()};
+    if (["dm","due","new"].includes(status(g))) putTrack(g.u, {status:"replied", repAt:now(), log:[...(g.log || []), {t:now(), what:"They replied"}]});
+  } catch (e) { S.ai = {replyIn:msg, err:aiErr(e)}; }
+  render();
+}
+
+/* ================= pages ================= */
+function rail(){
+  const due = allTracked().filter(g => status(g) === "due").length;
+  const item = (k, l, i, badge) => `<a class="nav" href="#${k}" ${S.page === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span>${badge ? `<span class="badge" title="Follow-ups due">${badge}</span>` : ""}</a>`;
+  const snap = S.snap ? new Date(S.snap.generated * 1000) : null;
+  $("#rail").innerHTML = `<div class="logo"><i>D</i><b>Dashy</b></div>
+    <button class="searchbtn" type="button" data-act="palette">${ic("find", 15)}Search games<kbd>Ctrl K</kbd></button>
+    ${item("today","Today","home")}${item("find","Find","find")}${item("outreach","Outreach","send", due)}${item("deals","Deals","deal")}
+    <div class="sp"></div>${item("prefs","Settings","gear")}
+    <div class="snapnote">${snap ? `Games from ${snap.toLocaleDateString([], {month:"short", day:"numeric"})}, ${snap.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}` : ""}<br>${S.store?.kind === "db" ? "Your changes sync to your account" : "Your changes are saved in this browser"}</div>`;
+}
+function budget(){
+  const n = sendsToday().length, lim = S.prefs.limit;
+  return `<div class="pips" aria-hidden="true">${Array.from({length:Math.max(lim, n)}, (_, i) => `<span class="pip ${i < n ? (i >= lim ? "over" : "on") : ""}"></span>`).join("")}</div>`;
+}
+function coolText(){
+  const wait = lastSend() + S.prefs.gap * 60e3 - now();
+  if (sendsToday().length >= S.prefs.limit) return ["wait", "Daily cap reached"];
+  if (wait > 0) { const m = Math.floor(wait / 60e3), s = Math.floor(wait / 1e3) % 60; return ["wait", `Next DM in ${m}:${String(s).padStart(2,"0")}`]; }
+  return ["go", "Ready to send"];
+}
+const coolEl = () => { const [c, t] = coolText(); return `<span class="cool ${c}" data-cool aria-live="polite">${t}</span>`; };
+setInterval(() => document.querySelectorAll("[data-cool]").forEach(el => { const [c, t] = coolText(); el.className = "cool " + c; el.textContent = t; }), 1000);
+
+function miniRow(g, right){
+  return `<button type="button" class="mini" data-open="${g.u}">${tile(g)}<span class="m"><span class="t">${esc(g.n)}</span><span class="s">${right.sub}</span></span>${spark(g.spark)}<span class="r"><b>${fmt(g.ccu)}</b>${right.r || "CCU"}</span></button>`;
+}
+
+function pToday(){
+  const T = allTracked(), due = T.filter(g => status(g) === "due"), waiting = T.filter(g => status(g) === "dm"), toDm = T.filter(g => status(g) === "new");
+  const earned = Object.values(S.deals).reduce((a, d) => a + (+d.my_cut || 0), 0);
+  const picks = S.games.filter(g => g.pick).sort((a, b) => a.pick - b.pick).slice(0, 6).map(b => G(b.u));
+  const bos = S.games.filter(g => g.wl === "breakout").sort((a, b) => (b.bots || 0) - (a.bots || 0)).slice(0, 6).map(b => G(b.u));
+  const next = toDm[0] || due[0];
+  const d = new Date();
+  return `<div class="ph"><div><h1>Today</h1><p>${d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})}</p></div><div class="acts">${coolEl()}<a class="btn p" href="#outreach">${ic("send",15)}Start sending</a></div></div>
+  <div class="kpis">
+    <div class="panel kpi"><span>DMs today</span><b>${sendsToday().length}<small> / ${S.prefs.limit}</small></b>${budget()}</div>
+    <div class="panel kpi"><span>Follow-ups due</span><b>${due.length}</b><small>${due.length ? "Bump them from Outreach" : "Nothing due"}</small></div>
+    <div class="panel kpi"><span>Waiting for a reply</span><b>${waiting.length}</b><small>${toDm.length} more in your DM queue</small></div>
+    <div class="panel kpi"><span>Earned from deals</span><b>${money(earned)}</b><small>${Object.keys(S.deals).length} deal${Object.keys(S.deals).length === 1 ? "" : "s"} closed</small></div>
+  </div>
+  ${next ? `<section class="panel"><div class="phead"><h2>Next up</h2><span class="hint r">${status(next) === "due" ? "Follow-up due" : "First DM"}</span></div>
+    <div class="pbody row">${tile(next)}<div style="min-width:0;flex:1"><b>${esc(next.n)}</b><div class="hint">${esc(next.owner || next.cr || "")} · ${fmt(next.ccu)} CCU</div></div>
+    <button class="btn p" type="button" data-act="work" data-u="${next.u}">Open in Outreach</button></div></section>` : ""}
+  <div class="cols">
+    <section class="panel"><div class="phead"><h2>Top AI picks</h2><a class="r hint" href="#find" data-src="picks">See all ${S.games.filter(g => g.pick).length}</a></div>
+      <div>${picks.map(g => miniRow(g, {sub:`<span class="tier ${esc(g.tier)}">${esc(g.tier || "-")}</span> ${esc(g.partner || g.cr || "")}`})).join("") || `<div class="empty"><p>No picks in this snapshot.</p></div>`}</div></section>
+    <section class="panel"><div class="phead"><h2>Breakouts</h2><a class="r hint" href="#find" data-src="watch">See all</a></div>
+      <div>${bos.map(g => miniRow(g, {sub:esc(g.bo || ""), r:growth(g) || "CCU"})).join("")}</div></section>
+  </div>`;
+}
+
+function findPool(){
+  let pool = S.games.map(b => G(b.u));
+  if (S.src === "picks") pool = pool.filter(g => g.pick);
+  else if (S.src === "watch") pool = pool.filter(g => g.wl === "breakout");
+  else { const L = LISTS.find(l => l[0] === S.list); pool = pool.filter(g => g.ccu && g.v && L[2](g)); }
+  if (S.studio) pool = pool.filter(g => (g.partner || "").toLowerCase().includes(S.studio.toLowerCase()));
+  if (S.q && !parseGameRef(S.q)) { const q = S.q.toLowerCase(); pool = pool.filter(g => (g.n || "").toLowerCase().includes(q) || (g.cr || "").toLowerCase().includes(q) || (g.gen || "").toLowerCase().includes(q)); }
+  if (!S.showContacted) pool = pool.filter(g => !["dm","due","replied","deal","done","pass"].includes(status(g)));
+  const by = {
+    best: (a, b) => (S.src === "picks" ? (a.pick || 999) - (b.pick || 999) : 0) || (b.ai || b.score || 0) - (a.ai || a.score || 0) || b.ccu - a.ccu,
+    ccu: (a, b) => (b.ccu || 0) - (a.ccu || 0), growth: (a, b) => (b.g24 || 0) - (a.g24 || 0),
+    eff: (a, b) => eff(b) - eff(a), new: (a, b) => age(a) - age(b),
+  }[S.sort];
+  if (S.src === "watch" && S.sort === "best") return pool.sort((a, b) => (b.bots || 0) - (a.bots || 0));
+  return pool.sort(by);
+}
+function pFind(){
+  const pool = findPool(), shown = pool.slice(0, S.limit);
+  const studios = [...new Set((S.snap.studios || []))];
+  const seg = (k, l) => `<button type="button" data-src="${k}" aria-pressed="${S.src === k}">${l}</button>`;
+  const isLink = !!parseGameRef(S.q);
+  const liveTimes = shown.map(g => g.liveAt).filter(Boolean);
+  return `<div class="ph"><div><h1>Find games</h1><p>Rising, original Roblox games that fit your partner studios.</p></div>
+    <div class="acts">${S.mcp ? `<span class="hint">${liveTimes.length ? "Live numbers " + ago2(Math.min(...liveTimes)) : "Numbers from the snapshot"}</span><button class="btn" type="button" data-act="live" ${S.liveBusy ? "disabled" : ""}>${S.liveBusy ? "Updating…" : "Refresh live numbers"}</button>` : `<span class="hint">Open in the Claude desktop app for live numbers</span>`}</div></div>
+  <div class="search">${ic("find")}<input id="findQ" placeholder="Search games, or paste a Roblox game link to check it" value="${esc(S.q)}" aria-label="Search games or paste a game link">${isLink ? `<button class="btn p sm" type="button" data-act="check" ${S.liveBusy ? "disabled" : ""}>${S.liveBusy ? "Checking…" : "Check game"}</button>` : `<span class="hint" style="padding-right:8px">${fmt(pool.length)} games</span>`}</div>
+  <div class="row" style="justify-content:space-between">
+    <div class="seg" role="group" aria-label="Source">${seg("top","Top games")}${seg("picks","AI picks")}${seg("watch","Breakouts")}</div>
+    <div class="filters">
+      ${S.src === "top" ? `<label class="fsel">Show<select id="fList">${LISTS.map(([k, l]) => `<option value="${k}" ${S.list === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+      <label class="fsel">Studio<select id="fStudio"><option value="">Any studio</option>${studios.map(s => `<option ${S.studio === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+      <label class="fsel">Sort<select id="fSort">${SORTS.map(([k, l]) => `<option value="${k}" ${S.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="row hint" style="gap:6px;padding-bottom:6px"><input type="checkbox" id="fCont" style="width:auto" ${S.showContacted ? "checked" : ""}>Show contacted</label>
+    </div>
+  </div>
+  <section class="panel"><div class="tablewrap"><table>
+    <thead><tr><th>Game</th><th class="n">CCU</th><th class="n">Visits</th><th class="n">Per 1K visits</th><th class="n">24h</th><th class="n">AI</th><th></th></tr></thead>
+    <tbody>${shown.map(g => { const st = status(g); return `<tr data-open="${g.u}">
+      <td><div class="gcell">${tile(g)}<div style="min-width:0"><div class="t">${esc(g.n)} ${g.tier ? `<span class="tier ${esc(g.tier)}">${esc(g.tier)}</span>` : ""}</div><div class="s">${esc(g.cr || "")}${g.gen ? " · " + esc(g.gen) : ""}${g.partner ? " · " + esc(g.partner) : ""}</div></div></div></td>
+      <td class="n"><b>${fmt(g.ccu)}</b></td><td class="n">${fmt(g.v)}</td><td class="n">${eff(g).toFixed(1)}</td><td class="n">${growth(g) || "–"}</td><td class="n">${g.ai ?? g.score ?? "–"}</td>
+      <td><div class="rowacts">${st ? `<span class="chip dot c-${st}">${LABEL[st]}</span>` : `<button class="btn sm" type="button" data-queue="${g.u}">${ic("plus",13)}Queue</button>`}<button class="btn sm q" type="button" data-menu="${g.u}" aria-label="More actions">${ic("dots",14)}</button></div></td></tr>`; }).join("")}</tbody>
+  </table></div>
+  ${!pool.length ? `<div class="empty"><h3>No games match</h3><p>Try another list, clear the search, or tick Show contacted.</p></div>` : ""}
+  ${pool.length > S.limit ? `<div class="pbody" style="text-align:center"><button class="btn" type="button" data-act="more">Show ${Math.min(60, pool.length - S.limit)} more</button></div>` : ""}
+  </section>`;
+}
+
+function oList(){
+  const T = allTracked();
+  const tabs = {
+    send: T.filter(g => status(g) === "new"),
+    due: T.filter(g => status(g) === "due"),
+    dm: T.filter(g => status(g) === "dm").sort((a, b) => (b.dmAt || 0) - (a.dmAt || 0)),
+    replied: T.filter(g => ["replied","deal"].includes(status(g))),
+  };
+  tabs.send.sort((a, b) => (b.ai || b.score || 0) - (a.ai || a.score || 0));
+  return tabs;
+}
+function pOutreach(){
+  const tabs = oList(), list = tabs[S.oTab];
+  if (!list.find(g => g.u === S.sel)) S.sel = list[0] ? list[0].u : null;
+  const seg = (k, l) => `<button type="button" data-otab="${k}" aria-pressed="${S.oTab === k}">${l}<b>${tabs[k].length}</b></button>`;
+  return `<div class="ph"><div><h1>Outreach</h1><p>Copy a DM, send it yourself in Discord, and Dashy keeps count.</p></div><div class="acts row">${budget()}<span class="hint num">${sendsToday().length} / ${S.prefs.limit} today</span>${coolEl()}</div></div>
+  <div class="seg" role="group" aria-label="Outreach lists">${seg("send","Send DMs")}${seg("due","Follow-ups")}${seg("dm","Waiting")}${seg("replied","Conversations")}</div>
+  <div class="ogrid">
+    <section class="panel queue">${list.length ? list.map(g => { const st = status(g); return `<button type="button" class="qi" data-sel="${g.u}" aria-current="${g.u === S.sel}">
+      <span class="g">${esc(g.n)}</span><span class="hint num">${fmt(g.ccu)}</span>
+      <span class="o">${esc(g.owner || g.cr || "Owner unknown")}${g.dmAt ? " · " + ago(g.dmAt) : ""}</span><span class="chip dot c-${st}">${LABEL[st]}</span></button>`; }).join("")
+      : `<div class="empty"><h3>${{send:"Your DM queue is empty", due:"No follow-ups due", dm:"Nobody waiting", replied:"No conversations yet"}[S.oTab]}</h3><p>${S.oTab === "send" ? "Queue games from Find to start." : ""}</p>${S.oTab === "send" ? `<a class="btn" href="#find">Find games</a>` : ""}</div>`}</section>
+    <section class="panel">${bench()}</section>
+  </div>`;
+}
+function bench(){
+  const g = G(S.sel);
+  if (!g) return `<div class="empty"><h3>Pick a game</h3><p>Its DM, follow-up and quick replies show here.</p></div>`;
+  const st = status(g), text = fill(opener(S.script), g), needsHook = text.includes("{hook}"), noOwner = !(g.owner || "").trim();
+  const used = new Set((g.log || []).filter(x => x.what.startsWith("Opener: ")).map(x => x.what.slice(8)));
+  const wait = lastSend() + S.prefs.gap * 60e3 - now();
+  const url = robloxUrl(g);
+  return `<div class="bench">
+  <div class="row" style="align-items:flex-start">
+    ${tile(g)}<div style="min-width:0;flex:1 1 260px"><h2 style="font:700 22px/1.15 var(--display);margin:0;text-wrap:balance">${esc(g.n)}</h2>
+    <div class="hint row" style="gap:10px;margin-top:4px">${fmt(g.ccu)} CCU<span>${fmt(g.v)} visits</span><span>${esc(g.cr || "")}</span>${url ? `<a href="${url}" target="_blank" rel="noopener">Open game</a>` : ""}<span class="chip dot c-${st}">${LABEL[st]}</span></div></div>
+    <div class="row"><button class="btn sm" type="button" data-st="replied">Replied <kbd>R</kbd></button><button class="btn sm" type="button" data-st="deal">Deal</button><button class="btn sm" type="button" data-st="done">Done <kbd>X</kbd></button><button class="btn sm q" type="button" data-st="pass">Pass</button></div>
+  </div>
+  <div class="two">
+    <label class="f">Owner's name (fills {user})<input id="ownerIn" value="${esc(g.owner || "")}" placeholder="${esc(g.crt === "User" ? g.cr : "Who you're DMing")}"></label>
+    <label class="f">Discord / X handle<input id="contactIn" value="${esc(g.contact || "")}" placeholder="optional"></label>
+  </div>
+  <div class="sect"><h3>Opener</h3><div class="scripts">${OPENERS.map((o, i) => `<button type="button" class="sbtn ${used.has(o.name) ? "used" : ""}" data-s="${i}" aria-pressed="${S.script === i}"><span class="k">${i+1}</span>${esc(o.name)}</button>`).join("")}</div></div>
+  <div class="preview" id="preview">${esc(text).replaceAll("{hook}", "<mark>{hook}</mark>")}</div>
+  ${OPENERS[S.script].hook ? `<label class="f">Game line (finishes “${esc(g.n)} …, really liked it”)<div class="row"><input id="hookIn" value="${esc(g.hook || "")}" placeholder="has a really clean progression loop" style="flex:1 1 220px">${S.aiReady ? `<button class="btn" type="button" data-act="hook" ${S.ai.busy ? "disabled" : ""}>${ic("spark",14)}${S.ai.busy === "hook" ? "Thinking…" : "Suggest"}</button>` : ""}</div></label>` : ""}
+  <div class="row">
+    <button class="btn p big" type="button" data-act="copydm" ${needsHook || noOwner ? "disabled" : ""}>${ic("copy",16)}Copy DM <kbd>C</kbd></button>
+    <button class="btn" type="button" data-act="copyname">Copy name <kbd>U</kbd></button>
+    ${noOwner ? `<span class="warnline">Add the owner's name to fill the DM.</span>` : wait > 0 ? `<span class="warnline">Your gap timer is still running. Waiting keeps your account safe.</span>` : `<span class="hint">Copies and logs it. You paste and send it.</span>`}
+  </div>
+  ${S.ai.err ? `<p class="warnline">${esc(S.ai.err)}</p>` : ""}
+  <div class="two">
+    <div class="sect"><h3>Search their name</h3><div class="names">${nameVariants(g.owner || (g.crt === "User" ? g.cr : "")).map(n => `<button type="button" class="name" data-copy="${esc(n)}">${esc(n)}</button>`).join("") || `<span class="hint">Add the owner's name first.</span>`}</div></div>
+    <div class="sect"><h3>Follow-up${st === "due" ? " · due now" : ""}</h3>
+      <div class="row"><select id="fuPick" aria-label="Follow-up version" style="flex:1 1 140px">${FOLLOWUPS.map((_, i) => `<option value="${i}" ${S.fu === i ? "selected" : ""}>Bump ${i+1}</option>`).join("")}</select>
+      <button class="btn" type="button" data-act="copyfu" ${st === "new" ? "disabled" : ""}>Copy follow-up <kbd>F</kbd></button></div>
+      <p class="hint" style="margin:6px 0 0">${g.dmAt ? `First DM ${ago(g.dmAt)}${g.fu ? ` · ${g.fu} follow-up${g.fu > 1 ? "s" : ""}` : ""}` : "Send the opener first."}</p></div>
+  </div>
+  <div class="sect"><h3>Quick replies</h3><div class="snips">${SNIPPETS.map(s => `<button type="button" class="snip" data-snip="${s.k}"><b>${esc(s.name)}</b><span>${esc(fill(s.t, g))}</span></button>`).join("")}</div></div>
+  ${S.aiReady ? `<div class="sect"><h3>Draft a reply with Claude</h3>
+    <label class="f">Paste what the owner said<textarea id="replyIn" placeholder="e.g. how much would they pay? not sure I want to sell">${esc(S.ai.replyIn || "")}</textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="reply" ${S.ai.busy ? "disabled" : ""}>${ic("spark",14)}${S.ai.busy === "reply" ? "Writing…" : "Draft reply"}</button></div>
+    ${S.ai.out || S.ai.busy === "reply" ? `<div class="ai-out" id="aiOut" style="margin-top:10px">${esc(S.ai.out || "Thinking…")}</div>` : ""}
+    ${S.ai.out && !S.ai.busy ? `<div class="row" style="margin-top:8px"><button class="btn p" type="button" data-act="copyai">Copy reply</button><span class="hint">Read it before you send it.</span></div>` : ""}</div>` : ""}
+  <div class="two">
+    <label class="f">Notes<textarea id="notesIn" placeholder="What they said, socials, offers…">${esc(g.notes || "")}</textarea></label>
+    <div class="sect"><h3>History</h3><div class="timeline">${(g.log || []).slice(-6).reverse().map(x => `<span>${dt(x.t)} · ${esc(x.what)}</span>`).join("") || (g.dmAt ? `<span>${dt(g.dmAt * (g.dmAt < 2e10 ? 1000 : 1))} · First DM</span>` : "<span>No activity yet</span>")}</div></div>
+  </div></div>`;
+}
+
+function pDeals(){
+  const ds = Object.entries(S.deals).map(([id, d]) => ({id, ...d})).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const total = ds.reduce((a, d) => a + (+d.amount || 0), 0), cut = ds.reduce((a, d) => a + (+d.my_cut || 0), 0);
+  return `<div class="ph"><div><h1>Deals</h1><p>Closed deals and what you earned from them.</p></div><div class="acts"><button class="btn" type="button" data-act="export">Export CSV</button></div></div>
+  <div class="kpis">
+    <div class="panel kpi"><span>You earned</span><b>${money(cut)}</b></div>
+    <div class="panel kpi"><span>Deal value</span><b>${money(total)}</b></div>
+    <div class="panel kpi"><span>Deals</span><b>${ds.length}</b></div>
+    <div class="panel kpi"><span>Average cut</span><b>${total ? (cut / total * 100).toFixed(1) + "%" : "–"}</b></div>
+  </div>
+  <div class="cols">
+    <section class="panel"><div class="phead"><h2>Closed deals</h2></div>
+      <div>${ds.map(d => `<div class="dealrow"><div style="min-width:0"><div class="t">${esc(d.game)}</div><div class="hint">${esc(d.note || "")}${d.ts ? " · " + new Date(d.ts * (d.ts < 2e10 ? 1000 : 1)).toLocaleDateString() : ""}</div></div>
+        <span class="num mute">${money(d.amount)}</span><b class="num">${money(d.my_cut)}</b><button class="btn sm q" type="button" data-deldeal="${esc(d.id)}" aria-label="Delete deal">${ic("x",14)}</button></div>`).join("") || `<div class="empty"><h3>No deals yet</h3><p>Log one when an owner signs.</p></div>`}</div></section>
+    <section class="panel"><div class="phead"><h2>Log a deal</h2></div>
+      <form class="pbody" id="dealForm" style="display:grid;gap:10px" autocomplete="off">
+        <label class="f">Game<input id="dGame" required list="dGames"></label>
+        <datalist id="dGames">${allTracked().map(g => `<option value="${esc(g.n)}">`).join("")}</datalist>
+        <div class="calc">
+          <label class="f">Deal value ($)<input id="dAmt" type="number" min="0" step="1" required></label>
+          <label class="f">Your cut (%)<input id="dPct" type="number" min="0" max="100" step="0.1" value="${esc(S.prefs.cutPct ?? 5)}"></label>
+          <output id="dOut" aria-live="polite">$0</output>
+        </div>
+        <label class="f">Studio / note<input id="dNote" placeholder="e.g. acquired by Misfits"></label>
+        <button class="btn p" type="submit">Save deal</button>
+      </form></section>
+  </div>`;
+}
+
+function pPrefs(){
+  return `<div class="ph"><div><h1>Settings</h1><p>Your name, DM pacing, script and theme.</p></div></div>
+  <div class="cols">
+    <section class="panel"><div class="phead"><h2>Outreach</h2></div>
+      <form class="pbody" id="prefsForm" style="display:grid;gap:12px">
+        <label class="f">Your scout name<input id="pName" value="${esc(S.prefs.scout)}" placeholder="e.g. Nexxt"></label>
+        <div class="two">
+          <label class="f">DMs per day<input id="pLimit" type="number" min="1" max="50" value="${S.prefs.limit}"></label>
+          <label class="f">Minutes between DMs<input id="pGap" type="number" min="0" max="60" value="${S.prefs.gap}"></label>
+        </div>
+        <label class="f">Follow up after (days)<input id="pFu" type="number" min="1" max="30" value="${S.prefs.fuDays}"></label>
+        <label class="f">Your opener (script 1). Keep {user} and {game}.<textarea id="pScript" rows="8">${esc((S.prefs.script || "").trim() || DEFAULT_SCRIPT)}</textarea></label>
+        <p class="hint" style="margin:0">Placeholders: {user} {game} {scout} {ccu} {hook}</p>
+        <div class="row"><button class="btn p" type="submit">Save</button><button class="btn" type="button" data-act="resetscript">Reset script</button></div>
+      </form></section>
+    <div style="display:grid;gap:16px;align-content:start">
+      <section class="panel"><div class="phead"><h2>Theme</h2></div><div class="pbody themes">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="sw" data-theme-pick="${k}" aria-pressed="${S.prefs.theme === k}"><i style="background:${t.a}"></i>${t.name}</button>`).join("")}</div></section>
+      <section class="panel"><div class="phead"><h2>Keyboard shortcuts</h2></div><div class="pbody keys">
+        <kbd>Ctrl K</kbd><span>Search any game</span><kbd>G then T / F / O / D</kbd><span>Go to Today, Find, Outreach, Deals</span>
+        <kbd>J / K</kbd><span>Next / previous game in Outreach</span><kbd>1 – 7</kbd><span>Pick an opener</span>
+        <kbd>C</kbd><span>Copy the DM and log it</span><kbd>F</kbd><span>Copy the follow-up</span><kbd>S</kbd><span>Copy the stats request</span>
+        <kbd>U</kbd><span>Copy the owner's name</span><kbd>R / X</kbd><span>Mark replied / done</span><kbd>Esc</kbd><span>Close a panel</span></div></section>
+      <section class="panel"><div class="phead"><h2>Data</h2></div><div class="pbody" style="display:grid;gap:10px">
+        <p class="mute" style="margin:0">Games come from a snapshot of your Dashy site taken ${S.snap ? new Date(S.snap.generated * 1000).toLocaleString() : ""}. Scanning runs on the live site. Ask Claude to refresh this snapshot when you want newer games.</p>
+        <p class="hint" style="margin:0">Nothing here sends messages. Every button copies text for you to paste.</p>
+        <div class="row"><button class="btn" type="button" data-act="export">Export outreach CSV</button></div></div></section>
+    </div>
+  </div>`;
+}
+
+/* ================= layers: drawer, palette, menu ================= */
+function closeLayer(){ S.drawer = null; S.palette = null; $("#layer").innerHTML = ""; }
+function openGame(uid){ S.drawer = +uid; S.palette = null; renderLayer(); }
+function renderLayer(){
+  const L = $("#layer");
+  if (S.palette) return renderPalette();
+  if (!S.drawer) { L.innerHTML = ""; return; }
+  const g = G(S.drawer); if (!g) return closeLayer();
+  const st = status(g), v = S.verdicts[g.u], url = robloxUrl(g);
+  L.innerHTML = `<div class="drawer" data-backdrop><div class="card" role="dialog" aria-modal="true" aria-label="${esc(g.n)}">
+    <div class="dh">${tile(g)}<div style="min-width:0"><h2>${esc(g.n)}</h2><div class="hint">${esc(g.cr || "")}${g.crt ? " (" + esc(g.crt.toLowerCase()) + ")" : ""}${g.gen ? " · " + esc(g.gen) : ""}</div></div><button class="btn sm q x" type="button" data-act="close" aria-label="Close">${ic("x",15)}</button></div>
+    <div class="row">${st ? `<span class="chip dot c-${st}">${LABEL[st]}</span>` : ""}${g.tier ? `<span class="tier ${esc(g.tier)}">Tier ${esc(g.tier)}</span>` : ""}${g.partner ? `<span class="chip">${esc(g.partner)}</span>` : ""}${g.wl === "breakout" ? `<span class="chip up">Breakout</span>` : ""}</div>
+    <div class="stats"><div><span>CCU</span><b>${fmt(g.ccu)}</b></div><div><span>Visits</span><b>${fmt(g.v)}</b></div><div><span>Per 1K visits</span><b>${eff(g).toFixed(1)}</b></div><div><span>AI score</span><b>${g.ai ?? g.score ?? "–"}</b></div>
+      <div><span>Favorites</span><b>${fmt(g.fav)}</b></div><div><span>24h growth</span><b>${growth(g) || "–"}</b></div><div><span>Created</span><b>${esc(g.created || "–")}</b></div><div><span>Updated</span><b>${esc(g.upd || "–")}</b></div></div>
+    <div class="row hint">${g.liveAt ? `Live from Roblox ${ago2(g.liveAt)}${g.delta != null ? ` · <span class="${g.delta >= 0 ? "up" : "down"}">${g.delta >= 0 ? "+" : ""}${Math.round(g.delta * 100)}% vs snapshot</span>` : ""}${g.like != null ? ` · ${Math.round(g.like * 100)}% likes` : ""}` : "Numbers from the snapshot"}${S.mcp ? `<button class="btn sm" type="button" data-act="live1" data-u="${g.u}" ${S.liveBusy ? "disabled" : ""}>${S.liveBusy ? "Updating…" : "Refresh"}</button>` : ""}</div>
+    ${g.spark && g.spark.length >= 3 ? `<div class="row hint">${spark(g.spark).replace('class="spark"', 'class="spark" style="width:160px;height:40px"')}Recent players</div>` : ""}
+    ${g.why || g.bo ? `<p class="why" style="margin:0">${esc(g.why || g.bo)}</p>` : ""}
+    ${g.desc ? `<div class="desc">${esc(g.desc)}</div>` : ""}
+    <div class="row">
+      ${st && st !== "pass" ? `<button class="btn p" type="button" data-act="work" data-u="${g.u}">${ic("send",15)}Open in Outreach</button>` : `<button class="btn p" type="button" data-queue="${g.u}">${ic("plus",15)}Add to DM queue</button>`}
+      ${url ? `<a class="btn" href="${url}" target="_blank" rel="noopener">${ic("ext",14)}Roblox page</a>` : ""}
+      ${url ? `<button class="btn" type="button" data-copy="${url}">Copy link</button>` : ""}
+    </div>
+    ${S.aiReady ? `<div class="sect"><h3>Ask Claude</h3>
+      ${v && v.verdict ? `<div class="verdict"><div><b class="v-${esc(v.verdict)}">${esc({submit:"Submit", maybe:"Maybe", skip:"Skip"}[v.verdict] || v.verdict)}</b>${v.partner && v.partner !== "none" ? ` · best fit: ${esc(v.partner)}` : ""}</div><div>${esc(v.why)}</div><div class="hint">Risk: ${esc(v.risks)}</div></div>`
+        : `<button class="btn" type="button" data-act="verdict" data-u="${g.u}" ${v && v.busy ? "disabled" : ""}>${ic("spark",14)}${v && v.busy ? "Checking…" : "Should I scout this?"}</button>`}
+      ${v && v.err ? `<p class="warnline">${esc(v.err)}</p>` : ""}</div>` : ""}
+    <div class="sect"><h3>Find the owner</h3><div class="names">${nameVariants(g.owner || g.cr).map(n => `<button type="button" class="name" data-copy="${esc(n)}">${esc(n)}</button>`).join("")}</div><p class="hint" style="margin:8px 0 0">Click a name to copy it, then search Discord or X.</p></div>
+  </div></div>`;
+  L.querySelector("[data-act=close]")?.focus({preventScroll:true});
+}
+function renderPalette(){
+  const q = (S.palette.q || "").toLowerCase();
+  const res = (q ? S.games.filter(g => (g.n || "").toLowerCase().includes(q) || (g.cr || "").toLowerCase().includes(q)) : S.games.filter(g => g.pick).sort((a, b) => a.pick - b.pick)).slice(0, 12).map(b => G(b.u));
+  S.palette.res = res; S.palette.i = Math.min(S.palette.i || 0, Math.max(0, res.length - 1));
+  const html = res.map((g, i) => `<button type="button" class="mini" data-open="${g.u}" aria-selected="${i === S.palette.i}">${tile(g)}<span class="m"><span class="t">${esc(g.n)}</span><span class="s">${esc(g.cr || "")}</span></span><span class="r"><b>${fmt(g.ccu)}</b>CCU</span></button>`).join("") || `<div class="empty"><p>No games match.</p></div>`;
+  if (!$("#palIn")) {
+    $("#layer").innerHTML = `<div class="sheet" data-backdrop><div class="card pal" role="dialog" aria-modal="true" aria-label="Search games"><input id="palIn" placeholder="Search games and creators" autocomplete="off"><div class="res" id="palRes"></div></div></div>`;
+    $("#palIn").value = S.palette.q || ""; $("#palIn").focus();
+  }
+  $("#palRes").innerHTML = html;
+}
+function openMenu(uid, btn){
+  const g = G(uid); const r = btn.getBoundingClientRect(); const url = robloxUrl(g);
+  const m = document.createElement("div"); m.className = "menu";
+  m.innerHTML = `<button type="button" data-open="${uid}">View details</button>${url ? `<button type="button" data-copy="${url}">Copy game link</button>` : ""}<button type="button" data-copy="${esc(g.cr || "")}">Copy creator name</button><button type="button" data-copy="${esc(g.n)}">Copy game name</button>${status(g) ? "" : `<button type="button" data-pass="${uid}">Not a fit, hide it</button>`}`;
+  document.body.appendChild(m);
+  const w = m.offsetWidth; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + "px"; m.style.left = Math.max(8, r.right - w) + "px";
+  setTimeout(() => document.addEventListener("click", function h(){ m.remove(); document.removeEventListener("click", h, true); }, true));
+}
+
+/* ================= render + routing ================= */
+function render(){
+  if (!S.snap) return;
+  rail();
+  const P = {today:pToday, find:pFind, outreach:pOutreach, deals:pDeals, prefs:pPrefs}[S.page] || pToday;
+  const active = document.activeElement, id = active && active.id, pos = active && active.selectionStart;
+  $("#page").innerHTML = P();
+  if (id && document.getElementById(id) && /^(findQ|replyIn|notesIn|hookIn|ownerIn|contactIn)$/.test(id)) { const el = document.getElementById(id); el.focus({preventScroll:true}); try { el.setSelectionRange(pos, pos); } catch {} }
+  if (S.drawer && !S.palette) renderLayer();
+}
+function go(p){ if (location.hash !== "#" + p) location.hash = p; else route(); }
+function route(){ const h = location.hash.slice(1); S.page = ["today","find","outreach","deals","prefs"].includes(h) ? h : "today"; closeLayer(); render(); scrollTo(0, 0); }
+addEventListener("hashchange", route);
+
+/* ================= events ================= */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, a, tr[data-open]"); if (!t) {
+    if (e.target.closest("[data-backdrop]") && e.target.hasAttribute("data-backdrop")) closeLayer();
+    return;
+  }
+  if (t.hasAttribute("data-backdrop")) { closeLayer(); return; }
+  const d = t.dataset;
+  if (d.src) { S.src = d.src; S.limit = 60; if (t.tagName === "A") return; render(); return; }
+  if (d.queue) { e.stopPropagation(); queue(d.queue); return; }
+  if (d.menu) { e.stopPropagation(); openMenu(d.menu, t); return; }
+  if (d.copy !== undefined && d.copy !== "") { e.stopPropagation(); copyMsg(d.copy, /^https:/.test(d.copy) ? "Link" : "Name"); return; }
+  if (d.pass) { const prev = putTrack(d.pass, {status:"pass"}); toast("Hidden from Find", () => restoreTrack(d.pass, prev)); return; }
+  if (d.open) { openGame(d.open); return; }
+  if (d.otab) { S.oTab = d.otab; S.sel = null; S.ai = {}; render(); return; }
+  if (d.sel) { S.sel = +d.sel; S.ai = {}; render(); return; }
+  if (d.s) { S.script = +d.s; render(); return; }
+  if (d.st) { setStatus(S.sel, d.st); return; }
+  if (d.snip) { const g = G(S.sel), s = SNIPPETS.find(x => x.k === d.snip); copyMsg(fill(s.t, g), s.name); return; }
+  if (d.themePick) { S.prefs.theme = d.themePick; savePrefs(); render(); return; }
+  if (d.deldeal) { if (t.dataset.armed) { S.store.del("deals", d.deldeal); toast("Deal deleted"); } else { t.dataset.armed = 1; t.innerHTML = "Delete?"; setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.innerHTML = ic("x",14); } }, 3000); } return; }
+  switch (d.act) {
+    case "palette": S.palette = {q:"", i:0}; renderLayer(); break;
+    case "close": closeLayer(); break;
+    case "work": S.sel = +d.u; const st = status(G(d.u)); S.oTab = st === "due" ? "due" : st === "dm" ? "dm" : ["replied","deal"].includes(st) ? "replied" : "send"; closeLayer(); go("outreach"); break;
+    case "more": S.limit += 60; render(); break;
+    case "copydm": copyDM(); break;
+    case "copyfu": copyFU(); break;
+    case "copyname": { const g = G(S.sel); if (g && g.owner) copyMsg(g.owner, "Name"); break; }
+    case "copyai": copyMsg(S.ai.out, "Reply"); break;
+    case "hook": aiHook(); break;
+    case "reply": aiReply(); break;
+    case "verdict": aiVerdict(d.u); break;
+    case "export": exportCsv(); break;
+    case "live": refreshLive(findPool().slice(0, Math.min(S.limit, 100)).map(g => g.u)); break;
+    case "live1": refreshLive([d.u]); break;
+    case "check": checkLink(S.q); break;
+    case "resetscript": $("#pScript").value = DEFAULT_SCRIPT; break;
+  }
+});
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "findQ") { S.q = e.target.value; S.limit = 60; render(); }
+  else if (id === "palIn") { S.palette.q = e.target.value; S.palette.i = 0; renderPalette(); }
+  else if (id === "hookIn") { const g = G(S.sel); $("#preview").innerHTML = esc(fill(opener(S.script), {...g, hook:e.target.value})).replaceAll("{hook}", "<mark>{hook}</mark>"); }
+  else if (id === "ownerIn") { const g = G(S.sel); $("#preview").innerHTML = esc(fill(opener(S.script), {...g, owner:e.target.value})).replaceAll("{hook}", "<mark>{hook}</mark>"); }
+  else if (id === "dAmt" || id === "dPct") { $("#dOut").textContent = money((+$("#dAmt").value || 0) * (+$("#dPct").value || 0) / 100) + " for you"; }
+});
+document.addEventListener("change", e => {
+  const id = e.target.id, g = G(S.sel);
+  if (id === "fList") { S.list = e.target.value; S.limit = 60; render(); }
+  else if (id === "fStudio") { S.studio = e.target.value; render(); }
+  else if (id === "fSort") { S.sort = e.target.value; render(); }
+  else if (id === "fCont") { S.showContacted = e.target.checked; render(); }
+  else if (id === "fuPick") S.fu = +e.target.value;
+  else if (g && id === "notesIn") putTrack(g.u, {notes:e.target.value});
+  else if (g && id === "hookIn") putTrack(g.u, {hook:e.target.value.trim()});
+  else if (g && id === "ownerIn") putTrack(g.u, {owner:e.target.value.trim()});
+  else if (g && id === "contactIn") putTrack(g.u, {contact:e.target.value.trim()});
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "prefsForm") {
+    const sc = $("#pScript").value.trim();
+    if (!/\{user\}/.test(sc) || !/\{game\}/.test(sc)) { toast("Keep {user} and {game} in your script"); return; }
+    S.prefs = {...S.prefs, scout:$("#pName").value.trim(), limit:Math.max(1, +$("#pLimit").value || 10), gap:Math.max(0, +$("#pGap").value || 0),
+      fuDays:Math.max(1, +$("#pFu").value || 3), script: sc === DEFAULT_SCRIPT ? "" : sc};
+    savePrefs(); toast("Settings saved"); render();
+  }
+  if (e.target.id === "dealForm") {
+    const amt = +$("#dAmt").value || 0, pct = +$("#dPct").value || 0;
+    const id = "d" + now().toString(36);
+    S.store.put("deals", id, {game:$("#dGame").value.trim(), amount:amt, my_cut:Math.round(amt * pct) / 100, note:$("#dNote").value.trim(), ts:Math.floor(now() / 1000)});
+    S.prefs.cutPct = pct; savePrefs(); toast("Deal saved");
+  }
+});
+let gPending = 0;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeLayer(); return; }
+  if (e.key === "Enter" && document.activeElement?.id === "findQ" && parseGameRef(S.q)) { checkLink(S.q); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); S.palette = {q:"", i:0}; renderLayer(); return; }
+  if (S.palette) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); S.palette.i = (S.palette.i + (e.key === "ArrowDown" ? 1 : -1) + S.palette.res.length) % Math.max(1, S.palette.res.length); renderPalette(); }
+    if (e.key === "Enter" && S.palette.res[S.palette.i]) { e.preventDefault(); openGame(S.palette.res[S.palette.i].u); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (gPending && now() - gPending < 1200) { gPending = 0; const m = {t:"today", f:"find", o:"outreach", d:"deals", s:"prefs"}[k]; if (m) { e.preventDefault(); go(m); } return; }
+  if (k === "g") { gPending = now(); return; }
+  if (S.page !== "outreach") return;
+  if (k >= "1" && k <= "7") { S.script = +k - 1; render(); }
+  else if (k === "j" || k === "k") { const L = oList()[S.oTab]; if (!L.length) return; const i = L.findIndex(g => g.u === S.sel); S.sel = L[(i + (k === "j" ? 1 : -1) + L.length) % L.length].u; S.ai = {}; render(); document.querySelector(`.qi[data-sel="${S.sel}"]`)?.scrollIntoView({block:"nearest"}); }
+  else if (k === "c") copyDM(); else if (k === "f") copyFU();
+  else if (k === "s") { const g = G(S.sel); if (g) copyMsg(fill(STATS, g), "Stats request"); }
+  else if (k === "u") { const g = G(S.sel); if (g && g.owner) copyMsg(g.owner, "Name"); }
+  else if (k === "r") setStatus(S.sel, "replied"); else if (k === "x") setStatus(S.sel, "done");
+  else return;
+  e.preventDefault();
+});
+
+async function exportCsv(){
+  const cols = ["game","owner","contact","ccu","visits","status","first_dm","follow_ups","notes","roblox_link"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const T = allTracked();
+  const csv = [cols.join(","), ...T.map(g => [g.n, g.owner, g.contact, g.ccu, g.v, LABEL[status(g)], g.dmAt ? new Date(g.dmAt < 2e10 ? g.dmAt * 1000 : g.dmAt).toISOString().slice(0,10) : "", g.fu || 0, g.notes, robloxUrl(g)].map(q).join(","))].join("\n");
+  if (S.downloads) { try { await S.downloads.save({filename:"dashy-outreach.csv", data:csv}); return; } catch (e) { if (e && e.code === "declined") return; } }
+  copyMsg(csv, "CSV");
+}
+
+/* ================= boot ================= */
+(async () => {
+  try {
+    const r = await fetch("data.json"); S.snap = await r.json();
+  } catch { $("#page").innerHTML = `<div class="empty"><h3>Couldn't load the games snapshot</h3><p>Reload the page. If it keeps happening, ask Claude to republish the data file.</p></div>`; return; }
+  // snapshot times are in seconds; my own times are in ms
+  S.games = S.snap.games.map(g => ({...g, dmAt:g.dmAt ? g.dmAt * 1000 : undefined, repAt:g.repAt ? g.repAt * 1000 : undefined}));
+  S.games.forEach(g => S.byId.set(g.u, g));
+  S.store = localStore(); S.store.watch(applyStore);
+  route();
+  if (!window.claude?.use) return;
+  const [db, sample, dl, mcp] = await Promise.all(["db","sample","downloads","mcp"].map(n => window.claude.use(n).catch(() => null)));
+  S.downloads = dl; S.mcp = mcp;
+  if (mcp) render();
+  if (sample) { S.aiReady = true; render(); }
+  if (db) { S.store = dbStore(db); S.store.watch(applyStore); }
+})();
+})();
+</script>

@@ -23,6 +23,12 @@
         "PORT": "8091"
       },
       "port": 8091
+    },
+    {
+      "name": "dashy-artifact",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8093", "--directory", "artifacts/dashy"],
+      "port": 8093
     }
   ]
 }
