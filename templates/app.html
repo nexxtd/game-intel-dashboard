@@ -5574,9 +5574,9 @@ async function studioDelete(code, name, btn) {
     }
     _rP();
     if (S.page === 'plans') { $('#page').innerHTML = pPlans(); }
+    else if (S.page === 'find' && planLocked()) { const pg = $('#page'); if (pg) pg.insertAdjacentHTML('afterbegin', freeBanner()); }
     const pg = $('#page');
     if (pg && pg.querySelector('.pl-wrap')) plAnimate(pg); else S._plKey = null;
-    else if (S.page === 'find' && planLocked()) { const pg = $('#page'); if (pg) pg.insertAdjacentHTML('afterbegin', freeBanner()); }
   };
   window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'plans' && S.page !== 'plans') go('plans'); });
   const q = new URLSearchParams(location.search);
