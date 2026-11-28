@@ -26,15 +26,15 @@ window.THEMES = {
 };
 (function () {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
-  const css = Object.entries(THEMES).map(([k, t]) => (k === 'coral' ? 'html:not([data-theme]),' : '') + 'html[data-theme="' + k + '"]{' +
+  const css = Object.entries(THEMES).map(([k, t]) => (k === 'mono' ? 'html:not([data-theme]),' : '') + 'html[data-theme="' + k + '"]{' +
     '--accent:' + t.accent + ';--accent-2:' + t.a2 + ';--accent-hi:' + t.hi + ';--accent-pale:' + t.pale + ';--accent-paler:' + t.paler + ';--on-accent:' + t.on + ';' +
     '--accent-rgb:' + rgb(t.accent) + ';--accent-hi-rgb:' + rgb(t.hi) + ';--accent-soft:rgb(' + rgb(t.accent) + ' / .13);' +
     '--bg:' + t.bg + ';--side:' + t.side + ';--panel:' + t.panel + ';--panel-solid:' + t.panel + ';--panel-2:' + t.p2 + ';--panel-2-solid:' + t.p2 + ';--hover:' + t.hover + ';' +
     '--hero-a:' + t.heroA + ';--hero-b:' + t.heroB + ';--panel-deep:' + t.deep + ';--panel-alt:' + t.alt + ';--panel-3:' + t.p3 + ';--line-solid:' + t.ls + ';' +
     '--bg-rgb:' + rgb(t.bg) + ';--panel-rgb:' + rgb(t.panel) + ';--panel2-rgb:' + rgb(t.p2) + ';--hover-rgb:' + rgb(t.hover) + '}').join('\n');
   const st = document.createElement('style'); st.id = 'theme-vars'; st.textContent = css; document.head.appendChild(st);
-  let th = 'coral'; try { th = localStorage.getItem('theme') || 'coral'; } catch (e) {}
-  document.documentElement.dataset.theme = THEMES[th] ? th : 'coral';
+  let th = 'mono'; try { th = localStorage.getItem('theme') || 'mono'; } catch (e) {}
+  document.documentElement.dataset.theme = THEMES[th] ? th : 'mono';
 })();
 </script>
 <link rel="preconnect" href="https://tr.rbxcdn.com" crossorigin>
@@ -1483,6 +1483,7 @@ async function api(url, body) {
     throw new Error('Authentication required');
   }
   const j = await r.json().catch(() => ({}));
+  if (r.status === 402) { if (typeof onPlanNeeded === 'function') onPlanNeeded(j); throw new Error(j.error || 'Plan needed'); }
   if (!r.ok) { toast(j.error || ('Error ' + r.status), true); throw new Error(j.error); }
   return j;
 }
@@ -2940,7 +2941,7 @@ function animCard() {
       <div class="seg">${opt('on', 'On', 'Always animate')}${opt('auto', 'Follow system', 'Match OS reduced motion')}${opt('off', 'Off', 'No animations')}</div>
     </div>`;
 }
-function themePref() { try { const t = localStorage.getItem('theme'); return THEMES[t] ? t : 'coral'; } catch (e) { return 'coral'; } }
+function themePref() { try { const t = localStorage.getItem('theme'); return THEMES[t] ? t : 'mono'; } catch (e) { return 'mono'; } }
 function setTheme(k) {
   if (!THEMES[k] || k === themePref()) return;
   try { localStorage.setItem('theme', k); } catch (e) {}
@@ -3669,7 +3670,7 @@ function renderUserCard() {
     <div style="width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent-hi);border:1px solid rgb(var(--accent-rgb) / .3);display:grid;place-items:center;font-weight: 600;font-size:12px;flex:none">${esc(init)}</div>
     <div style="flex:1;min-width:0;cursor:pointer" onclick="go('settings')" title="Manage account & profile">
       <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.display_name || u.username)}</div>
-      <div class="small faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@${esc(u.username)} · ${esc(u.role || 'scout')}</div>
+      <div class="small faint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@${esc(u.username)} · ${u.plan && typeof planShort === 'function' && u.role !== 'admin' ? `<span onclick="event.stopPropagation();go('plans')" style="cursor:pointer;text-decoration:underline dotted">${esc(planShort(u.plan))}</span>` : esc(u.role || 'scout')}</div>
     </div>
     <button class="btn btn-q btn-sm" onclick="logout()" title="Sign out">Out</button>`;
 }
@@ -4123,6 +4124,7 @@ function pAdmin() {
         <div class="small faint">@${esc(u.username)}${u.scout_name && u.scout_name !== u.display_name ? ' · DM name: ' + esc(u.scout_name) : ''}${u.discord_tag ? ' · Discord: ' + esc(u.discord_tag) : ''}</div>
       </td>
       <td style="padding:11px 10px">${tosBadge}</td>
+      <td style="padding:11px 10px">${planPill(u.plan)}${u.studio ? `<div class="small faint" style="margin-top:3px">${esc(u.studio)}</div>` : ''}</td>
       <td style="padding:11px 10px;font-weight: 600;color:var(--accent-hi)" class="num">${fmt(u.contacted_count || 0)}</td>
       <td style="padding:11px 10px" class="num">${fmt(u.followups_sent || 0)}</td>
       <td style="padding:11px 10px;font-weight: 600;color:var(--green)" class="num">${fmt(u.replied_count || 0)}</td>
@@ -4151,6 +4153,7 @@ function pAdmin() {
       </div>
     </div>
     ${topStats}
+    ${adminStudiosHtml()}
     <div class="card" style="padding:18px 20px;margin-bottom:18px">
       <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
         <div><b>Team Members (${users.length})</b><div class="small muted">Click any person in the table to inspect their full scouting activity.</div></div>
@@ -4162,6 +4165,7 @@ function pAdmin() {
             <tr class="small faint" style="border-bottom:1px solid var(--line)">
               <th style="padding:8px 12px">Scout</th>
               <th style="padding:8px 10px">TOS</th>
+              <th style="padding:8px 10px">Plan</th>
               <th style="padding:8px 10px">Contacted</th>
               <th style="padding:8px 10px">Follow-ups</th>
               <th style="padding:8px 10px">Replied</th>
@@ -4174,7 +4178,7 @@ function pAdmin() {
               <th style="padding:8px 12px;text-align:right">Actions</th>
             </tr>
           </thead>
-          <tbody>${rows || `<tr><td colspan="12" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
+          <tbody>${rows || `<tr><td colspan="13" class="small faint" style="padding:18px;text-align:center">No matching users found.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
@@ -4302,6 +4306,7 @@ function adminUserInspectorHtml() {
         <button class="btn btn-q btn-sm" onclick="S.adminSelectedUid=null;S.adminUserDetail=null;render()">Close</button>
       </div>
     </div>
+    ${adminAccessRow(u.id)}
     <div class="seg" style="margin-bottom:14px">
       <button class="${tab === 'games' ? 'on' : ''}" onclick="S.adminUserTab='games';render()">Contacted &amp; Pipeline Games <span class="faint">${games.length}</span></button>
       <button class="${tab === 'dms' ? 'on' : ''}" onclick="S.adminUserTab='dms';render()">DM Log History <span class="faint">${dms.length}</span></button>
@@ -5200,14 +5205,240 @@ function dealTermsHtml(g) {
 // ===================== SCOUTING FIXES (end) =====================
 
 
+// ===================== Plans (PayPal), studio invite links, free plans =====================
+const PLAN_NAMES = {scout: 'Scout', pro: 'Pro', elite: 'Elite'};
+const daysLeftN = ts => Math.max(0, Math.ceil((ts * 1000 - Date.now()) / 864e5));
+const planLocked = () => !!(S.user && S.user.role !== 'admin' && S.user.plan && !S.user.plan.plan);
+function planShort(p) {
+  if (!p) return '';
+  if (p.admin) return 'admin';
+  if (p.trial) return 'Elite trial · ' + daysLeftN(p.until) + 'd left';
+  if (!p.plan) return 'no plan';
+  return PLAN_NAMES[p.plan] + (p.source === 'admin' ? ' (free)' : '');
+}
+function planPill(p) {
+  if (!p) return '<span class="faint">—</span>';
+  if (p.admin) return '<span class="pill a">Admin</span>';
+  if (p.trial) return `<span class="pill" title="Free trial until ${fmtDateShort(p.until)}">Trial · ${daysLeftN(p.until)}d</span>`;
+  if (!p.plan) return '<span class="pill r">No plan</span>';
+  const free = p.source === 'admin';
+  return `<span class="pill ${free ? 'v' : 'g'}" title="${free ? 'Free, given by an admin' : 'Paid through PayPal'} · until ${fmtDateShort(p.until)}">${PLAN_NAMES[p.plan]}${free ? ' · free' : ''}</span>`;
+}
 
+async function loadPlans() {
+  try { S.billing = await api('/api/billing'); if (S.user) { S.user.plan = S.billing.me; renderUserCard(); } } catch (e) {}
+  if (S.page === 'plans') render();
+}
+function pPlans() {
+  const hdr = `<div class="page-h"><div><h1>Plans</h1><p>Pick what you need. Payments go through PayPal, and you can cancel any time.</p></div></div>`;
+  const B = S.billing;
+  if (!B) { loadPlans(); return hdr + skel('rows'); }
+  const me = B.me || {};
+  const until = me.until ? new Date(me.until * 1000).toLocaleDateString() : '';
+  let status;
+  if (me.admin) status = "You're an admin, so you have every feature.";
+  else if (me.trial) status = `You're on the free Elite trial: <b>${daysLeftN(me.until)} days left</b>. Paying for a plan ends the trial and starts that plan.`;
+  else if (!me.plan) status = '<b>Your free trial has ended.</b> Pick a plan to keep using Dashy.';
+  else if (me.source === 'admin') status = `You have <b>${PLAN_NAMES[me.plan]}</b> for free until ${until}.`;
+  else if (me.cancelled) status = `You have <b>${PLAN_NAMES[me.plan]}</b> until ${until}. It won't renew.`;
+  else status = `You're on <b>${PLAN_NAMES[me.plan]}</b>. It renews around ${until}.`;
+  const paying = me.plan && (me.source === 'paypal' || me.source === 'stripe') && !me.cancelled;
+  const cards = Object.entries(B.plans).map(([k, p]) => {
+    const current = me.plan === k && !me.trial && !me.admin;
+    const btn = me.admin ? ''
+      : current && paying ? '<button class="btn btn-s" disabled style="width:100%">Your plan</button>'
+      : !B.paypal ? '<button class="btn btn-s" disabled style="width:100%">Payments not set up yet</button>'
+      : `<button class="btn ${p.popular ? 'btn-p' : 'btn-s'}" style="width:100%" onclick="choosePlan('${k}', this)">${current ? 'Pay for ' : paying ? 'Switch to ' : 'Get '}${esc(p.name)}</button>`;
+    return `<div class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:12px;${p.popular ? 'border-color:rgb(var(--accent-rgb) / .45)' : ''}">
+      <div class="row-gap" style="justify-content:space-between"><b style="font-size:16px">${esc(p.name)}</b>${p.popular ? '<span class="pill a">Most popular</span>' : ''}${current ? '<span class="pill g">Current</span>' : ''}</div>
+      <div><span class="num" style="font-size:30px;font-weight:600">$${p.price}</span><span class="faint"> / month</span></div>
+      <div class="small muted">${esc(p.tagline)}</div>
+      <ul class="small" style="margin:0;padding-left:18px;display:grid;gap:6px;flex:1">${p.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${btn}
+    </div>`;
+  }).join('');
+  return hdr + `<div class="card" style="padding:14px 18px;margin-bottom:16px">${status}${S.user && S.user.studio ? ` <span class="small faint">· Member of ${esc(S.user.studio)}</span>` : ''}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${cards}</div>
+    <div class="small faint" style="margin-top:14px">New accounts get ${B.trial_days} days of Elite free. If you cancel, you keep your plan until the paid month ends.
+      ${paying ? `<button class="btn btn-q btn-sm" style="margin-left:8px" onclick="cancelPlan(this)">Cancel my plan</button>` : ''}</div>`;
+}
+async function choosePlan(k, btn) {
+  await busy(btn, async () => { const r = await api('/api/billing/checkout', {plan: k}); location.href = r.url; });
+}
+async function cancelPlan(btn) {
+  if (!confirm("Stop your plan from renewing? You keep it until the paid month ends.")) return;
+  await busy(btn, async () => {
+    const r = await api('/api/billing/cancel', {});
+    S.billing.me = r.me; S.user.plan = r.me; renderUserCard();
+    toast("Cancelled. Your plan won't renew."); render();
+  });
+}
 
+// A request the plan doesn't cover: send people with no plan to Plans, tell the rest which plan it needs
+function onPlanNeeded(j) {
+  if (j && j.plan && S.user) S.user.plan = j.plan;
+  if (planLocked()) { if (S.page !== 'plans') go('plans'); return; }
+  const now = Date.now();
+  if (!S._planToastTs || now - S._planToastTs > 4000) { S._planToastTs = now; toast((j && j.error) || "Your plan doesn't include that.", true); }
+}
+
+// ---- Admin: free plans and studio placement for one person ----
+function adminAccessRow(uid) {
+  const du = (S.adminDash?.users || []).find(x => x.id === uid) || {};
+  if (du.role === 'admin') return '';
+  const p = du.plan, st = S.adminStudios, cur = (st?.member_of || {})[uid] || '';
+  return `<div class="row-gap" style="gap:8px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+    <span class="small faint">Plan</span> ${planPill(p)}
+    <select id="adm-plan-${uid}" style="width:auto;padding:5px 8px">${Object.entries(PLAN_NAMES).map(([k, n]) => `<option value="${k}" ${k === 'elite' ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <input id="adm-days-${uid}" type="number" min="1" max="3650" value="30" style="width:76px;padding:5px 8px"><span class="small faint">days</span>
+    <button class="btn btn-s btn-sm" onclick="adminGivePlan(${uid}, this)">Give free plan</button>
+    ${p && p.source === 'admin' ? `<button class="btn btn-q btn-sm" onclick="adminGivePlan(${uid}, this, true)">Take it away</button>` : ''}
+    ${st ? `<span class="small faint" style="margin-left:auto">Studio</span>
+      <select style="width:auto;padding:5px 8px" onchange="adminAssignStudio(${uid}, this.value, this)"><option value="">None</option>${st.studios.map(s => `<option value="${s.code}" ${s.code === cur ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+  </div>`;
+}
+async function adminGivePlan(uid, btn, remove) {
+  const plan = remove ? '' : $('#adm-plan-' + uid).value;
+  const days = remove ? 0 : parseInt($('#adm-days-' + uid).value, 10) || 0;
+  if (!remove && days < 1) return toast('Enter how many days.', true);
+  await busy(btn, async () => {
+    await api('/api/admin/plan', {id: uid, plan, days});
+    toast(remove ? 'Free plan removed' : `Gave ${PLAN_NAMES[plan]} for ${days} days`);
+    await loadAdminDashboard();
+  });
+}
+async function adminAssignStudio(uid, code, el) {
+  await busy(el, async () => {
+    S.adminStudios = await api('/api/admin/studios', {action: 'assign', id: uid, code});
+    toast(code ? 'Moved to that studio' : 'Removed from the studio');
+    await loadAdminDashboard();
+  });
+}
+
+// ---- Admin: studio invite links and per-studio stats ----
+function adminStudiosHtml() {
+  const st = S.adminStudios;
+  if (!st) return `<div class="card" style="padding:18px 20px;margin-bottom:18px"><b>Studios</b><div class="small muted">Loading…</div></div>`;
+  S.stSel = S.stSel || {};
+  const money = n => '$' + fmt(Math.round(n || 0));
+  const rows = st.studios.map(s => {
+    const X = s.stats;
+    return `<tr style="border-top:1px solid var(--line)${s.active ? '' : ';opacity:.55'}">
+      <td style="padding:10px 12px"><label class="row-gap" style="gap:8px;cursor:pointer"><input type="checkbox" ${S.stSel[s.code] ? 'checked' : ''} onchange="S.stSel['${s.code}']=this.checked;render()" style="width:auto">
+        <span><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="pill r" style="font-size:10px">Off</span>'}<div class="small faint">${s.plan ? `New members get ${PLAN_NAMES[s.plan]} free for ${s.plan_days} days` : 'No free plan'}</div></span></label></td>
+      <td style="padding:10px"><button class="btn btn-q btn-sm" onclick="copy('${esc(s.url)}', 'Invite link copied')">${ic('copy', 13)}Copy link</button></td>
+      <td style="padding:10px" class="num">${s.pct}%</td>
+      <td style="padding:10px" class="num"><b>${X.members}</b> <span class="small faint">${X.active_7d} active</span></td>
+      <td style="padding:10px" class="num">${fmt(X.contacted)}</td>
+      <td style="padding:10px" class="num">${X.deals} <span class="small faint">${money(X.volume)}</span></td>
+      <td style="padding:10px" class="num">${money(X.commission)}</td>
+      <td style="padding:10px;color:var(--green);font-weight:600" class="num">${money(X.your_cut)}</td>
+      <td style="padding:10px 12px;text-align:right;white-space:nowrap">
+        <button class="btn btn-q btn-sm" onclick="studioEdit('${s.code}', this)">Edit</button>
+        <button class="btn btn-q btn-sm" onclick="studioAct({action:'update', code:'${s.code}', active:${!s.active}}, this)">${s.active ? 'Turn off' : 'Turn on'}</button>
+        <button class="btn btn-q btn-sm" onclick="studioDelete('${s.code}', '${esc(s.name).replace(/'/g, '')}', this)">Delete</button>
+      </td></tr>`;
+  }).join('');
+  const sel = st.studios.filter(s => S.stSel[s.code]);
+  let detail = '';
+  if (sel.length) {
+    const sum = k => sel.reduce((a, s) => a + (s.stats[k] || 0), 0);
+    const tile = (l, v, sub) => `<div class="card stat"><div class="small faint">${l}</div><div class="num" style="font-size:22px;font-weight:600;margin-top:4px">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
+    const mem = sel.flatMap(s => s.members.map(m => ({...m, studio: s.name})));
+    detail = `<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <b>${sel.length === 1 ? esc(sel[0].name) : sel.length + ' studios'}</b>
+      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:10px 0 14px">
+        ${tile('Members', sum('members'), sum('active_7d') + ' active this week')}
+        ${tile('Games contacted', fmt(sum('contacted')), fmt(sum('replied')) + ' replied')}
+        ${tile('DMs sent', fmt(sum('dms')))}
+        ${tile('Deals', sum('deals'), money(sum('volume')) + ' volume')}
+        ${tile('Their commission', money(sum('commission')))}
+        ${tile('Your cut', '<span style="color:var(--green)">' + money(sum('your_cut')) + '</span>', sel.length === 1 ? sel[0].pct + '% of their commission' : 'each at its own %')}
+        ${tile('Paying members', sum('paying'), money(sum('plan_revenue')) + ' / month in plans')}
+      </div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+        <thead><tr class="small faint"><th style="padding:6px 12px">Scout</th>${sel.length > 1 ? '<th style="padding:6px 10px">Studio</th>' : ''}<th style="padding:6px 10px">Plan</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Replied</th><th style="padding:6px 10px">DMs</th><th style="padding:6px 10px">Deals</th><th style="padding:6px 10px">Commission</th><th style="padding:6px 10px">Last active</th></tr></thead>
+        <tbody>${mem.map(m => `<tr onclick="openAdminUser(${m.id})" style="cursor:pointer;border-top:1px solid var(--line)">
+          <td style="padding:8px 12px"><b>${esc(m.display_name || m.username)}</b> <span class="small faint">@${esc(m.username)}</span></td>
+          ${sel.length > 1 ? `<td style="padding:8px 10px" class="small">${esc(m.studio)}</td>` : ''}
+          <td style="padding:8px 10px">${planPill(m.plan)}</td>
+          <td style="padding:8px 10px" class="num">${fmt(m.contacted_count || 0)}</td>
+          <td style="padding:8px 10px" class="num">${fmt(m.replied_count || 0)}</td>
+          <td style="padding:8px 10px" class="num">${fmt(m.dms_total || 0)}</td>
+          <td style="padding:8px 10px" class="num">${m.deals_count || 0} <span class="small faint">${money(m.deals_volume)}</span></td>
+          <td style="padding:8px 10px" class="num">${money(m.deals_commission)}</td>
+          <td style="padding:8px 10px" class="small faint">${m.last_active_ts ? ago(m.last_active_ts) : '—'}</td></tr>`).join('') || `<tr><td colspan="9" class="small faint" style="padding:14px;text-align:center">Nobody has joined through ${sel.length === 1 ? 'this link' : 'these links'} yet.</td></tr>`}</tbody>
+      </table></div></div>`;
+  }
+  return `<div class="card" style="padding:18px 20px;margin-bottom:18px">
+    <div style="margin-bottom:12px"><b>Studios</b><div class="small muted">Make an invite link for a studio. Everyone who signs up with it joins that studio, and you earn your % of the commission they log in Deals. Tick studios to see their stats.</div></div>
+    <div class="row-gap" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="st-name" placeholder="Studio name" maxlength="60" style="max-width:200px;padding:7px 11px">
+      <input id="st-pct" type="number" min="0" max="100" step="0.5" placeholder="Your %" style="width:90px;padding:7px 11px">
+      <select id="st-plan" style="width:auto;padding:7px 10px"><option value="">No free plan</option>${Object.entries(PLAN_NAMES).map(([k, n]) => `<option value="${k}">Free ${n}</option>`).join('')}</select>
+      <input id="st-days" type="number" min="1" max="365" value="30" style="width:76px;padding:7px 10px" title="Days of free plan"><span class="small faint">days</span>
+      <button class="btn btn-p btn-sm" onclick="studioCreate(this)">Create link</button>
+    </div>
+    ${st.studios.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+      <thead><tr class="small faint"><th style="padding:6px 12px">Studio</th><th style="padding:6px 10px">Invite link</th><th style="padding:6px 10px">Your %</th><th style="padding:6px 10px">Members</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Deals</th><th style="padding:6px 10px">Their commission</th><th style="padding:6px 10px">Your cut</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>` : '<div class="small faint">No studio links yet.</div>'}
+    ${detail}
+  </div>`;
+}
+async function studioAct(body, btn) {
+  await busy(btn, async () => { S.adminStudios = await api('/api/admin/studios', body); render(); });
+}
+async function studioCreate(btn) {
+  const name = $('#st-name').value.trim(), pct = $('#st-pct').value, plan = $('#st-plan').value, plan_days = parseInt($('#st-days').value, 10) || 0;
+  if (!name) return toast('Type the studio name.', true);
+  if (pct === '') return toast('Type your %.', true);
+  await studioAct({action: 'create', name, pct: Number(pct), plan, plan_days}, btn);
+  const s = (S.adminStudios?.studios || []).find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (s) copy(s.url, 'Link made and copied');
+}
+async function studioEdit(code, btn) {
+  const s = (S.adminStudios?.studios || []).find(x => x.code === code); if (!s) return;
+  const name = prompt('Studio name', s.name); if (name === null) return;
+  const pct = prompt('Your % of their commission', s.pct); if (pct === null) return;
+  await studioAct({action: 'update', code, name: name.trim(), pct: Number(pct)}, btn);
+}
+async function studioDelete(code, name, btn) {
+  if (!confirm(`Delete the ${name} link? Its members stay, but they won't count toward a studio any more.`)) return;
+  await studioAct({action: 'delete', code}, btn);
+}
+
+{
+  const _lad = loadAdminDashboard;
+  loadAdminDashboard = async function () {
+    api('/api/admin/studios').then(r => { S.adminStudios = r; if (S.page === 'admin') render(); }).catch(() => {});
+    return _lad.apply(this, arguments);
+  };
+  const _goP = go;
+  go = function (p) {
+    if (p !== 'plans') return _goP(p);
+    S.page = 'plans'; if (location.hash.slice(1) !== 'plans') location.hash = 'plans';
+    render(); loadPlans();
+  };
+  const _rP = render;
+  render = function () {
+    if (planLocked() && !['plans', 'settings'].includes(S.page)) { S.page = 'plans'; if (location.hash.slice(1) !== 'plans') location.hash = 'plans'; if (!S.billing) loadPlans(); }
+    _rP();
+    if (S.page === 'plans') { $('#page').innerHTML = pPlans(); }
+  };
+  window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'plans' && S.page !== 'plans') go('plans'); });
+  const q = new URLSearchParams(location.search);
+  if (q.has('paid') || q.has('pay_error')) {
+    setTimeout(() => q.has('paid') ? toast('Payment done. Your plan is on.') : toast('Payment problem: ' + q.get('pay_error'), true), 600);
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+}
+// ===================== Plans (end) =====================
 
 loadUser();
 
 (function () {
   const h = location.hash.slice(1);
-  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude', 'admin'];
+  const valid = ['home', 'focus', 'picks', 'watch', 'find', 'outreach', 'deals', 'settings', 'discover', 'claude', 'admin', 'plans'];
   if (location.search.includes('tutorial=connect')) {
     S.showDiscordTutorial = true;
     go('settings');

@@ -470,6 +470,8 @@ html, body { overflow-x: clip; max-width: 100%; }
 const $ = s => document.querySelector(s);
 let INVITE_REQUIRED = false;
 const params = new URLSearchParams(location.search);
+const STUDIO = (params.get('studio') || '').trim();
+let STUDIO_INFO = null;   // {name, plan, plan_days} when the studio link is valid
 const nextUrl = (() => {
   const n = params.get('next') || '/';
   const clean = (n.startsWith('/') && !n.startsWith('//')) ? n : '/';
@@ -504,7 +506,8 @@ function setMode(mode) {
   $('#foot-reg').classList.toggle('hidden', !reg);
   $('#form-title').textContent = reg ? 'Create your account' : 'Welcome back';
   $('#form-sub').textContent = reg
-    ? (INVITE_REQUIRED ? 'You need the invite code from your team admin.' : 'Free to join. Takes a few seconds.')
+    ? (STUDIO_INFO ? 'Joining ' + STUDIO_INFO.name + '.' + (STUDIO_INFO.plan ? ' You get ' + STUDIO_INFO.plan + ' free for ' + STUDIO_INFO.plan_days + ' days.' : '')
+      : INVITE_REQUIRED ? 'You need the invite code from your team admin.' : 'Free to join. Takes a few seconds.')
     : 'Sign in with your username or email to open the dashboard.';
   setTimeout(() => $(reg ? ((!INVITE_REQUIRED || $('#r-invite').value) ? '#r-user' : '#r-invite') : '#l-ident')?.focus(), 10);
 }
@@ -586,6 +589,7 @@ async function submitRegister(e) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         invite_code: $('#r-invite').value.trim(),
+        studio: STUDIO,
         username: $('#r-user').value.trim(),
         display_name: disp,
         scout_name: disp,
@@ -614,13 +618,19 @@ async function submitRegister(e) {
 (async function init() {
   const inv = params.get('invite');
   if (inv) $('#r-invite').value = inv;
-  if (inv || /^\/(register|signup)$/.test(location.pathname)) setMode('register');
+  if (inv || STUDIO || /^\/(register|signup)$/.test(location.pathname)) setMode('register');
   try {
+    if (STUDIO) {
+      const s = await fetch('/api/public/studio?code=' + encodeURIComponent(STUDIO));
+      if (s.ok) STUDIO_INFO = await s.json();
+      else STUDIO_INFO = false;
+    }
     const me = await (await fetch('/api/auth/me')).json();
-    INVITE_REQUIRED = !!me.invite_required;
+    INVITE_REQUIRED = !!me.invite_required && !STUDIO_INFO;
     $('#r-invite-f').classList.toggle('hidden', !INVITE_REQUIRED);
     $('#r-invite').required = INVITE_REQUIRED;
     if (!$('#f-reg').classList.contains('hidden')) setMode('register');
+    if (STUDIO_INFO === false) showAlert("This studio invite link isn't valid any more. Ask for a new one.");
     if (me.authenticated && !params.get('switch')) location.href = nextUrl;
   } catch {}
 })();

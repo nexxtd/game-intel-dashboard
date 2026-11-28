@@ -10,7 +10,9 @@ import aiohttp
 from aiohttp import web
 
 import auth
+import billing
 import clicks
+import studio_links
 import config
 import db
 import engine
@@ -1716,6 +1718,8 @@ async def api_desk_action(request: web.Request) -> web.Response:
         return web.json_response(pipeline.opener_for(uid))
     if act == "followup":
         return web.json_response(pipeline.followup_for(uid))
+    if act == "sent" and str(b.get("kind", "opener")) == "opener" and (bad := await _pipeline_full(request, uid)):
+        return bad
     if act == "sent":
         return web.json_response(pipeline.log_sent(
             uid, str(b.get("kind", "opener")), int(b.get("variant", 0)),
@@ -1908,6 +1912,7 @@ _PUBLIC_PATHS = {
     "/robots.txt",
     "/google31d2af2799123e5f.html",
     "/api/public/showcase",   # home page: public Roblox stats of a few pool games, nothing private
+    "/api/public/studio",     # sign-up page: the studio name behind a studio invite link
     "/login",
     "/register",
     "/signup",
@@ -2193,6 +2198,7 @@ _ADMIN_ONLY = {
     ("POST", "/api/refresh_learning"), ("POST", "/api/picks/train"), ("POST", "/api/picks/xgb"),
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
     ("GET", "/api/admin/dashboard"), ("GET", "/api/admin/user_detail"),
+    ("GET", "/api/admin/studios"), ("POST", "/api/admin/studios"), ("POST", "/api/admin/plan"),
 }
 
 
@@ -2228,6 +2234,16 @@ async def _auth_middleware(request: web.Request, handler):
         if (request.method, path) in _ADMIN_ONLY and user.get("role") != "admin":
             return web.json_response({"error": "Only an admin can change that."}, status=403,
                                      headers={"Cache-Control": "no-store"})
+        if is_api and user.get("role") != "admin" and (need := billing.needed_for(request.method, path)):
+            if auth.shared_accounts():
+                p = await asyncio.get_running_loop().run_in_executor(None, billing.plan_of, user)
+            else:
+                p = billing.plan_of(user)
+            if p["rank"] < billing.RANK[need]:
+                msg = (f"That needs the {billing.PLANS[need]['name']} plan." if p.get("plan")
+                       else "Your free trial has ended. Pick a plan to keep using Dashy.")
+                return web.json_response({"error": msg, "need_plan": need, "plan": p}, status=402,
+                                         headers={"Cache-Control": "no-store"})
         if is_api and path != "/api/track":   # click logging doesn't need the latest team data
             fresh = _needs_fresh(request)
             await _pull_marks(force=bool(is_write or fresh), need_after=None if is_write else fresh)
@@ -2359,6 +2375,12 @@ async def api_auth_me(request: web.Request) -> web.Response:
             user = {**user, "tos_accepted": st["accepted"], "tos_ts": st["ts"], "tos_version": auth.TOS_VERSION}
         except Exception:
             user = {**user, "tos_accepted": False, "tos_ts": 0, "tos_version": auth.TOS_VERSION}
+        try:
+            user["plan"] = await _in_thread(billing.plan_of, user)
+            s = await _in_thread(studio_links.studio_of, int(user["id"]))
+            user["studio"] = s["name"] if s else None
+        except Exception as e:
+            print("auth/me: plan lookup failed:", e)
     return web.json_response({"authenticated": user is not None, "user": user,
                               "invite_required": auth.INVITE_REQUIRED},
                              headers={"Cache-Control": "no-store"})
@@ -2418,12 +2440,20 @@ async def api_auth_register(request: web.Request) -> web.Response:
     key = (_client_ip(request), "#register")
     if _login_blocked(key):
         return _no_store({"error": "Too many tries. Wait a few minutes and try again."}, 429)
+    studio_code = str(body.get("studio") or "").strip()
+    try:
+        link = await _in_thread(studio_links.active, studio_code) if studio_code else None
+    except Exception:
+        link = None
+    if studio_code and not link:
+        return _no_store({"error": "That studio invite link isn't valid any more. Ask for a new one."}, 400)
     try:
         user = await _in_thread(
             auth.create_user,
             username=str(body.get("username") or ""),
             password=str(body.get("password") or ""),
-            invite_code=str(body.get("invite_code") or ""),
+            # a studio link is an invite on its own
+            invite_code=(await _in_thread(auth.get_invite_code)) if link else str(body.get("invite_code") or ""),
             email=str(body.get("email") or ""),
             display_name=str(body.get("display_name") or ""),
             scout_name=str(body.get("scout_name") or ""),
@@ -2437,6 +2467,11 @@ async def api_auth_register(request: web.Request) -> web.Response:
     except Exception as e:
         print("register error:", e)
         return _no_store({"error": _store_error(e)}, 503)
+    if link:
+        try:
+            await _in_thread(studio_links.join, int(user["id"]), link["code"])
+        except Exception as e:
+            print("studio join failed:", e)
     tok, ttl = auth.create_session(user, remember=bool(body.get("remember", True)))
     resp = _no_store({"ok": True, "user": user})
     _set_auth_cookie(resp, tok, ttl, request)
@@ -2940,7 +2975,19 @@ async def api_track(request: web.Request) -> web.Response:
 
 
 async def api_admin_dashboard(request: web.Request) -> web.Response:
-    return _no_store(await _in_thread(_build_admin_dashboard))
+    def build():
+        d = _build_admin_dashboard()
+        try:
+            plans = billing.plans_for(d["users"])
+            names = {l["code"]: l["name"] for l in studio_links.list_links()}
+            member_of = studio_links.members_map()
+            for u in d["users"]:
+                u["plan"] = plans.get(int(u["id"]))
+                u["studio"] = names.get(member_of.get(int(u["id"])))
+        except Exception as e:
+            print("admin dashboard: plans not added:", e)
+        return d
+    return _no_store(await _in_thread(build))
 
 
 async def api_admin_user_detail(request: web.Request) -> web.Response:
@@ -2954,6 +3001,159 @@ async def api_admin_user_detail(request: web.Request) -> web.Response:
     if not detail:
         return _no_store({"error": "User not found"}, 404)
     return _no_store(detail)
+
+
+
+# ---------------- Plans (PayPal), studio invite links, free plans ----------------
+def _base_url(request: web.Request) -> str:
+    proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip() or request.scheme
+    host = request.headers.get("X-Forwarded-Host", "").split(",")[0].strip() or request.host
+    return f"{proto}://{host}"
+
+
+async def _pipeline_full(request: web.Request, uid: int | None) -> web.Response | None:
+    """Scout plan: at most SCOUT_PIPELINE_MAX active games. Opening a new one past that is refused."""
+    user = request.get("user") or {}
+    if not uid or not user or user.get("role") == "admin":
+        return None
+    p = await _in_thread(billing.plan_of, user)
+    if p.get("plan") != "scout":
+        return None
+    me = int(user["id"])
+    row = db.DB.execute("SELECT contacted_by FROM outreach WHERE universe_id=?", (int(uid),)).fetchone()
+    if row and row[0] == me:
+        return None
+    if await _in_thread(billing.pipeline_active, me) < billing.SCOUT_PIPELINE_MAX:
+        return None
+    return _no_store({"error": f"The Scout plan holds {billing.SCOUT_PIPELINE_MAX} active games. Close a few, "
+                               "or move up to Pro for no limit.", "need_plan": "pro", "plan": p}, 402)
+
+
+async def api_billing(request: web.Request) -> web.Response:
+    user = request["user"]
+    return _no_store({**billing.public_plans(), "me": await _in_thread(billing.plan_of, user),
+                      "pipeline": await _in_thread(billing.pipeline_active, int(user["id"]))})
+
+
+async def api_billing_checkout(request: web.Request) -> web.Response:
+    try:
+        plan = str((await request.json()).get("plan") or "")
+    except Exception:
+        plan = ""
+    if plan not in billing.PLANS:
+        return _no_store({"error": "Pick a plan."}, 400)
+    if not billing._paypal_creds():
+        return _no_store({"error": "Payments aren't set up yet. Ask an admin."}, 503)
+    try:
+        url = await _in_thread(billing.paypal_checkout, request["user"], plan, _base_url(request))
+    except Exception as e:
+        print("paypal checkout failed:", e)
+        return _no_store({"error": f"PayPal didn't start the checkout ({e}). Try again in a minute."}, 502)
+    return _no_store({"url": url})
+
+
+async def api_billing_paypal_return(request: web.Request) -> web.Response:
+    sid = request.query.get("subscription_id", "")
+    try:
+        if not sid:
+            raise ValueError("PayPal didn't send the subscription back.")
+        await _in_thread(billing.paypal_return, request["user"], sid)
+        to = "/?paid=1#plans"
+    except Exception as e:
+        print("paypal return failed:", e)
+        to = "/?pay_error=" + quote(str(e)[:160]) + "#plans"
+    raise web.HTTPFound(to)
+
+
+async def api_billing_cancel(request: web.Request) -> web.Response:
+    user = request["user"]
+    try:
+        await _in_thread(billing.cancel, int(user["id"]))
+    except ValueError as e:
+        return _no_store({"error": str(e)}, 400)
+    except Exception as e:
+        print("billing cancel failed:", e)
+        return _no_store({"error": f"PayPal didn't confirm the cancel ({e}). Try again."}, 502)
+    return _no_store({"ok": True, "me": await _in_thread(billing.plan_of, user)})
+
+
+async def api_admin_plan(request: web.Request) -> web.Response:
+    """Admin: give someone a free plan for N days, or take a given plan away (plan "" / days 0)."""
+    try:
+        b = await request.json()
+        uid = int(b["id"])
+        plan = str(b.get("plan") or "") or None
+        days = int(b.get("days") or 0)
+    except (KeyError, TypeError, ValueError):
+        return _no_store({"error": "Invalid request"}, 400)
+    if await _in_thread(billing.has_live_sub, uid):
+        return _no_store({"error": "This person pays through PayPal right now. Their paid plan stays until "
+                                   "they cancel it, so a free plan can't replace it."}, 400)
+    try:
+        await _in_thread(billing.set_manual, uid, plan, days)
+    except ValueError as e:
+        return _no_store({"error": str(e)}, 400)
+    return _no_store({"ok": True})
+
+
+async def api_public_studio(request: web.Request) -> web.Response:
+    l = await _in_thread(studio_links.active, request.query.get("code", ""))
+    if not l:
+        return _no_store({"error": "That studio link isn't valid."}, 404)
+    plan = billing.PLANS.get(l.get("plan") or "")
+    return _no_store({"name": l["name"], "plan": plan["name"] if plan else None, "plan_days": l.get("plan_days", 0)})
+
+
+def _build_studio_stats(base: str) -> dict:
+    dash = _build_admin_dashboard()
+    by_id = {int(u["id"]): u for u in dash["users"]}
+    plans = billing.plans_for(dash["users"])
+    members_of = studio_links.members_map()
+    now = time.time()
+    keys = ("id", "username", "display_name", "contacted_count", "replied_count", "talking_count", "dms_total",
+            "deals_count", "deals_volume", "deals_commission", "last_active_ts", "created_ts", "disabled")
+    out = []
+    for l in studio_links.list_links():
+        mem = [by_id[uid] for uid, c in members_of.items() if c == l["code"] and uid in by_id]
+        paying = [plans[int(u["id"])] for u in mem if plans[int(u["id"])].get("source") in ("paypal", "stripe")]
+        commission = sum(float(u.get("deals_commission") or 0) for u in mem)
+        out.append({**l, "url": f"{base}/register?studio={l['code']}", "stats": {
+            "members": len(mem),
+            "active_7d": sum(1 for u in mem if (u.get("last_active_ts") or 0) > now - 7 * 86400),
+            "contacted": sum(u.get("contacted_count") or 0 for u in mem),
+            "replied": sum(u.get("replied_count") or 0 for u in mem),
+            "dms": sum(u.get("dms_total") or 0 for u in mem),
+            "deals": sum(u.get("deals_count") or 0 for u in mem),
+            "volume": round(sum(float(u.get("deals_volume") or 0) for u in mem), 2),
+            "commission": round(commission, 2),
+            "your_cut": round(commission * float(l.get("pct") or 0) / 100, 2),
+            "paying": len(paying),
+            "plan_revenue": sum(billing.PLANS[p["plan"]]["price"] for p in paying),
+        }, "members": sorted(({**{k: u.get(k) for k in keys}, "plan": plans[int(u["id"])]} for u in mem),
+                             key=lambda m: (-(m["contacted_count"] or 0), m["id"]))})
+    return {"studios": out, "users": [{"id": u["id"], "username": u["username"]} for u in dash["users"]],
+            "member_of": {str(k): v for k, v in members_of.items()}}
+
+
+async def api_admin_studios(request: web.Request) -> web.Response:
+    if request.method == "POST":
+        try:
+            b = await request.json()
+            act = str(b.get("action") or "")
+            if act == "create":
+                await _in_thread(studio_links.create, b.get("name"), b.get("pct"), b.get("plan"), b.get("plan_days"))
+            elif act == "update":
+                fields = {k: b[k] for k in ("name", "pct", "plan", "plan_days", "active") if k in b}
+                await _in_thread(studio_links.update, str(b.get("code") or ""), **fields)
+            elif act == "delete":
+                await _in_thread(studio_links.delete, str(b.get("code") or ""))
+            elif act == "assign":
+                await _in_thread(studio_links.assign, int(b["id"]), str(b.get("code") or "") or None)
+            else:
+                return _no_store({"error": "Unknown action"}, 400)
+        except (KeyError, TypeError, ValueError) as e:
+            return _no_store({"error": str(e) or "Invalid request"}, 400)
+    return _no_store(await _in_thread(_build_studio_stats, _base_url(request)))
 
 
 def create_app() -> web.Application:
@@ -2992,6 +3192,14 @@ def create_app() -> web.Application:
     app.router.add_get("/api/admin/dashboard", api_admin_dashboard)
     app.router.add_get("/api/admin/user_detail", api_admin_user_detail)
     app.router.add_post("/api/track", api_track)
+    app.router.add_get("/api/billing", api_billing)
+    app.router.add_post("/api/billing/checkout", api_billing_checkout)
+    app.router.add_get("/api/billing/paypal/return", api_billing_paypal_return)
+    app.router.add_post("/api/billing/cancel", api_billing_cancel)
+    app.router.add_post("/api/admin/plan", api_admin_plan)
+    app.router.add_get("/api/admin/studios", api_admin_studios)
+    app.router.add_post("/api/admin/studios", api_admin_studios)
+    app.router.add_get("/api/public/studio", api_public_studio)
     app.router.add_get("/analytics", handle_analytics_page)
     app.router.add_get("/api/analytics", api_analytics)
     app.router.add_get("/api/analytics/pack", api_analytics_pack)

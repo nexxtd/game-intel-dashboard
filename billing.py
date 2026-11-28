@@ -23,7 +23,7 @@ from datetime import datetime
 
 import auth
 
-TRIAL_DAYS = 3
+TRIAL_DAYS = 7
 GRACE_S = 2 * 86400          # renewals can land a little after the period ends
 RECHECK_S = 3600             # how often a lapsed paid plan asks Stripe/PayPal again
 LAUNCH_TS = 1795651200       # 2026-11-26 00:00 UTC: accounts made before this get the trial from launch
@@ -71,7 +71,7 @@ NEEDS = {
     ("POST", "/api/discord/send"): "elite",
 }
 # Signed-in paths that never need a plan (account, billing, the page's own housekeeping)
-FREE_PREFIXES = ("/api/auth/", "/api/billing", "/api/track")
+FREE_PREFIXES = ("/api/auth/", "/api/billing", "/api/track", "/api/public/")
 
 _cache: dict[int, tuple[float, dict]] = {}
 _lock = threading.Lock()
@@ -92,7 +92,7 @@ def _save(uid: int, rec: dict) -> None:
         _cache.pop(int(uid), None)
 
 
-def plan_of(user: dict | None) -> dict:
+def plan_of(user: dict | None, recheck: bool = True) -> dict:
     """{"plan": key or None, "rank": 0-3, "until": ts, "source", "trial", ...} for this person."""
     if not user:
         return {"plan": None, "rank": 0, "until": 0}
@@ -105,12 +105,21 @@ def plan_of(user: dict | None) -> dict:
     if hit and now - hit[0] < 60:
         return hit[1]
     rec = _rec(uid)
-    if rec.get("plan") in PLANS and rec.get("source") in ("stripe", "paypal") and rec.get("until", 0) < now \
+    if recheck and rec.get("plan") in PLANS and rec.get("source") in ("stripe", "paypal") and rec.get("until", 0) < now \
             and not rec.get("ended") and now - rec.get("checked", 0) > RECHECK_S:
         try:
             rec = refresh(uid, rec)
         except Exception as e:
             print("billing: refresh failed:", e)
+    out = _state(user, rec, now)
+    with _lock:
+        _cache[uid] = (now, out)
+    return out
+
+
+def _state(user: dict, rec: dict, now: float) -> dict:
+    if user.get("role") == "admin":
+        return {"plan": "elite", "rank": 99, "until": 0, "source": "admin", "admin": True}
     out = {"plan": None, "rank": 0, "until": 0, "source": None}
     if rec.get("plan") in PLANS and rec.get("until", 0) > now:
         out = {"plan": rec["plan"], "rank": RANK[rec["plan"]], "until": int(rec["until"]), "source": rec.get("source"),
@@ -122,9 +131,24 @@ def plan_of(user: dict | None) -> dict:
             out = {"plan": "elite", "rank": RANK["elite"], "until": t_end, "source": "trial", "trial": True}
         elif rec.get("plan") in PLANS:
             out["expired_plan"] = rec["plan"]
-    with _lock:
-        _cache[uid] = (now, out)
     return out
+
+
+def plans_for(users: list[dict]) -> dict[int, dict]:
+    """Everyone's plan in one read (admin lists). Doesn't ask PayPal about lapsed plans."""
+    recs = {}
+    for k, v in auth._udb().execute("SELECT key, value FROM app_kv WHERE key LIKE 'plan:%'").fetchall():
+        try:
+            recs[int(str(k)[5:])] = json.loads(v) or {}
+        except Exception:
+            pass
+    now = time.time()
+    return {int(u["id"]): _state(u, recs.get(int(u["id"])) or {}, now) for u in users}
+
+
+def has_live_sub(uid: int) -> bool:
+    rec = _rec(uid)
+    return bool(rec.get("sub") and not rec.get("ended") and rec.get("until", 0) > time.time())
 
 
 def needed_for(method: str, path: str) -> str | None:
@@ -135,7 +159,7 @@ def needed_for(method: str, path: str) -> str | None:
 
 def public_plans() -> dict:
     return {"plans": PLANS, "trial_days": TRIAL_DAYS, "scout_pipeline_max": SCOUT_PIPELINE_MAX,
-            "card": bool(_stripe_key()), "paypal": bool(_paypal_creds())}
+            "card": False, "paypal": bool(_paypal_creds())}   # PayPal only for now
 
 
 def set_manual(uid: int, plan: str | None, days: int) -> dict:
