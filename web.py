@@ -3111,22 +3111,21 @@ def _build_studio_stats(base: str) -> dict:
     members_of = studio_links.members_map()
     now = time.time()
     keys = ("id", "username", "display_name", "contacted_count", "replied_count", "talking_count", "dms_total",
-            "deals_count", "deals_volume", "deals_commission", "last_active_ts", "created_ts", "disabled")
+            "last_active_ts", "created_ts", "disabled")
     out = []
     for l in studio_links.list_links():
         mem = [by_id[uid] for uid, c in members_of.items() if c == l["code"] and uid in by_id]
         paying = [plans[int(u["id"])] for u in mem if plans[int(u["id"])].get("source") in ("paypal", "stripe")]
-        commission = sum(float(u.get("deals_commission") or 0) for u in mem)
-        out.append({**l, "url": f"{base}/register?studio={l['code']}", "stats": {
+        log = sorted(l.get("log", []), key=lambda e: -e["ts"])
+        out.append({**l, "log": log, "url": f"{base}/register?studio={l['code']}", "stats": {
             "members": len(mem),
             "active_7d": sum(1 for u in mem if (u.get("last_active_ts") or 0) > now - 7 * 86400),
             "contacted": sum(u.get("contacted_count") or 0 for u in mem),
             "replied": sum(u.get("replied_count") or 0 for u in mem),
             "dms": sum(u.get("dms_total") or 0 for u in mem),
-            "deals": sum(u.get("deals_count") or 0 for u in mem),
-            "volume": round(sum(float(u.get("deals_volume") or 0) for u in mem), 2),
-            "commission": round(commission, 2),
-            "your_cut": round(commission * float(l.get("pct") or 0) / 100, 2),
+            "logged": len(log),                                   # deals the admin logged for this studio
+            "volume": round(sum(e["amount"] for e in log), 2),
+            "your_cut": round(sum(e["cut"] for e in log), 2),
             "paying": len(paying),
             "plan_revenue": sum(billing.PLANS[p["plan"]]["price"] for p in paying),
         }, "members": sorted(({**{k: u.get(k) for k in keys}, "plan": plans[int(u["id"])]} for u in mem),
@@ -3147,6 +3146,10 @@ async def api_admin_studios(request: web.Request) -> web.Response:
                 await _in_thread(studio_links.update, str(b.get("code") or ""), **fields)
             elif act == "delete":
                 await _in_thread(studio_links.delete, str(b.get("code") or ""))
+            elif act == "log":
+                await _in_thread(studio_links.log_commission, str(b.get("code") or ""), b.get("amount"), str(b.get("note") or ""))
+            elif act == "unlog":
+                await _in_thread(studio_links.delete_log, str(b.get("code") or ""), int(b["id"]))
             elif act == "assign":
                 await _in_thread(studio_links.assign, int(b["id"]), str(b.get("code") or "") or None)
             else:

@@ -5330,8 +5330,7 @@ function adminStudiosHtml() {
       <td style="padding:10px" class="num">${s.pct}%</td>
       <td style="padding:10px" class="num"><b>${X.members}</b> <span class="small faint">${X.active_7d} active</span></td>
       <td style="padding:10px" class="num">${fmt(X.contacted)}</td>
-      <td style="padding:10px" class="num">${X.deals} <span class="small faint">${money(X.volume)}</span></td>
-      <td style="padding:10px" class="num">${money(X.commission)}</td>
+      <td style="padding:10px" class="num">${X.logged} <span class="small faint">${money(X.volume)}</span></td>
       <td style="padding:10px;color:var(--green);font-weight:600" class="num">${money(X.your_cut)}</td>
       <td style="padding:10px 12px;text-align:right;white-space:nowrap">
         <button class="btn btn-q btn-sm" onclick="studioEdit('${s.code}', this)">Edit</button>
@@ -5351,13 +5350,12 @@ function adminStudiosHtml() {
         ${tile('Members', sum('members'), sum('active_7d') + ' active this week')}
         ${tile('Games contacted', fmt(sum('contacted')), fmt(sum('replied')) + ' replied')}
         ${tile('DMs sent', fmt(sum('dms')))}
-        ${tile('Deals', sum('deals'), money(sum('volume')) + ' volume')}
-        ${tile('Their commission', money(sum('commission')))}
-        ${tile('Your cut', '<span style="color:var(--green)">' + money(sum('your_cut')) + '</span>', sel.length === 1 ? sel[0].pct + '% of their commission' : 'each at its own %')}
+        ${tile('Deals you logged', sum('logged'), money(sum('volume')) + ' in deals')}
+        ${tile('Your cut', '<span style="color:var(--green)">' + money(sum('your_cut')) + '</span>', sel.length === 1 ? sel[0].pct + '% of each deal' : 'each at its own %')}
         ${tile('Paying members', sum('paying'), money(sum('plan_revenue')) + ' / month in plans')}
       </div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
-        <thead><tr class="small faint"><th style="padding:6px 12px">Scout</th>${sel.length > 1 ? '<th style="padding:6px 10px">Studio</th>' : ''}<th style="padding:6px 10px">Plan</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Replied</th><th style="padding:6px 10px">DMs</th><th style="padding:6px 10px">Deals</th><th style="padding:6px 10px">Commission</th><th style="padding:6px 10px">Last active</th></tr></thead>
+        <thead><tr class="small faint"><th style="padding:6px 12px">Scout</th>${sel.length > 1 ? '<th style="padding:6px 10px">Studio</th>' : ''}<th style="padding:6px 10px">Plan</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Replied</th><th style="padding:6px 10px">DMs</th><th style="padding:6px 10px">Last active</th></tr></thead>
         <tbody>${mem.map(m => `<tr onclick="openAdminUser(${m.id})" style="cursor:pointer;border-top:1px solid var(--line)">
           <td style="padding:8px 12px"><b>${esc(m.display_name || m.username)}</b> <span class="small faint">@${esc(m.username)}</span></td>
           ${sel.length > 1 ? `<td style="padding:8px 10px" class="small">${esc(m.studio)}</td>` : ''}
@@ -5365,13 +5363,11 @@ function adminStudiosHtml() {
           <td style="padding:8px 10px" class="num">${fmt(m.contacted_count || 0)}</td>
           <td style="padding:8px 10px" class="num">${fmt(m.replied_count || 0)}</td>
           <td style="padding:8px 10px" class="num">${fmt(m.dms_total || 0)}</td>
-          <td style="padding:8px 10px" class="num">${m.deals_count || 0} <span class="small faint">${money(m.deals_volume)}</span></td>
-          <td style="padding:8px 10px" class="num">${money(m.deals_commission)}</td>
-          <td style="padding:8px 10px" class="small faint">${m.last_active_ts ? ago(m.last_active_ts) : '—'}</td></tr>`).join('') || `<tr><td colspan="9" class="small faint" style="padding:14px;text-align:center">Nobody has joined through ${sel.length === 1 ? 'this link' : 'these links'} yet.</td></tr>`}</tbody>
-      </table></div></div>`;
+          <td style="padding:8px 10px" class="small faint">${m.last_active_ts ? ago(m.last_active_ts) : '—'}</td></tr>`).join('') || `<tr><td colspan="7" class="small faint" style="padding:14px;text-align:center">Nobody has joined through ${sel.length === 1 ? 'this link' : 'these links'} yet.</td></tr>`}</tbody>
+      </table></div>${sel.length === 1 ? studioLogHtml(sel[0], money) : ''}</div>`;
   }
   return `<div class="card" style="padding:18px 20px;margin-bottom:18px">
-    <div style="margin-bottom:12px"><b>Studios</b><div class="small muted">Make an invite link for a studio. Everyone who signs up with it joins that studio, and you earn your % of the commission they log in Deals. Tick studios to see their stats.</div></div>
+    <div style="margin-bottom:12px"><b>Studios</b><div class="small muted">Make an invite link for a studio. Everyone who signs up with it joins that studio, Log each deal a studio closes here, and your % of it is worked out for you. Tick studios to see their stats.</div></div>
     <div class="row-gap" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input id="st-name" placeholder="Studio name" maxlength="60" style="max-width:200px;padding:7px 11px">
       <input id="st-pct" type="number" min="0" max="100" step="0.5" placeholder="Your %" style="width:90px;padding:7px 11px">
@@ -5380,10 +5376,40 @@ function adminStudiosHtml() {
       <button class="btn btn-p btn-sm" onclick="studioCreate(this)">Create link</button>
     </div>
     ${st.studios.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
-      <thead><tr class="small faint"><th style="padding:6px 12px">Studio</th><th style="padding:6px 10px">Invite link</th><th style="padding:6px 10px">Your %</th><th style="padding:6px 10px">Members</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Deals</th><th style="padding:6px 10px">Their commission</th><th style="padding:6px 10px">Your cut</th><th></th></tr></thead>
+      <thead><tr class="small faint"><th style="padding:6px 12px">Studio</th><th style="padding:6px 10px">Invite link</th><th style="padding:6px 10px">Your %</th><th style="padding:6px 10px">Members</th><th style="padding:6px 10px">Contacted</th><th style="padding:6px 10px">Deals logged</th><th style="padding:6px 10px">Your cut</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>` : '<div class="small faint">No studio links yet.</div>'}
     ${detail}
   </div>`;
+}
+function studioLogHtml(s, money) {
+  const rows = (s.log || []).map(e => `<tr style="border-top:1px solid var(--line)">
+    <td style="padding:7px 12px" class="small faint">${new Date(e.ts * 1000).toLocaleDateString()}</td>
+    <td style="padding:7px 10px" class="num">${money(e.amount)}</td>
+    <td style="padding:7px 10px" class="num">${e.pct}%</td>
+    <td style="padding:7px 10px;color:var(--green);font-weight:600" class="num">${money(e.cut)}</td>
+    <td style="padding:7px 10px" class="small">${esc(e.note || '')}</td>
+    <td style="padding:7px 12px;text-align:right"><button class="btn btn-q btn-sm" onclick="studioUnlog('${s.code}', ${e.id}, this)">Delete</button></td></tr>`).join('');
+  return `<div style="margin-top:16px"><b>Log a deal for ${esc(s.name)}</b>
+    <div class="row-gap" style="gap:8px;flex-wrap:wrap;margin:8px 0 10px">
+      <input id="sl-amt" type="number" min="0" step="0.01" placeholder="Deal amount ($)" style="width:150px;padding:7px 11px">
+      <input id="sl-note" placeholder="Game or note (optional)" maxlength="200" style="max-width:260px;padding:7px 11px">
+      <button class="btn btn-p btn-sm" onclick="studioLog('${s.code}', this)">Log deal</button>
+      <span class="small faint">You get ${s.pct}% of it.</span>
+    </div>
+    ${rows ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+      <thead><tr class="small faint"><th style="padding:6px 12px">Date</th><th style="padding:6px 10px">Deal</th><th style="padding:6px 10px">%</th><th style="padding:6px 10px">Your cut</th><th style="padding:6px 10px">Note</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>` : '<div class="small faint">No deals logged yet.</div>'}
+  </div>`;
+}
+async function studioLog(code, btn) {
+  const amount = parseFloat($('#sl-amt').value);
+  if (!(amount > 0)) return toast('Type the deal amount.', true);
+  await studioAct({action: 'log', code, amount, note: $('#sl-note').value.trim()}, btn);
+  toast('Deal logged');
+}
+async function studioUnlog(code, id, btn) {
+  if (!confirm('Delete this logged deal?')) return;
+  await studioAct({action: 'unlog', code, id}, btn);
 }
 async function studioAct(body, btn) {
   await busy(btn, async () => { S.adminStudios = await api('/api/admin/studios', body); render(); });
@@ -5399,7 +5425,7 @@ async function studioCreate(btn) {
 async function studioEdit(code, btn) {
   const s = (S.adminStudios?.studios || []).find(x => x.code === code); if (!s) return;
   const name = prompt('Studio name', s.name); if (name === null) return;
-  const pct = prompt('Your % of their commission', s.pct); if (pct === null) return;
+  const pct = prompt('Your % of each deal (deals you already logged keep their old %)', s.pct); if (pct === null) return;
   await studioAct({action: 'update', code, name: name.trim(), pct: Number(pct)}, btn);
 }
 async function studioDelete(code, name, btn) {

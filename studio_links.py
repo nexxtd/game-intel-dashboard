@@ -103,6 +103,35 @@ def delete(code: str) -> None:
             auth._udb().execute("DELETE FROM app_kv WHERE key=?", (f"{_MEMBER}{uid}",))
 
 
+def log_commission(code: str, amount, note: str = "") -> dict:
+    """Admin: record a deal a studio paid out on. Your cut is the studio's % of it, fixed when logged."""
+    try:
+        amount = round(float(amount), 2)
+    except (TypeError, ValueError):
+        raise ValueError("Deal amount must be a number.")
+    if amount <= 0:
+        raise ValueError("Deal amount must be more than 0.")
+    links = _load()
+    link = next((l for l in links if l.get("code") == (code or "").upper()), None)
+    if not link:
+        raise ValueError("That studio link doesn't exist.")
+    log = link.setdefault("log", [])
+    entry = {"id": max([e["id"] for e in log] or [0]) + 1, "amount": amount, "pct": link["pct"],
+             "cut": round(amount * float(link["pct"]) / 100, 2), "note": str(note or "").strip()[:200],
+             "ts": int(time.time())}
+    log.append(entry)
+    _store(links)
+    return entry
+
+
+def delete_log(code: str, entry_id: int) -> None:
+    links = _load()
+    link = next((l for l in links if l.get("code") == (code or "").upper()), None)
+    if link:
+        link["log"] = [e for e in link.get("log", []) if e.get("id") != int(entry_id)]
+        _store(links)
+
+
 def members_map() -> dict[int, str]:
     rows = auth._udb().execute("SELECT key, value FROM app_kv WHERE key LIKE ?", (_MEMBER + "%",)).fetchall()
     out = {}
