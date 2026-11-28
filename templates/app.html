@@ -4802,12 +4802,12 @@ async function _netGet(url, raw) {
   const _lo = logout;
   logout = async function () {
     try { Object.keys(localStorage).filter(k => k.startsWith(SWR_PREFIX) || k === SWR_UID).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-    try { if (window.caches) await caches.delete('dashy-shell-v1'); } catch (e) {}
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('dashy-shell-')).map(k => caches.delete(k))); } } catch (e) {}
     return _lo();
   };
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') {
-  addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+  addEventListener('load', () => navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
 {
   const _mc = markContacted;
