@@ -70,6 +70,12 @@ NEEDS = {
     ("GET", "/api/find_discord"): "elite", ("POST", "/api/find_discord"): "elite",
     ("POST", "/api/discord/send"): "elite",
 }
+# What people with no plan can still use: a few games on Find (api_games limits them), and the basics
+FREE_OK = {("GET", "/api/games"), ("GET", "/api/icons"), ("GET", "/api/status"), ("GET", "/api/views"),
+           ("GET", "/api/settings")}
+FREE_GAMES = 5
+FREE_REFRESH_S = 6 * 3600   # the free games change every 6 hours
+
 # Signed-in paths that never need a plan (account, billing, the page's own housekeeping)
 FREE_PREFIXES = ("/api/auth/", "/api/billing", "/api/track", "/api/public/")
 
@@ -125,13 +131,28 @@ def _state(user: dict, rec: dict, now: float) -> dict:
         out = {"plan": rec["plan"], "rank": RANK[rec["plan"]], "until": int(rec["until"]), "source": rec.get("source"),
                "cancelled": bool(rec.get("cancel_at_end") or rec.get("ended")), "sub": bool(rec.get("sub"))}
     else:
-        start = max(int(user.get("created_ts") or 0), LAUNCH_TS)
+        # the trial starts when the person claims it (one per account), not when the account is made
+        start = int(rec.get("trial_start") or 0)
         t_end = start + TRIAL_DAYS * 86400
-        if t_end > now:
+        if start and t_end > now:
             out = {"plan": "elite", "rank": RANK["elite"], "until": t_end, "source": "trial", "trial": True}
-        elif rec.get("plan") in PLANS:
-            out["expired_plan"] = rec["plan"]
+        else:
+            if rec.get("plan") in PLANS:
+                out["expired_plan"] = rec["plan"]
+            out["trial_available"] = not start
+            out["trial_ended"] = t_end if start else 0
     return out
+
+
+def claim_trial(uid: int) -> dict:
+    rec = _rec(uid)
+    if rec.get("trial_start"):
+        raise ValueError("You've already used your free trial.")
+    if rec.get("plan") in PLANS and rec.get("until", 0) > time.time():
+        raise ValueError("You already have a plan.")
+    rec["trial_start"] = int(time.time())
+    _save(uid, rec)
+    return rec
 
 
 def plans_for(users: list[dict]) -> dict[int, dict]:
@@ -152,13 +173,13 @@ def has_live_sub(uid: int) -> bool:
 
 
 def needed_for(method: str, path: str) -> str | None:
-    if path.startswith(FREE_PREFIXES):
+    if path.startswith(FREE_PREFIXES) or (method, path) in FREE_OK:
         return None
     return NEEDS.get((method, path), "scout")
 
 
 def public_plans() -> dict:
-    return {"plans": PLANS, "trial_days": TRIAL_DAYS, "scout_pipeline_max": SCOUT_PIPELINE_MAX,
+    return {"plans": PLANS, "trial_days": TRIAL_DAYS, "free_games": FREE_GAMES, "free_refresh_h": FREE_REFRESH_S // 3600, "scout_pipeline_max": SCOUT_PIPELINE_MAX,
             "card": False, "paypal": bool(_paypal_creds())}   # PayPal only for now
 
 
@@ -166,7 +187,7 @@ def set_manual(uid: int, plan: str | None, days: int) -> dict:
     """Admin: give a plan for N days (plan None / days 0 removes it)."""
     rec = _rec(uid)
     if not plan or days <= 0:
-        rec = {k: v for k, v in rec.items() if k in ("customer",)}
+        rec = {k: v for k, v in rec.items() if k in ("customer", "trial_start")}
     else:
         if plan not in PLANS:
             raise ValueError("Unknown plan")
@@ -390,6 +411,8 @@ def _apply_new(uid: int, source: str, sub_id: str, plan: str, period_end: int, c
            "checked": time.time(), "started": int(time.time())}
     if customer or old.get("customer"):
         rec["customer"] = customer or old.get("customer")
+    if old.get("trial_start"):
+        rec["trial_start"] = old["trial_start"]
     _save(uid, rec)
     return rec
 

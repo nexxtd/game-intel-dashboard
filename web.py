@@ -3,6 +3,7 @@ import asyncio
 import gzip
 import json
 import os
+import random
 import re
 import time
 from urllib.parse import quote
@@ -138,6 +139,10 @@ async def api_games(request: web.Request) -> web.Response:
             rule = sniper.custom_rule({})
     elif view not in sniper.VIEWS:
         view = "rare"
+    user = request.get("user") or {}
+    free = user.get("role") != "admin" and (await _in_thread(billing.plan_of, user))["rank"] == 0
+    if free:   # no plan: the default view only, a few games that change every few hours
+        view, rule = "rare", None
     if rule is None:
         mine = (await _in_thread(_personal_views, request.get("user"))).get(view)
         if mine:
@@ -145,6 +150,8 @@ async def api_games(request: web.Request) -> web.Response:
 
     sort = request.query.get("sort", "").strip().lower() or None
     if sort not in sniper.SORT_KEYS:
+        sort = None
+    if free:
         sort = None
     effective_sort = sort or (rule or sniper.VIEW_RULES[view])["sort"]
 
@@ -199,6 +206,14 @@ async def api_games(request: web.Request) -> web.Response:
             continue
         qualifying.append((item, lead))
 
+    free_info = None
+    if free:
+        window = int(time.time() // billing.FREE_REFRESH_S)
+        top = qualifying[:40]
+        keep = set(random.Random(window).sample(range(len(top)), min(billing.FREE_GAMES, len(top))))
+        qualifying = [q for i, q in enumerate(top) if i in keep]
+        page, page_size = 1, billing.FREE_GAMES
+        free_info = {"limit": billing.FREE_GAMES, "next_refresh": (window + 1) * billing.FREE_REFRESH_S}
     total_qualifying = len(qualifying)
     total_pages = (total_qualifying + page_size - 1) // page_size if total_qualifying else 1
     if total_pages > 0 and page > total_pages:
@@ -252,7 +267,8 @@ async def api_games(request: web.Request) -> web.Response:
         "total_qualifying": total_qualifying,
         "page": page,
         "total_pages": total_pages,
-        "pool_size": len(games)
+        "pool_size": len(games),
+        "free": free_info,
     })
 
 
@@ -2241,7 +2257,8 @@ async def _auth_middleware(request: web.Request, handler):
                 p = billing.plan_of(user)
             if p["rank"] < billing.RANK[need]:
                 msg = (f"That needs the {billing.PLANS[need]['name']} plan." if p.get("plan")
-                       else "Your free trial has ended. Pick a plan to keep using Dashy.")
+                       else "Start your free trial or pick a plan to use that." if p.get("trial_available")
+                       else "Your free trial has ended. Pick a plan to use that.")
                 return web.json_response({"error": msg, "need_plan": need, "plan": p}, status=402,
                                          headers={"Cache-Control": "no-store"})
         if is_api and path != "/api/track":   # click logging doesn't need the latest team data
@@ -3065,6 +3082,15 @@ async def api_billing_paypal_return(request: web.Request) -> web.Response:
     raise web.HTTPFound(to)
 
 
+async def api_billing_trial(request: web.Request) -> web.Response:
+    user = request["user"]
+    try:
+        await _in_thread(billing.claim_trial, int(user["id"]))
+    except ValueError as e:
+        return _no_store({"error": str(e)}, 400)
+    return _no_store({"ok": True, "me": await _in_thread(billing.plan_of, user)})
+
+
 async def api_billing_cancel(request: web.Request) -> web.Response:
     user = request["user"]
     try:
@@ -3199,6 +3225,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/billing/checkout", api_billing_checkout)
     app.router.add_get("/api/billing/paypal/return", api_billing_paypal_return)
     app.router.add_post("/api/billing/cancel", api_billing_cancel)
+    app.router.add_post("/api/billing/trial", api_billing_trial)
     app.router.add_post("/api/admin/plan", api_admin_plan)
     app.router.add_get("/api/admin/studios", api_admin_studios)
     app.router.add_post("/api/admin/studios", api_admin_studios)

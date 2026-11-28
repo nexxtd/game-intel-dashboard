@@ -3157,7 +3157,7 @@ navBtn = function ([k, l, i]) {
 };
 navHtml = function (full = true) {
   const main = NAV.map(navBtn).join('');
-  const set = navBtn(['settings', 'Settings', 'gear']);
+  const set = (S.user && S.user.role !== 'admin' ? navBtn(['plans', 'Plans', 'star']) : '') + navBtn(['settings', 'Settings', 'gear']);
   return full ? `<button class="search-btn" onclick="openSearch()">${ic('find', 15)}Search games<kbd>Ctrl K</kbd></button>${main}<div class="nav-divider"></div>${set}` : main + set;
 };
 
@@ -3438,6 +3438,7 @@ function renderMobDrawer() {
       <button class="mob-tile" onclick="closeMobMenu();openSearch()">${ic('find')}<span>Search</span></button>
       <button class="mob-tile" onclick="closeMobMenu();scanNow(this)">${ic('refresh')}<span>Scan Roblox</span></button>
       ${tile('deals', 'Deals', 'deal')}
+      ${adm ? '' : tile('plans', 'Plans', 'star')}
       ${tile('settings', 'Settings', 'gear')}
       ${adm ? tile('admin', 'Admin', 'shield') : ''}
     </div>
@@ -3992,6 +3993,7 @@ async function loadUser() {
     renderUserCard();
     showTosModalIfNeeded();
     render();
+    setTimeout(() => { if (typeof maybePlansPopup === 'function') maybePlansPopup(); }, 400);
   } catch {}
 }
 
@@ -5213,14 +5215,14 @@ function planShort(p) {
   if (!p) return '';
   if (p.admin) return 'admin';
   if (p.trial) return 'Elite trial · ' + daysLeftN(p.until) + 'd left';
-  if (!p.plan) return 'no plan';
+  if (!p.plan) return p.trial_available ? 'Free · claim your trial' : 'Free plan';
   return PLAN_NAMES[p.plan] + (p.source === 'admin' ? ' (free)' : '');
 }
 function planPill(p) {
   if (!p) return '<span class="faint">—</span>';
   if (p.admin) return '<span class="pill a">Admin</span>';
   if (p.trial) return `<span class="pill" title="Free trial until ${fmtDateShort(p.until)}">Trial · ${daysLeftN(p.until)}d</span>`;
-  if (!p.plan) return '<span class="pill r">No plan</span>';
+  if (!p.plan) return p.trial_available ? '<span class="pill">Free · trial not claimed</span>' : '<span class="pill r">Free · trial used</span>';
   const free = p.source === 'admin';
   return `<span class="pill ${free ? 'v' : 'g'}" title="${free ? 'Free, given by an admin' : 'Paid through PayPal'} · until ${fmtDateShort(p.until)}">${PLAN_NAMES[p.plan]}${free ? ' · free' : ''}</span>`;
 }
@@ -5238,7 +5240,8 @@ function pPlans() {
   let status;
   if (me.admin) status = "You're an admin, so you have every feature.";
   else if (me.trial) status = `You're on the free Elite trial: <b>${daysLeftN(me.until)} days left</b>. Paying for a plan ends the trial and starts that plan.`;
-  else if (!me.plan) status = '<b>Your free trial has ended.</b> Pick a plan to keep using Dashy.';
+  else if (!me.plan && me.trial_available) status = `You're on the free plan: ${B.free_games} games on Find, new ones every ${B.free_refresh_h} hours. <button class="btn btn-p btn-sm" style="margin-left:8px" onclick="claimTrial(this)">Start my ${B.trial_days}-day free trial</button>`;
+  else if (!me.plan) status = `<b>Your free trial has ended.</b> You're on the free plan: ${B.free_games} games on Find, new ones every ${B.free_refresh_h} hours. Pick a plan for everything.`;
   else if (me.source === 'admin') status = `You have <b>${PLAN_NAMES[me.plan]}</b> for free until ${until}.`;
   else if (me.cancelled) status = `You have <b>${PLAN_NAMES[me.plan]}</b> until ${until}. It won't renew.`;
   else status = `You're on <b>${PLAN_NAMES[me.plan]}</b>. It renews around ${until}.`;
@@ -5259,7 +5262,7 @@ function pPlans() {
   }).join('');
   return hdr + `<div class="card" style="padding:14px 18px;margin-bottom:16px">${status}${S.user && S.user.studio ? ` <span class="small faint">· Member of ${esc(S.user.studio)}</span>` : ''}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${cards}</div>
-    <div class="small faint" style="margin-top:14px">New accounts get ${B.trial_days} days of Elite free. If you cancel, you keep your plan until the paid month ends.
+    <div class="small faint" style="margin-top:14px">Everyone can claim ${B.trial_days} days of Elite free, once. The timer starts when you claim it. If you cancel, you keep your plan until the paid month ends.
       ${paying ? `<button class="btn btn-q btn-sm" style="margin-left:8px" onclick="cancelPlan(this)">Cancel my plan</button>` : ''}</div>`;
 }
 async function choosePlan(k, btn) {
@@ -5274,10 +5277,75 @@ async function cancelPlan(btn) {
   });
 }
 
+function freeBanner() {
+  const me = S.user.plan || {}, nx = S.games && S.games.free && S.games.free.next_refresh;
+  const hrs = nx ? Math.max(1, Math.ceil((nx * 1000 - Date.now()) / 36e5)) : null;
+  return `<div class="card row-gap" style="padding:12px 16px;margin-bottom:14px;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div class="small">You're on the free plan: <b>5 games</b>${hrs ? `, new ones in about ${hrs} ${hrs === 1 ? 'hour' : 'hours'}` : ''}. Scouting, the pipeline and AI tools need a plan.</div>
+    <div class="row-gap" style="gap:6px">${me.trial_available ? `<button class="btn btn-p btn-sm" onclick="claimTrial(this)">Start free trial</button>` : ''}<button class="btn ${me.trial_available ? 'btn-s' : 'btn-p'} btn-sm" onclick="go('plans')">See plans</button></div>
+  </div>`;
+}
+
+// The plans pop-up: 'welcome' (trial not claimed yet), 'ended' (trial just ran out), 'upsell' (tried a paid feature)
+async function openPlansModal(kind) {
+  if (!S.billing) { try { S.billing = await api('/api/billing'); } catch (e) { return; } }
+  const B = S.billing, me = (S.user && S.user.plan) || B.me || {};
+  let m = document.getElementById('plans-modal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'plans-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(8,8,9,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px;overflow-y:auto';
+    m.onclick = e => { if (e.target === m) closePlansModal(); };
+    document.body.appendChild(m);
+  }
+  const title = kind === 'ended' ? 'Your free trial has ended' : kind === 'upsell' ? 'That needs a plan' : 'Plans are here';
+  const lead = kind === 'ended'
+    ? `Thanks for trying Dashy. You're now on the free plan: ${B.free_games} games on Find, new ones every ${B.free_refresh_h} hours. Pick a plan to keep everything.`
+    : me.trial_available
+      ? `Try everything free for ${B.trial_days} days. The timer starts when you claim it. After that you keep ${B.free_games} free games on Find, or pick a plan.`
+      : `Free accounts get ${B.free_games} games on Find. Pick a plan to unlock the rest.`;
+  const cards = Object.entries(B.plans).map(([k, p]) => `<div class="card" style="padding:14px 16px;display:grid;gap:6px;${p.popular ? 'border-color:rgb(var(--accent-rgb) / .45)' : ''}">
+      <div class="row-gap" style="justify-content:space-between"><b>${esc(p.name)}</b>${p.popular ? '<span class="pill a" style="font-size:10px">Most popular</span>' : ''}</div>
+      <div><span class="num" style="font-size:22px;font-weight:600">$${p.price}</span><span class="small faint"> / month</span></div>
+      <div class="small muted" style="min-height:34px">${esc(p.tagline)}</div>
+      ${B.paypal ? `<button class="btn btn-s btn-sm" onclick="choosePlan('${k}', this)">Get ${esc(p.name)}</button>` : ''}
+    </div>`).join('');
+  m.innerHTML = `<div class="card" style="max-width:720px;width:100%;padding:24px 26px;display:grid;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.8)">
+    <div class="row-gap" style="justify-content:space-between"><h2 style="font-size:20px;margin:0">${title}</h2><button class="btn btn-q btn-sm" onclick="closePlansModal()">${ic('x', 14)}</button></div>
+    <p class="small muted" style="margin:0;line-height:1.6">${lead}</p>
+    ${me.trial_available ? `<button class="btn btn-p" onclick="claimTrial(this)">Start my ${B.trial_days}-day free trial</button>` : ''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">${cards}</div>
+    <div class="row-gap" style="justify-content:space-between;flex-wrap:wrap">
+      <button class="link small" style="background:none;border:0;cursor:pointer" onclick="closePlansModal();go('plans')">Compare every feature</button>
+      <button class="btn btn-q btn-sm" onclick="closePlansModal()">${me.trial_available ? 'Not now' : 'Keep the free plan'}</button>
+    </div>
+  </div>`;
+}
+function closePlansModal() { document.getElementById('plans-modal')?.remove(); }
+async function claimTrial(btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/billing/trial', {});
+    S.user.plan = r.me; if (S.billing) S.billing.me = r.me;
+    closePlansModal(); toast('Your 7-day free trial has started');
+    setTimeout(() => location.reload(), 700);
+  });
+}
+function maybePlansPopup() {
+  const u = S.user, p = u && u.plan;
+  if (!u || u.role === 'admin' || !p || p.plan) return;
+  if (p.trial_available) {
+    try { if (sessionStorage.getItem('plansPopup')) return; sessionStorage.setItem('plansPopup', '1'); } catch (e) {}
+    openPlansModal('welcome');
+  } else if (p.trial_ended) {
+    const k = 'trialEndedSeen:' + u.id;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+    openPlansModal('ended');
+  }
+}
+
 // A request the plan doesn't cover: send people with no plan to Plans, tell the rest which plan it needs
 function onPlanNeeded(j) {
   if (j && j.plan && S.user) S.user.plan = j.plan;
-  if (planLocked()) { if (S.page !== 'plans') go('plans'); return; }
+  if (planLocked()) { openPlansModal('upsell'); return; }
   const now = Date.now();
   if (!S._planToastTs || now - S._planToastTs > 4000) { S._planToastTs = now; toast((j && j.error) || "Your plan doesn't include that.", true); }
 }
@@ -5447,9 +5515,13 @@ async function studioDelete(code, name, btn) {
   };
   const _rP = render;
   render = function () {
-    if (planLocked() && !['plans', 'settings'].includes(S.page)) { S.page = 'plans'; if (location.hash.slice(1) !== 'plans') location.hash = 'plans'; if (!S.billing) loadPlans(); }
+    if (planLocked() && !['find', 'plans', 'settings'].includes(S.page)) {
+      S.page = 'find'; S.dtab = 'find'; if (location.hash.slice(1) !== 'find') location.hash = 'find';
+      if (typeof loadGames === 'function') loadGames(1);
+    }
     _rP();
     if (S.page === 'plans') { $('#page').innerHTML = pPlans(); }
+    else if (S.page === 'find' && planLocked()) { const pg = $('#page'); if (pg) pg.insertAdjacentHTML('afterbegin', freeBanner()); }
   };
   window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'plans' && S.page !== 'plans') go('plans'); });
   const q = new URLSearchParams(location.search);
