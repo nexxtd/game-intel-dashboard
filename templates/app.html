@@ -4557,7 +4557,7 @@ navBtn = function ([k, l, i]) {
 };
 navHtml = function (full = true) {
   const main = NAV6.map(navBtn).join('');
-  return full ? main : main + '<button class="nav ' + (['admin', 'settings', 'claude'].includes(S.page) ? 'on' : '') + '" onclick="toggleMobMenu()">' + ic('menu') + '<span>More</span></button>';
+  return full ? main + navBtn(['plans', 'Plans', 'star']) : main + '<button class="nav ' + (['admin', 'settings', 'claude'].includes(S.page) ? 'on' : '') + '" onclick="toggleMobMenu()">' + ic('menu') + '<span>More</span></button>';
 };
 // profile card = the way into Settings / Admin / sign out
 renderUserCard = function () {
