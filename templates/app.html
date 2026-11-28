@@ -3000,7 +3000,7 @@ function studiosCard(X) {
 function pSettings() {
   const X = S.settings, isAdm = S.user && S.user.role === 'admin';
   const tab = (S.showDiscordTutorial || location.search.includes('tutorial=connect')) ? 'account' : (S.setTab || 'account');
-  const tabs = [['account', 'Account'], ['theme', 'Theme'], ['outreach', 'Outreach & AI'], ['scanner', 'Scanner & Alerts'], ['advanced', 'Advanced']];
+  const tabs = [['account', 'Account'], ['plans', 'Plans'], ['theme', 'Theme'], ['outreach', 'Outreach & AI'], ['scanner', 'Scanner & Alerts'], ['advanced', 'Advanced']];
   if (isAdm) tabs.push(['team', 'Team']);
   const tabBar = `<div class="dtabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="S.setTab='${k}';render()">${l}</button>`).join('')}</div>`;
   const hdr = `<div class="page-h"><div><h1>Settings</h1><p>Manage your account, outreach script, scanner filters, and team access.</p></div>
@@ -3010,6 +3010,8 @@ function pSettings() {
   if (tab === 'account') {
     body = accountCard() + tourCard() + resetCard()
       + `<div class="home-foot"><a class="link" href="/classic">Open classic sniper dashboard →</a><a class="link" href="/tos" target="_blank">Terms of Service ↗</a></div>`;
+  } else if (tab === 'plans') {
+    body = pPlans().replace(/^<div class="page-h">[\s\S]*?<\/div><\/div>/, '');
   } else if (tab === 'theme') {
     body = themeCard() + animCard();
   } else if (tab === 'team') {
@@ -3157,7 +3159,7 @@ navBtn = function ([k, l, i]) {
 };
 navHtml = function (full = true) {
   const main = NAV.map(navBtn).join('');
-  const set = (S.user && S.user.role !== 'admin' ? navBtn(['plans', 'Plans', 'star']) : '') + navBtn(['settings', 'Settings', 'gear']);
+  const set = navBtn(['plans', 'Plans', 'star']) + navBtn(['settings', 'Settings', 'gear']);
   return full ? `<button class="search-btn" onclick="openSearch()">${ic('find', 15)}Search games<kbd>Ctrl K</kbd></button>${main}<div class="nav-divider"></div>${set}` : main + set;
 };
 
@@ -3438,7 +3440,7 @@ function renderMobDrawer() {
       <button class="mob-tile" onclick="closeMobMenu();openSearch()">${ic('find')}<span>Search</span></button>
       <button class="mob-tile" onclick="closeMobMenu();scanNow(this)">${ic('refresh')}<span>Scan Roblox</span></button>
       ${tile('deals', 'Deals', 'deal')}
-      ${adm ? '' : tile('plans', 'Plans', 'star')}
+      ${tile('plans', 'Plans', 'star')}
       ${tile('settings', 'Settings', 'gear')}
       ${adm ? tile('admin', 'Admin', 'shield') : ''}
     </div>
@@ -5234,7 +5236,7 @@ async function loadPlans() {
 function pPlans() {
   const hdr = `<div class="page-h"><div><h1>Plans</h1><p>Pick what you need. Payments go through PayPal, and you can cancel any time.</p></div></div>`;
   const B = S.billing;
-  if (!B) { loadPlans(); return hdr + skel('rows'); }
+  if (!B) { if (!S._plansLoading) { S._plansLoading = true; loadPlans().finally(() => { S._plansLoading = false; if (S.page === 'settings') render(); }); } return hdr + skel('rows'); }
   const me = B.me || {};
   const until = me.until ? new Date(me.until * 1000).toLocaleDateString() : '';
   let status;
