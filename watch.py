@@ -129,59 +129,86 @@ async def cycle(rbx) -> dict:
         except Exception as e:
             print("watch discover error:", e)
         # 2. Re-check everything we follow
-        cur = DB.execute("SELECT * FROM watchlist WHERE status='watching'")
-        cols = [c[0] for c in cur.description]
-        rows = {r[0]: dict(zip(cols, r)) for r in cur.fetchall()}
-        ids = list(rows)
-        now = int(time.time())
-        if not picker.STATE["trained_ts"]:
-            picker.train()
-        snaps = []
-        for i in range(0, len(ids), 300):
-            fresh = await rbx.games(ids[i:i + 300])
-            chunk_updates = []
-            breakouts = []
-            for g in fresh:
-                uid = g.get("id")
-                row = rows.get(uid)
-                if not row:
-                    continue
-                ccu, visits = g.get("playing") or 0, g.get("visits") or 0
-                snaps.append((uid, now, ccu, visits))
-                gr = _growth_24h(uid, ccu)
-                score = picker.score(g)["ai_score"]
-                peak = max(row["peak_ccu"] or 0, ccu)
-                why = _breakout(row, g, gr, score)
-                if why:
-                    DB.execute("UPDATE watchlist SET status='breakout', breakout_ts=?, breakout_reason=?, last_ccu=?, "
-                               "last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, name=? WHERE universe_id=?",
-                               (now, why, ccu, visits, peak, now, gr, score, g.get("name"), uid))
-                    db.save_games_cache([g])
-                    db.upsert_lead(uid, g.get("name"), max(score, 60))
-                    STATE["new_breakouts"] += 1
-                    breakouts.append((row, g, why, score))
-                    continue
-                stale = now - (row["added_ts"] or now) > DROP_AFTER_DAYS * 86400 and peak <= (row["base_ccu"] or 0) * 1.2
-                too_old = (_age(g.get("created") or "") or 0) > MAX_AGE_DAYS + 30
-                dead = ccu < 5
-                status = "dropped" if (stale or too_old or dead or visits > config.MAX_VISITS) else "watching"
-                chunk_updates.append((ccu, visits, peak, now, gr, score, status, g.get("name"), uid))
-            if chunk_updates:
-                DB.executemany(
-                    "UPDATE watchlist SET last_ccu=?, last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, "
-                    "status=?, name=? WHERE universe_id=?",
-                    chunk_updates,
-                )
-            for row, g, why, score in breakouts:
-                await _notify(row, g, why, score)
-            await asyncio.sleep(0.5)
-        db.batch_snapshot(snaps)
-        DB.commit()
-        STATE["checked"] = len(snaps)
+        STATE["checked"] = await _check(rbx, "SELECT * FROM watchlist WHERE status='watching'")
         STATE["last_error"] = ""
     except Exception as e:
         STATE["last_error"] = str(e)
         print("watch cycle error:", e)
+    finally:
+        STATE["running"] = False
+        STATE["last_ts"] = int(time.time())
+    return STATE
+
+
+async def _check(rbx, query: str, args: tuple = ()) -> int:
+    """Re-fetch the watched games the query selects, record snapshots, and flag breakouts / drops."""
+    import picker
+    cur = DB.execute(query, args)
+    cols = [c[0] for c in cur.description]
+    rows = {r[0]: dict(zip(cols, r)) for r in cur.fetchall()}
+    ids = list(rows)
+    now = int(time.time())
+    if not picker.STATE["trained_ts"]:
+        picker.train()
+    snaps = []
+    for i in range(0, len(ids), 300):
+        fresh = await rbx.games(ids[i:i + 300])
+        chunk_updates = []
+        breakouts = []
+        for g in fresh:
+            uid = g.get("id")
+            row = rows.get(uid)
+            if not row:
+                continue
+            ccu, visits = g.get("playing") or 0, g.get("visits") or 0
+            snaps.append((uid, now, ccu, visits))
+            gr = _growth_24h(uid, ccu)
+            score = picker.score(g)["ai_score"]
+            peak = max(row["peak_ccu"] or 0, ccu)
+            why = _breakout(row, g, gr, score)
+            if why:
+                DB.execute("UPDATE watchlist SET status='breakout', breakout_ts=?, breakout_reason=?, last_ccu=?, "
+                           "last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, name=? WHERE universe_id=?",
+                           (now, why, ccu, visits, peak, now, gr, score, g.get("name"), uid))
+                db.save_games_cache([g])
+                db.upsert_lead(uid, g.get("name"), max(score, 60))
+                STATE["new_breakouts"] += 1
+                breakouts.append((row, g, why, score))
+                continue
+            stale = now - (row["added_ts"] or now) > DROP_AFTER_DAYS * 86400 and peak <= (row["base_ccu"] or 0) * 1.2
+            too_old = (_age(g.get("created") or "") or 0) > MAX_AGE_DAYS + 30
+            dead = ccu < 5
+            status = "dropped" if (stale or too_old or dead or visits > config.MAX_VISITS) else "watching"
+            chunk_updates.append((ccu, visits, peak, now, gr, score, status, g.get("name"), uid))
+        if chunk_updates:
+            DB.executemany(
+                "UPDATE watchlist SET last_ccu=?, last_visits=?, peak_ccu=?, last_ts=?, growth_24h=?, ai_score=?, "
+                "status=?, name=? WHERE universe_id=?",
+                chunk_updates,
+            )
+        for row, g, why, score in breakouts:
+            await _notify(row, g, why, score)
+        await asyncio.sleep(0.5)
+    db.batch_snapshot(snaps)
+    DB.commit()
+    return len(snaps)
+
+
+async def recheck(rbx, limit: int = 150) -> dict:
+    """A slice of the watchlist (the games checked longest ago), small enough to ride along with each
+    5-minute scan on Vercel, where the 10-minute loop below never runs: ~1500 games cycle every ~50 min,
+    and the scan already finds new young games (sniper calls consider())."""
+    if STATE["running"]:
+        return STATE
+    STATE["running"] = True
+    STATE["new_breakouts"] = 0
+    try:
+        STATE["checked"] = await _check(rbx, "SELECT * FROM watchlist WHERE status='watching' "
+                                             "ORDER BY COALESCE(last_ts, 0) ASC LIMIT ?", (int(limit),))
+        STATE["last_error"] = ""
+    except Exception as e:
+        STATE["last_error"] = str(e)
+        print("watch recheck error:", e)
     finally:
         STATE["running"] = False
         STATE["last_ts"] = int(time.time())

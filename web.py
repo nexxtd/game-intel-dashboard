@@ -479,6 +479,12 @@ async def api_scan(request: web.Request) -> web.Response:
     finally:
         state["_auto_scan"] = False
     db.set_setting("last_auto_scan_ts", str(int(time.time())))
+    try:   # send new leads and watchlist/breakout changes to the other copies now
+        import shared
+        if shared.enabled():
+            await asyncio.to_thread(shared.flush)
+    except Exception as e:
+        print("scan flush failed:", e)
     added = state.get("last_added", 0)
     new_games = state.get("last_new_games", 0)
     total_leads = len(db.leads())

@@ -173,6 +173,13 @@ async def run_scan(limit=8, only_new=True, fresh=False):
             except Exception as e:  # noqa: BLE001
                 print("scan refresh timeout/error:", e)
             state["last_new_games"] = sum(1 for g in (sniper._cache.get("games") or []) if g.get("id") not in before)
+            # Breakouts: re-check the watchlist games checked longest ago. On Vercel this is the only thing
+            # that updates them (watch.loop only runs on the PC). 150 keeps the scan under Roblox's ~500/min.
+            try:
+                import watch
+                await asyncio.wait_for(watch.recheck(rbx, limit=150), timeout=12.0)
+            except Exception as e:  # noqa: BLE001
+                print("watch recheck during scan failed:", e)
         games = await sniper.pool(rbx, max_age=60)
         state["pool_size"] = len(games)
         sniper.progress(76, "Matching games to your views", f"{len(games):,} qualifying games in the pool")

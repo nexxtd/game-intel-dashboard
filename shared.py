@@ -35,6 +35,7 @@ TABLES = {
     "settings": ("key",),
     "analytics_packs": ("id",),   # owner analytics: pack list here, the image bytes in Turso's analytics_blob
     "analytics_files": ("id",),
+    "watchlist": ("universe_id",),   # breakouts found on any copy (or the PC) show on every copy
 }
 # Only team-wide settings travel. Secrets, the trained model and per-server state stay local.
 _SETTINGS_SHARED = "({r}.key LIKE 'cfg:%' OR {r}.key IN ('alert_views', 'views_json'))"
