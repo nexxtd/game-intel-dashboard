@@ -521,6 +521,22 @@ async def api_scan_deep(request: web.Request) -> web.Response:
     return _no_store(st)
 
 
+async def api_admin_deep_scan(request: web.Request) -> web.Response:
+    """Admin button: start the GitHub deep scan now."""
+    import scan_share
+    st = await asyncio.to_thread(scan_share.get_status, "deep")
+    if st.get("active") and time.time() - st.get("ts", 0) < 180:
+        return _no_store({"error": "A deep scan is already running."}, 409)
+    res = await asyncio.to_thread(scan_share.dispatch_deep)
+    if res == "no token":
+        return _no_store({"error": "Add GITHUB_DISPATCH_TOKEN to Vercel's environment variables first "
+                                   "(a fine-grained GitHub token with Actions: read and write on this repo)."}, 400)
+    if not res.startswith("dispatched"):
+        return _no_store({"error": f"GitHub didn't start it: {res}"}, 502)
+    _DEEP_STATUS[0] = 0.0
+    return _no_store({"ok": True, "message": "Deep scan started on GitHub. It shows on Home within a minute."})
+
+
 async def api_scan_progress(request: web.Request) -> web.Response:
     """Where the running manual scan is (the scan bar polls this). On Vercel another instance may run the
     scan, so active=False here only means this copy isn't scanning; the bar then estimates on its own."""
@@ -2311,6 +2327,7 @@ _ADMIN_ONLY = {
     ("GET", "/api/admin/invite"), ("POST", "/api/admin/invite"), ("GET", "/api/admin/users"), ("POST", "/api/admin/users"),
     ("GET", "/api/admin/dashboard"), ("GET", "/api/admin/user_detail"),
     ("GET", "/api/admin/studios"), ("POST", "/api/admin/studios"), ("POST", "/api/admin/plan"),
+    ("POST", "/api/admin/deep_scan"),
 }
 
 
@@ -3411,6 +3428,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/scan", api_scan)
     app.router.add_get("/api/scan/progress", api_scan_progress)
     app.router.add_get("/api/scan/deep", api_scan_deep)
+    app.router.add_post("/api/admin/deep_scan", api_admin_deep_scan)
     app.router.add_get("/api/leads", api_leads)
     app.router.add_post("/api/lead/status", api_update_lead)
     app.router.add_post("/api/leads/delete", api_delete_lead)

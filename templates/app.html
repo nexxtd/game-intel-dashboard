@@ -4398,6 +4398,13 @@ function fmtDateShort(ts) {
   return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
 }
 
+async function startDeepScan(btn) {
+  await busy(btn, async () => {
+    const r = await api('/api/admin/deep_scan', {});
+    toast(r.message || 'Deep scan started');
+    setTimeout(pollDeep, 45000);
+  });
+}
 function pAdmin() {
   if (!S.user || S.user.role !== 'admin') {
     return `<div class="empty"><b>Admin access only</b>Only team administrators can view the Admin Dashboard.</div>`;
@@ -4455,6 +4462,7 @@ function pAdmin() {
   return `<div class="page-h">
       <div><h1>Admin</h1><p class="faint">Click any scout below to see every game they contacted, their DM logs, pipeline notes, offers, and deals. <a class="link" href="/tos" target="_blank">View Terms of Service ↗</a></p></div>
       <div class="row-gap">
+        <button class="btn btn-p btn-sm" onclick="startDeepScan(this)" title="Run the deep scan on GitHub now (about 15 minutes)">${ic('find', 14)}Run deep scan</button>
         <button class="btn btn-s btn-sm" onclick="loadAdminDashboard()">${ic('refresh', 14)}Refresh stats</button>
         <button class="btn btn-q btn-sm" onclick="go('settings')">Invite Code &amp; Settings</button>
       </div>

@@ -183,7 +183,15 @@ def maybe_dispatch_deep(every_s: int = 7 * 3600) -> str:
     last = max(int(deep.get("started") or 0), int(sent.get("at") or 0))
     if now - last < every_s:
         return "recent"
-    set_status("deep_dispatch", at=now)   # before the call, so two copies don't both send it
+    return dispatch_deep()
+
+
+def dispatch_deep() -> str:
+    """Start deep-scan.yml on GitHub now (admin button, or maybe_dispatch_deep)."""
+    token = (os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
+    if not token:
+        return "no token"
+    set_status("deep_dispatch", at=int(time.time()))   # before the call, so two copies don't both send it
     repo = os.environ.get("GITHUB_REPO") or "nexxtd/game-intel-dashboard"
     req = urllib.request.Request(
         f"https://api.github.com/repos/{repo}/actions/workflows/deep-scan.yml/dispatches",
