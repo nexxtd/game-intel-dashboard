@@ -5636,10 +5636,20 @@ function maybePlansPopup() {
 }
 
 // A request the plan doesn't cover: send people with no plan to Plans, tell the rest which plan it needs
+// Only for something the person just did: background polls (board, watchlist, auto scan) also get 402s,
+// and used to pop the plans window over and over while nobody touched anything.
+let _lastInputTs = 0;
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { _lastInputTs = Date.now(); }, true));
 function onPlanNeeded(j) {
   if (j && j.plan && S.user) S.user.plan = j.plan;
-  if (planLocked()) { openPlansModal('upsell'); return; }
   const now = Date.now();
+  if (now - _lastInputTs > 2500) return;                 // not caused by a click or key press
+  if (planLocked()) {
+    if (document.getElementById('plans-modal')) return;  // already open
+    if (S._planModalTs && now - S._planModalTs < 60000) return;   // just closed it: don't nag
+    S._planModalTs = now;
+    openPlansModal('upsell'); return;
+  }
   if (!S._planToastTs || now - S._planToastTs > 4000) { S._planToastTs = now; toast((j && j.error) || "Your plan doesn't include that.", true); }
 }
 
