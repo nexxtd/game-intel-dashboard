@@ -295,11 +295,11 @@ class Roblox:
         return resolved_uid
 
     # ---------- data ----------
-    async def games(self, universe_ids: list[int], live_only: bool = False) -> list[dict]:
+    async def games(self, universe_ids: list[int], live_only: bool = False, cap: int = 300) -> list[dict]:
         if not universe_ids:
             return []
         # Roblox games endpoint limits universeIds to 50 max per request
-        ids_to_fetch = list(dict.fromkeys(int(u) for u in universe_ids if u))[:300]
+        ids_to_fetch = list(dict.fromkeys(int(u) for u in universe_ids if u))[:cap]
         chunks = [ids_to_fetch[i:i + 50] for i in range(0, len(ids_to_fetch), 50)]
         out = []
         found_ids = set()
@@ -315,7 +315,8 @@ class Roblox:
             else:
                 failed_ids.extend(c_ids)
             if idx < len(chunks) - 1:
-                await asyncio.sleep(0.12)
+                # Big scan batches go slower: 40 quick requests in a row trip Roblox's 429 limit
+                await asyncio.sleep(0.12 if len(chunks) <= 6 else 0.4)
 
         if live_only and not failed_ids:
             return out

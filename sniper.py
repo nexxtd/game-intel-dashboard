@@ -241,6 +241,7 @@ except Exception:
     _known_big_ids = set()
 
 EVALUATED_TTL_S = 180
+SCAN_FETCH_CAP = 400    # games looked up per refresh; Roblox's games endpoint allows ~500 universe IDs/min
 _evaluated_ts: dict[int, float] = {}
 _live_ts: dict[int, float] = {}
 _live_lock: asyncio.Lock | None = None
@@ -625,9 +626,14 @@ async def refresh_pool(rbx, force=False):
             chart_ids = await rbx.discover(force=True)
             fresh_chart = [uid for uid in chart_ids if not _is_skip_uid(uid, now)]
 
-        fetch_list = list(dict.fromkeys(fresh_chart + fresh_seen))[:250]
-        fresh_small = [uid for uid in dict.fromkeys(small_ids + small_seen) if not _is_skip_uid(uid, now) and uid not in fetch_list]
-        fetch_list += fresh_small[:150]
+        # Small-game hunt first (that's where the leads are; chart sorts are mostly 1M+ visit games),
+        # then search/chart results, then re-checks. games() used to cap this at 300, dropping most of it.
+        fresh_small = [uid for uid in dict.fromkeys(small_ids + small_seen) if not _is_skip_uid(uid, now)]
+        cand = list(dict.fromkeys(fresh_small + fresh_chart + fresh_seen))
+        # Never-checked first, then least recently checked, so each refresh covers new ground instead of
+        # re-checking the same top of the list (sorted() is stable, so priority order holds among ties)
+        cand.sort(key=lambda u: _evaluated_ts.get(u, 0.0))
+        fetch_list = cand[:SCAN_FETCH_CAP]
         if not fetch_list:
             # Recycle oldest seen candidates after 4h TTL
             stale_seen = sorted((uid for uid in seen_ids if uid not in _known_big_ids and not db.is_dismissed(uid)),
@@ -639,7 +645,7 @@ async def refresh_pool(rbx, force=False):
 
         _mark_evaluated(fetch_list, now)
 
-        games = await rbx.games(fetch_list)
+        games = await rbx.games(fetch_list, cap=SCAN_FETCH_CAP)
         if games:
             _mark_evaluated([g["id"] for g in games if g.get("id")], now)
             for g in games:
