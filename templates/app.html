@@ -4230,6 +4230,7 @@ async function loadUser() {
     S.user = d.user;
     renderUserCard();
     viewAsBar();
+    if (S.user.plan && S.user.plan.trial_just_started) setTimeout(() => toast('Your 7-day free trial has started. Everything is unlocked.'), 600);
     showTosModalIfNeeded();
     render();
     setTimeout(() => { if (typeof maybePlansPopup === 'function') maybePlansPopup(); }, 400);

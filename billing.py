@@ -164,6 +164,19 @@ def _state(user: dict, rec: dict, now: float) -> dict:
     return out
 
 
+def auto_trial(user: dict | None) -> dict:
+    """plan_of(), but someone who never had the trial gets it started right away (no claim button).
+    Admin previews of a free account stay free."""
+    p = plan_of(user)
+    if not user or user.get("role") == "admin" or p.get("preview") or not p.get("trial_available"):
+        return p
+    try:
+        claim_trial(int(user["id"]))
+    except ValueError:
+        return p
+    return {**plan_of(user), "trial_just_started": True}
+
+
 def claim_trial(uid: int) -> dict:
     rec = _rec(uid)
     if rec.get("trial_start"):

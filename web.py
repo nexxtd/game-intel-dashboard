@@ -2357,9 +2357,9 @@ async def _auth_middleware(request: web.Request, handler):
                                      headers={"Cache-Control": "no-store"})
         if is_api and user.get("role") != "admin" and (need := billing.needed_for(request.method, path)):
             if auth.shared_accounts():
-                p = await asyncio.get_running_loop().run_in_executor(None, billing.plan_of, user)
+                p = await asyncio.get_running_loop().run_in_executor(None, billing.auto_trial, user)
             else:
-                p = billing.plan_of(user)
+                p = billing.auto_trial(user)
             if p["rank"] < billing.RANK[need]:
                 msg = (f"That needs the {billing.PLANS[need]['name']} plan." if p.get("plan")
                        else "Start your free trial or pick a plan to use that." if p.get("trial_available")
@@ -2498,7 +2498,7 @@ async def api_auth_me(request: web.Request) -> web.Response:
         except Exception:
             user = {**user, "tos_accepted": False, "tos_ts": 0, "tos_version": auth.TOS_VERSION}
         try:
-            user["plan"] = await _in_thread(billing.plan_of, user)
+            user["plan"] = await _in_thread(billing.auto_trial, user)   # starts the 7-day trial on first sign-in
             s = await _in_thread(studio_links.studio_of, int(user["id"]))
             user["studio"] = s["name"] if s else None
         except Exception as e:
