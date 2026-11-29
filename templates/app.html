@@ -1411,6 +1411,38 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 @keyframes sbSpin { to { transform: rotate(360deg); } }
 @keyframes sbShine { from { background-position: -60% 0; } to { background-position: 160% 0; } }
 
+
+/* animated mini radar */
+#scanbar .sb-rad { width: 34px; height: 34px; border: 1px solid rgb(var(--accent-rgb) / .45); background: radial-gradient(circle, rgb(var(--accent-rgb) / .1), transparent 70%); box-shadow: 0 0 16px -4px rgb(var(--accent-rgb) / .5); }
+#scanbar .sb-rad::before, #scanbar .sb-rad::after { display: none; }
+#scanbar .sb-rad i { position: absolute; display: block; pointer-events: none; }
+#scanbar .sb-rad .r1 { inset: 22%; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .25); }
+#scanbar .sb-rad .r2 { inset: 0; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .6); animation: sbRing 2s ease-out infinite; }
+#scanbar .sb-rad .cx { left: 0; right: 0; top: 50%; height: 1px; background: rgb(var(--accent-rgb) / .18); }
+#scanbar .sb-rad .cy { top: 0; bottom: 0; left: 50%; width: 1px; background: rgb(var(--accent-rgb) / .18); }
+#scanbar .sb-rad .sw { inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 250deg, rgb(var(--accent-rgb) / .15) 300deg, rgb(var(--accent-rgb) / .85) 359deg, transparent 360deg); animation: sbSpin 2s linear infinite; }
+#scanbar .sb-rad .bl { width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--accent-hi); box-shadow: 0 0 6px var(--accent); opacity: 0; animation: sbBlip 2s linear infinite; }
+#scanbar .sb-rad .b1 { left: 72%; top: 30%; animation-delay: .25s; }
+#scanbar .sb-rad .b2 { left: 66%; top: 74%; animation-delay: .78s; }
+#scanbar .sb-rad .b3 { left: 26%; top: 60%; animation-delay: 1.38s; }
+#scanbar .sb-rad .ct { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--accent); animation: sbCore 1s ease-in-out infinite alternate; }
+@keyframes sbRing { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes sbBlip { 0% { opacity: 1; transform: scale(1.6); } 12% { opacity: .9; transform: scale(1); } 70% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes sbCore { to { transform: scale(1.6); opacity: .6; } }
+#scanbar.min .sb-rad { width: 20px; height: 20px; }
+#scanbar.min .sb-rad .r1, #scanbar.min .sb-rad .cx, #scanbar.min .sb-rad .cy { display: none; }
+#scanbar.done .sb-rad, #scanbar.err .sb-rad { background: var(--green); border-color: var(--green); box-shadow: 0 0 16px -4px rgba(76,195,138,.7); }
+#scanbar.err .sb-rad { background: var(--red); border-color: var(--red); box-shadow: none; }
+#scanbar.done .sb-rad i, #scanbar.err .sb-rad i { display: none; }
+#scanbar.done .sb-rad::after { display: block; content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 7px; margin: -6px 0 0 -6px; border-left: 2.2px solid #06140d; border-bottom: 2.2px solid #06140d; transform: rotate(-45deg); background: none; }
+#scanbar.min.done .sb-rad::after { width: 8px; height: 5px; margin: -4px 0 0 -4px; border-width: 0 0 1.8px 1.8px; }
+#scanbar.err .sb-rad::after { display: block; content: '!'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; background: none; }
+#scanbar .sb-snd { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-3); }
+#scanbar .sb-snd:hover { background: var(--hover); color: var(--text); }
+#scanbar .sb-snd svg { width: 14px; height: 14px; }
+#scanbar .sb-snd .off, #scanbar.mute .sb-snd .on { display: none; } #scanbar.mute .sb-snd .off { display: inline; }
+#scanbar.min .sb-snd { display: none; }
+@media (prefers-reduced-motion: reduce) { #scanbar .sb-rad i { animation: none !important; } }
 /* minimized scan bar: a small pill with the radar, step and percent */
 #scanbar .sb-min { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-3); transition: transform .3s cubic-bezier(.22,1,.36,1); }
 #scanbar .sb-min:hover { background: var(--hover); color: var(--text); }
@@ -2620,28 +2652,65 @@ async function skipGame(uid, btn) {
   });
 }
 
+
+// ---- Scan sounds: synthesized with Web Audio (no files), quiet, mute remembered ----
+const ScanSfx = (() => {
+  let ctx = null, out = null, muted = false;
+  try { muted = localStorage.getItem('scanSfx') === 'off'; } catch (e) {}
+  const ac = () => {
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = .16; out.connect(ctx.destination); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  const tone = (f, dur, o = {}) => {
+    if (muted) return; const c = ac(); if (!c) return;
+    const t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    const v = o.vol == null ? .5 : o.vol;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.att || .006)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + .05);
+  };
+  return {
+    get muted() { return muted; },
+    setMuted(m) { muted = m; try { localStorage.setItem('scanSfx', m ? 'off' : 'on'); } catch (e) {} },
+    start() { tone(260, .45, {to: 980, vol: .35, att: .03}); tone(1960, .06, {vol: .12, at: .4}); },          // power-up sweep
+    ping() { tone(1320, .9, {vol: .22}); tone(1320, .7, {vol: .07, at: .16}); },                                // sonar ping + echo
+    step() { tone(660, .09, {type: 'triangle', vol: .3}); tone(990, .12, {type: 'triangle', vol: .26, at: .07}); },
+    blip() { tone(1500, .07, {type: 'triangle', vol: .22}); tone(2250, .05, {vol: .1, at: .04}); },             // a game picked
+    done() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .5 - i * .05, {vol: .3, at: i * .085})); tone(2093, .6, {vol: .08, at: .34}); },
+    error() { tone(330, .16, {type: 'square', vol: .1}); tone(220, .3, {type: 'square', vol: .1, at: .14}); },
+    unlock() { ac(); },
+  };
+})();
+window.ScanSfx = ScanSfx;
 // ---- Scan progress bar: real steps from /api/scan/progress, a time estimate when this copy can't see them ----
 const ScanBar = (() => {
   const STEPS = [[0, 'Starting the scan'], [6, 'Searching Roblox charts and hunting small new games'], [40, 'Looking up live player counts'],
     [62, "Checking creators' other games"], [72, 'Filtering out dead, too-big and blocked games'], [76, 'Matching games to your views'],
     [80, 'Ranking candidates with your AI picker'], [82, 'Checking the best candidates']];
-  let el, t0 = 0, timer = 0, pct = 0, real = false, btn = null, hideT = 0, rp = -1, rt = 0;
+  let el, t0 = 0, timer = 0, pct = 0, real = false, btn = null, hideT = 0, rp = -1, rt = 0, lastStage = '', lastPicked = -1, pingT = 0;
   const node = () => {
     if (el) return el;
     el = document.createElement('div'); el.id = 'scanbar'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="sb-card"><div class="sb-top"><span class="sb-rad"></span><div class="sb-txt"><b class="sb-stage">Scanning Roblox</b><span class="sb-detail"></span></div><span class="sb-pct">0%</span>' +
+    el.innerHTML = '<div class="sb-card"><div class="sb-top"><span class="sb-rad"><i class="r1"></i><i class="r2"></i><i class="cx"></i><i class="cy"></i><i class="sw"></i><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><i class="ct"></i></span><div class="sb-txt"><b class="sb-stage">Scanning Roblox</b><span class="sb-detail"></span></div><span class="sb-pct">0%</span>' +
+      '<button class="sb-snd" aria-label="Mute scan sounds" title="Sounds" onclick="event.stopPropagation();ScanBar.toggleSound()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>' +
       '<button class="sb-min" aria-label="Minimize" title="Minimize" onclick="event.stopPropagation();ScanBar.toggleMin()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>' +
       '<button class="sb-x" aria-label="Hide" title="Hide" onclick="event.stopPropagation();ScanBar.hide()">×</button></div><div class="sb-track"><div class="sb-fill"></div></div><div class="sb-steps">' + STEPS.slice(1).map(() => '<i></i>').join('') + '</div>' +
       '<div class="sb-foot"><span class="sb-el">0s</span><span class="sb-note">Scanning Roblox for new games</span></div></div>';
     // clicking the minimized pill opens it again; the choice is remembered for the next scan
     el.querySelector('.sb-card').addEventListener('click', () => { if (el.classList.contains('min')) ScanBar.toggleMin(); });
     try { if (localStorage.getItem('scanbarMin') === '1') el.classList.add('min'); } catch (e) {}
+    el.classList.toggle('mute', ScanSfx.muted);
     document.body.appendChild(el); return el;
   };
   const set = (p, stage, detail) => {
     pct = Math.max(pct, Math.min(100, p)); const e = node();
     e.querySelector('.sb-fill').style.width = pct + '%'; e.querySelector('.sb-pct').textContent = Math.round(pct) + '%';
     const st = stage || STEPS.filter(s => s[0] <= pct).pop()[1];
+    if (timer && lastStage && st !== lastStage) ScanSfx.step();
+    lastStage = st;
+    if (detail) { const m = /(\d+) of \d+ picked/.exec(detail); if (m) { const n = +m[1]; if (timer && lastPicked >= 0 && n > lastPicked) ScanSfx.blip(); lastPicked = n; } }
     e.querySelector('.sb-stage').textContent = st;
     if (detail != null) e.querySelector('.sb-detail').textContent = detail;
     e.querySelectorAll('.sb-steps i').forEach((i, k) => i.classList.toggle('on', pct >= STEPS[k + 1][0]));
@@ -2667,17 +2736,22 @@ const ScanBar = (() => {
       clearTimeout(hideT); clearInterval(timer); pct = 0; real = false; rp = -1; rt = 0; t0 = performance.now();
       btn = b && b.classList ? b : null; if (btn) { btn.classList.add('scan-run'); btn.style.setProperty('--sp', '0%'); }
       const e = node(); e.classList.remove('done', 'err'); e.querySelector('.sb-note').textContent = 'Scanning Roblox for new games';
+      lastStage = ''; lastPicked = -1; clearInterval(pingT);
       set(1, 'Starting the scan', ''); requestAnimationFrame(() => e.classList.add('on'));
       timer = setInterval(tick, 700); tick();
+      ScanSfx.unlock(); ScanSfx.start();
+      pingT = setInterval(() => { if (!document.hidden) ScanSfx.ping(); }, 4000);   // a sonar ping every other sweep
     },
     finish(msg, ok = true) {
-      clearInterval(timer); timer = 0; const e = node();
+      clearInterval(timer); timer = 0; clearInterval(pingT); const e = node();
+      ok ? ScanSfx.done() : ScanSfx.error();
       pct = 0; set(100, ok ? 'Scan complete' : 'Scan stopped', msg || '');
       e.classList.add(ok ? 'done' : 'err'); e.querySelector('.sb-note').textContent = ok ? 'Find and your pipeline are updated' : 'Try again in a minute';
       if (btn) { const b = btn; setTimeout(() => { b.classList.remove('scan-run'); b.style.removeProperty('--sp'); }, 900); }
       hideT = setTimeout(() => ScanBar.hide(), ok ? 4200 : 6000);
     },
-    hide() { if (el) el.classList.remove('on'); },
+    hide() { if (el) el.classList.remove('on'); clearInterval(pingT); },
+    toggleSound() { const m = !ScanSfx.muted; ScanSfx.setMuted(m); node().classList.toggle('mute', m); if (!m) ScanSfx.blip(); },
     toggleMin() {
       const e = node(), m = !e.classList.contains('min'); e.classList.toggle('min', m);
       e.querySelector('.sb-min').setAttribute('aria-label', m ? 'Expand' : 'Minimize');
