@@ -1589,6 +1589,45 @@ except Exception as _e:
 _SHOWCASE: dict = {"ts": 0, "data": None}
 
 
+def _showcase_stats(out: list) -> dict:
+    """Real numbers for the public home page: scan ledger size, games checked in the last 24h, last scan,
+    and the player history of the fastest-growing showcased game (public Roblox stats only)."""
+    st: dict = {"players_live": sum(g["ccu"] for g in out), "breakouts": sum(1 for g in out if (g.get("growth") or 0) >= 0.5)}
+    try:
+        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
+            pj = json.load(f)
+        st["generated"] = pj.get("generated")
+        ls = ((pj.get("egm") or {}).get("last_scan") or {})
+        st["last_found"] = ls.get("found")
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(BASE_DIR, "egm", "scanned.json"), encoding="utf-8") as f:
+            led = json.load(f)
+        st["ledger"] = len(led.get("games", led) if isinstance(led, dict) else led)
+    except Exception:
+        pass
+    try:
+        st["checked_24h"] = db.DB.execute("SELECT COUNT(DISTINCT universe_id) FROM snapshots WHERE ts > ?", (int(time.time()) - 86400,)).fetchone()[0]
+    except Exception:
+        pass
+    try:
+        since = int(time.time()) - 14 * 86400
+        for best in sorted(out, key=lambda g: -(g.get("growth") or 0)):
+            rows = db.DB.execute("SELECT ts, ccu FROM snapshots WHERE universe_id=? AND ts > ? ORDER BY ts",
+                                 (int(best["uid"]), since)).fetchall()
+            if len(rows) >= 8:
+                step = max(1, len(rows) // 48)
+                pts = rows[::step]
+                if pts[-1] != rows[-1]:
+                    pts.append(rows[-1])
+                st["history"] = {"uid": best["uid"], "name": best["name"], "points": [[int(t), int(c)] for t, c in pts]}
+                break
+    except Exception as e:
+        print("showcase history:", e)
+    return st
+
+
 async def api_public_showcase(request: web.Request) -> web.Response:
     """Home page (public): a few real games from the AI scan pool with public Roblox stats only.
     Games anyone on the team is already working on are left out, and nothing private (owners, contacts,
@@ -1630,7 +1669,7 @@ async def api_public_showcase(request: web.Request) -> web.Response:
         out.append({"uid": p["uid"], "place_id": p.get("place_id"), "name": p["name"], "creator": p.get("creator") or "",
                     "ccu": int(p.get("ccu") or 0), "visits": int(p.get("visits") or 0), "per_m": int(p.get("per_m") or 0),
                     "like": p.get("like"), "growth": p.get("g3"), "ai": p.get("ai"), "age": p.get("age")})
-        if len(out) >= 8:
+        if len(out) >= 14:
             break
     try:
         ids = [g["uid"] for g in out if g["uid"] not in _icon_cache]
@@ -1642,7 +1681,7 @@ async def api_public_showcase(request: web.Request) -> web.Response:
         print("showcase icons:", e)
     for g in out:
         g["icon"] = _icon_cache.get(g["uid"])
-    data = {"games": out, "scanned": len(picks)}
+    data = {"games": out, "scanned": len(picks), "stats": await _in_thread(_showcase_stats, out)}
     _SHOWCASE.update(ts=now, data=data)
     return web.json_response(data, headers={"Cache-Control": "public, max-age=300"})
 
