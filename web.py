@@ -461,7 +461,11 @@ async def api_scan(request: web.Request) -> web.Response:
             "message": f"Already scanned recently (next scan in {rem}s).",
         })
 
-    found = await run_scan(limit=8, only_new=False, fresh=not auto)
+    state["_auto_scan"] = auto
+    try:
+        found = await run_scan(limit=8, only_new=False, fresh=not auto)
+    finally:
+        state["_auto_scan"] = False
     db.set_setting("last_auto_scan_ts", str(int(time.time())))
     added = state.get("last_added", 0)
     new_games = state.get("last_new_games", 0)
@@ -476,6 +480,14 @@ async def api_scan(request: web.Request) -> web.Response:
         "new_games": new_games,
         "message": msg
     })
+
+
+async def api_scan_progress(request: web.Request) -> web.Response:
+    """Where the running manual scan is (the scan bar polls this). On Vercel another instance may run the
+    scan, so active=False here only means this copy isn't scanning; the bar then estimates on its own."""
+    p = sniper.SCAN_PROGRESS
+    return _no_store({"active": bool(p["active"]), "pct": p["pct"], "stage": p["stage"], "detail": p["detail"],
+                      "elapsed": round(time.time() - p["started"], 1) if p["started"] else 0})
 
 
 async def api_leads(request: web.Request) -> web.Response:
@@ -3315,6 +3327,7 @@ def create_app() -> web.Application:
     app.router.add_get("/api/analyze", api_deep_analyze)
     app.router.add_post("/api/scout", api_scout_url)
     app.router.add_post("/api/scan", api_scan)
+    app.router.add_get("/api/scan/progress", api_scan_progress)
     app.router.add_get("/api/leads", api_leads)
     app.router.add_post("/api/lead/status", api_update_lead)
     app.router.add_post("/api/leads/delete", api_delete_lead)

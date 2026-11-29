@@ -1375,6 +1375,45 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
   .v5-enter .spk, .gd-enter .gd-line { animation: none !important; stroke-dasharray: none; }
   .gd-enter .gd-sec, .gd-enter .gd-hero > * { animation: unslopFade .15s linear both !important; }
 }
+
+/* ===== Scan progress bar ===== */
+#scanbar { position: fixed; top: 14px; left: 50%; z-index: 2147482000; width: min(460px, calc(100vw - 24px)); transform: translate(-50%, -140%); opacity: 0;
+  transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .3s; pointer-events: none; }
+#scanbar.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#scanbar .sb-card { position: relative; overflow: hidden; padding: 14px 16px 16px; border-radius: 14px; background: rgb(var(--panel-rgb) / .96); border: 1px solid var(--line-2);
+  backdrop-filter: blur(14px); box-shadow: 0 24px 60px -20px rgba(0,0,0,.85), 0 0 0 1px rgb(var(--accent-rgb) / .08); }
+#scanbar .sb-top { display: flex; align-items: center; gap: 10px; }
+#scanbar .sb-rad { position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 1.5px solid rgb(var(--accent-rgb) / .35); overflow: hidden; }
+#scanbar .sb-rad::before { content: ''; position: absolute; inset: 0; background: conic-gradient(from 0deg, transparent 0 270deg, rgb(var(--accent-rgb) / .9) 360deg); animation: sbSpin 1.1s linear infinite; }
+#scanbar .sb-rad::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--accent); }
+#scanbar.done .sb-rad { border-color: var(--green); background: var(--green); }
+#scanbar.done .sb-rad::before { display: none; }
+#scanbar.done .sb-rad::after { width: 10px; height: 6px; margin: -5px 0 0 -5px; border-radius: 0; background: none; border-left: 2px solid #06140d; border-bottom: 2px solid #06140d; transform: rotate(-45deg); }
+#scanbar.err .sb-rad { border-color: var(--red); } #scanbar.err .sb-rad::before { display: none; }
+#scanbar .sb-txt { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+#scanbar .sb-txt b { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#scanbar .sb-txt span { color: var(--text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#scanbar .sb-pct { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; color: var(--accent-hi); }
+#scanbar.done .sb-pct { color: var(--green); }
+#scanbar .sb-x { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-3); }
+#scanbar .sb-x:hover { background: var(--hover); color: var(--text); }
+#scanbar .sb-track { position: relative; height: 6px; margin-top: 12px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+#scanbar .sb-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent-2), var(--accent-hi)); transition: width .6s cubic-bezier(.22,1,.36,1);
+  box-shadow: 0 0 14px rgb(var(--accent-rgb) / .6); }
+#scanbar .sb-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); background-size: 60% 100%; background-repeat: no-repeat; animation: sbShine 1.3s linear infinite; }
+#scanbar.done .sb-fill { background: var(--green); box-shadow: 0 0 14px rgba(76,195,138,.6); } #scanbar.done .sb-fill::after { display: none; }
+#scanbar.err .sb-fill { background: var(--red); }
+#scanbar .sb-steps { display: flex; gap: 4px; margin-top: 8px; }
+#scanbar .sb-steps i { flex: 1; height: 2px; border-radius: 2px; background: rgba(255,255,255,.07); transition: background .4s; }
+#scanbar .sb-steps i.on { background: rgb(var(--accent-rgb) / .7); }
+#scanbar.done .sb-steps i { background: rgba(76,195,138,.7); }
+#scanbar .sb-foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+@keyframes sbSpin { to { transform: rotate(360deg); } }
+@keyframes sbShine { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+/* the clicked button fills up too */
+.scan-run { position: relative; overflow: hidden; }
+.scan-run::after { content: ''; position: absolute; inset: auto 0 0 0; height: 2px; width: var(--sp, 0%); background: var(--accent); transition: width .6s cubic-bezier(.22,1,.36,1); }
+@media (prefers-reduced-motion: reduce) { #scanbar .sb-rad::before, #scanbar .sb-fill::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -2564,18 +2603,79 @@ async function skipGame(uid, btn) {
     else if (S.page === 'find') loadGames(S.games?.page);
   });
 }
+
+// ---- Scan progress bar: real steps from /api/scan/progress, a time estimate when this copy can't see them ----
+const ScanBar = (() => {
+  const STEPS = [[0, 'Starting the scan'], [6, 'Searching Roblox charts and hunting small new games'], [40, 'Looking up live player counts'],
+    [62, "Checking creators' other games"], [72, 'Filtering out dead, too-big and blocked games'], [76, 'Matching games to your views'],
+    [80, 'Ranking candidates with your AI picker'], [82, 'Checking the best candidates']];
+  let el, t0 = 0, timer = 0, pct = 0, real = false, btn = null, hideT = 0, rp = -1, rt = 0;
+  const node = () => {
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'scanbar'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="sb-card"><div class="sb-top"><span class="sb-rad"></span><div class="sb-txt"><b class="sb-stage">Scanning Roblox</b><span class="sb-detail"></span></div><span class="sb-pct">0%</span>' +
+      '<button class="sb-x" aria-label="Hide" onclick="ScanBar.hide()">×</button></div><div class="sb-track"><div class="sb-fill"></div></div><div class="sb-steps">' + STEPS.slice(1).map(() => '<i></i>').join('') + '</div>' +
+      '<div class="sb-foot"><span class="sb-el">0s</span><span class="sb-note">Scanning Roblox for new games</span></div></div>';
+    document.body.appendChild(el); return el;
+  };
+  const set = (p, stage, detail) => {
+    pct = Math.max(pct, Math.min(100, p)); const e = node();
+    e.querySelector('.sb-fill').style.width = pct + '%'; e.querySelector('.sb-pct').textContent = Math.round(pct) + '%';
+    const st = stage || STEPS.filter(s => s[0] <= pct).pop()[1];
+    e.querySelector('.sb-stage').textContent = st;
+    if (detail != null) e.querySelector('.sb-detail').textContent = detail;
+    e.querySelectorAll('.sb-steps i').forEach((i, k) => i.classList.toggle('on', pct >= STEPS[k + 1][0]));
+    if (btn) btn.style.setProperty('--sp', pct + '%');
+  };
+  const tick = async () => {
+    const t = (performance.now() - t0) / 1000;
+    node().querySelector('.sb-el').textContent = Math.floor(t) + 's';
+    let got = null;
+    try { const r = await fetch('/api/scan/progress', {credentials: 'same-origin', cache: 'no-store'}); if (r.ok) got = await r.json(); } catch (e) {}
+    if (!timer) return;
+    if (got && got.active) {
+      real = true;
+      if (got.pct !== rp) { rp = got.pct; rt = t; }
+      // creep toward the next step while a long one runs (Roblox search can take 20s+), never past it
+      const next = (STEPS.find(s => s[0] > got.pct) || [99])[0], dt = t - rt;
+      set(got.pct + Math.max(0, next - got.pct - 2) * (1 - Math.exp(-dt / 9)), got.stage, got.detail || '');
+    }
+    else if (!real) set(Math.min(94, 94 * (1 - Math.exp(-t / 13))), null, t > 25 ? 'Big sweeps can take up to a minute' : '');
+  };
+  return {
+    start(b) {
+      clearTimeout(hideT); clearInterval(timer); pct = 0; real = false; rp = -1; rt = 0; t0 = performance.now();
+      btn = b && b.classList ? b : null; if (btn) { btn.classList.add('scan-run'); btn.style.setProperty('--sp', '0%'); }
+      const e = node(); e.classList.remove('done', 'err'); e.querySelector('.sb-note').textContent = 'Scanning Roblox for new games';
+      set(1, 'Starting the scan', ''); requestAnimationFrame(() => e.classList.add('on'));
+      timer = setInterval(tick, 700); tick();
+    },
+    finish(msg, ok = true) {
+      clearInterval(timer); timer = 0; const e = node();
+      pct = 0; set(100, ok ? 'Scan complete' : 'Scan stopped', msg || '');
+      e.classList.add(ok ? 'done' : 'err'); e.querySelector('.sb-note').textContent = ok ? 'Find and your pipeline are updated' : 'Try again in a minute';
+      if (btn) { const b = btn; setTimeout(() => { b.classList.remove('scan-run'); b.style.removeProperty('--sp'); }, 900); }
+      hideT = setTimeout(() => ScanBar.hide(), ok ? 4200 : 6000);
+    },
+    hide() { if (el) el.classList.remove('on'); }
+  };
+})();
+window.ScanBar = ScanBar;
 async function scanNow(btn, auto = false) {
   if (auto && S._autoScanning) return;
   if (auto) S._autoScanning = true;
   try {
     await busy(btn, async () => {
-      if (!auto) toast('Scanning Roblox…');
-      const r = await api('/api/scan', auto ? {auto: true} : {});
-      if (r.skipped) {
-        if (!auto && r.message) toast(r.message);
+      if (!auto) ScanBar.start(btn);
+      let r;
+      try { r = await api('/api/scan', auto ? {auto: true} : {}); }
+      catch (e) { if (!auto) ScanBar.finish((e && e.message) || 'The scan failed.', false); throw e; }
+      if (r.skipped || r.status === 'already_running') {
+        if (!auto) ScanBar.finish(r.message || 'Already scanned recently.', r.status !== 'already_running');
         return;
       }
-      if (!auto || r.added > 0) toast(r.message);
+      if (!auto) ScanBar.finish((r.new_games || 0) + ' new games on Find · ' + (r.added || 0) + ' added to your pipeline');
+      else if (r.added > 0) toast(r.message);
       if (S.page === 'picks') loadPicks();
       if (!auto) loadGames();
       else if (S.page === 'find' || (S.page === 'discover' && S.dtab === 'find')) loadGames((S.games && S.games.page) || 1);

@@ -161,6 +161,8 @@ async def run_scan(limit=8, only_new=True, fresh=False):
     state["scanning"] = True
     state["error"] = ""
     state["last_new_games"] = 0
+    if not state.get("_auto_scan"):
+        sniper.SCAN_PROGRESS.update(active=True, pct=2, stage="Starting the scan", detail="", started=time.time())
     try:
         if fresh:
             # A manual scan sweeps Roblox now. pool() only starts a background refresh, which never finishes
@@ -173,6 +175,7 @@ async def run_scan(limit=8, only_new=True, fresh=False):
             state["last_new_games"] = sum(1 for g in (sniper._cache.get("games") or []) if g.get("id") not in before)
         games = await sniper.pool(rbx, max_age=60)
         state["pool_size"] = len(games)
+        sniper.progress(76, "Matching games to your views", f"{len(games):,} qualifying games in the pool")
         pre, used = [], set()
         for v in sniper.PRIORITY:
             for g, e, gr in sniper.apply(v, games):
@@ -214,6 +217,7 @@ async def run_scan(limit=8, only_new=True, fresh=False):
                 ai_s = 50
             return (-ai_s, -sniper.efficiency(g))
 
+        sniper.progress(80, "Ranking candidates with your AI picker", f"{len(fresh_pre):,} new candidates")
         fresh_pre.sort(key=_cand_rank)
 
         # Prioritize un-added candidates FIRST so every scan actively adds new games to pipeline!
@@ -223,6 +227,8 @@ async def run_scan(limit=8, only_new=True, fresh=False):
         out = []
         new_leads_added = 0
         for v, g in candidates:
+            sniper.progress(82 + 16 * min(1.0, len(out) / max(1, limit)), "Checking the best candidates",
+                            f"{g.get('name') or 'Game'} · {len(out)} of {limit} picked")
             is_new = not db.get_lead(g["id"])
             # Fast candidate screening: skip obvious ultra-low-fit clones/slop before hitting LLM quota
             if is_new and picker.STATE.get("n", 0) >= 60:
@@ -257,3 +263,5 @@ async def run_scan(limit=8, only_new=True, fresh=False):
     finally:
         state["scanning"] = False
         state["last_scan"] = int(time.time())
+        if sniper.SCAN_PROGRESS["active"]:
+            sniper.SCAN_PROGRESS.update(active=False, pct=100, stage="Done")

@@ -240,6 +240,21 @@ try:
 except Exception:
     _known_big_ids = set()
 
+# Live progress of a manual scan, read by GET /api/scan/progress (the scan bar in the app)
+SCAN_PROGRESS = {"active": False, "pct": 0, "stage": "", "detail": "", "started": 0.0}
+
+
+def progress(pct: float, stage: str | None = None, detail: str | None = None) -> None:
+    """Move the scan bar forward (never backwards) while a manual scan runs."""
+    if not SCAN_PROGRESS["active"]:
+        return
+    SCAN_PROGRESS["pct"] = max(SCAN_PROGRESS["pct"], min(100, int(pct)))
+    if stage is not None:
+        SCAN_PROGRESS["stage"] = stage
+    if detail is not None:
+        SCAN_PROGRESS["detail"] = detail
+
+
 EVALUATED_TTL_S = 180
 SCAN_FETCH_CAP = 400    # games looked up per refresh; Roblox's games endpoint allows ~500 universe IDs/min
 _evaluated_ts: dict[int, float] = {}
@@ -612,6 +627,7 @@ async def refresh_pool(rbx, force=False):
         except Exception as e:
             print("scan_share load_big error:", e)
         # Step 1: charts + omni search and the small-game hunt (deeper search pages + up-and-coming), side by side
+        progress(6, "Searching Roblox charts and hunting small new games", "Trending sorts plus rotating search terms")
         seen_ids = db.seen_ids(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, days=7, limit=1000)
         chart_res, small_res = await asyncio.gather(rbx.discover(force=force), rbx.discover_small(force=force),
                                                     return_exceptions=True)
@@ -654,6 +670,7 @@ async def refresh_pool(rbx, force=False):
 
         _mark_evaluated(fetch_list, now)
 
+        progress(40, "Looking up live player counts", f"{len(fetch_list):,} games to check (of {len(all_ids):,} found)")
         games = await rbx.games(fetch_list, cap=SCAN_FETCH_CAP)
         if games:
             _mark_evaluated([g["id"] for g in games if g.get("id")], now)
@@ -667,6 +684,7 @@ async def refresh_pool(rbx, force=False):
                 except Exception as e:
                     print("scan_share push_big error:", e)
 
+        progress(62, "Checking creators' other games", f"Live stats in for {len(games):,} games")
         # Step 2: Concurrently crawl top creator other games (crawl up to 3 promising creators)
         sem = asyncio.Semaphore(1)
         candidates = [
@@ -714,6 +732,7 @@ async def refresh_pool(rbx, force=False):
         # 1. Any idolatry, crosses, pumpkins, or blocked symbols/words
         # 2. Any games >= 1M visits or < 50 CCU
         # 3. Any games previously marked as Bad Pick by human scout
+        progress(72, "Filtering out dead, too-big and blocked games", "")
         rejected_set = db.all_rejected_uids()
         clean_games = []
         disqualified_ids = set()
