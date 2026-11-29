@@ -97,6 +97,7 @@ body { font-size: 15px; line-height: 1.6; }
 .sp { flex: 1; }
 .top .acts { display: flex; gap: 8px; }
 /* hero */
+.hero > #field { left: 50%; width: 100vw; margin-left: -50vw; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 84px; padding-bottom: 84px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-2); }
 .hero h1 { font-size: clamp(38px, 5.2vw, 58px); line-height: 1.04; letter-spacing: -.04em; font-weight: 500; margin-top: 18px; }
@@ -238,9 +239,131 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
   .devs { padding: 24px; }
   .pv-stats b { font-size: 20px; }
 }
+
+/* ===== Motion v2 ===== */
+.top .links a { position: relative; }
+.top .links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease); }
+.top .links a:hover::after { transform: scaleX(1); }
+/* headlines rise word by word */
+.split .wd { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.split .wd > span { display: inline-block; transform: translateY(110%); transition: transform .75s var(--ease); transition-delay: calc(var(--k) * 45ms + var(--d0, 0ms)); }
+.split.in .wd > span { transform: none; }
+.hero h1.split { animation: none; }
+html.calm .split .wd > span { transform: none; }
+/* cursor spotlight on cards */
+.spot { position: relative; isolation: isolate; }
+.spot::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .3s var(--ease);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .09), transparent 60%); }
+.spot::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px; opacity: 0; transition: opacity .3s var(--ease);
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .55), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.spot:hover::before, .spot:hover::after { opacity: 1; }
+.card.spot:hover { transform: translateY(-2px); }
+.card.spot { transition: transform .3s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease); }
+.preview.spot:hover { transform: none; }
+/* hero preview: scan beam, chart, live rows */
+.preview { position: relative; }
+.beam { position: absolute; left: 0; right: 0; top: 0; height: 90px; pointer-events: none; z-index: 2;
+  background: linear-gradient(180deg, transparent, rgb(var(--accent-rgb) / .07) 70%, rgb(var(--accent-rgb) / .35) 99%, transparent);
+  animation: beam 4.2s cubic-bezier(.45,0,.55,1) 1.2s infinite; opacity: 0; }
+@keyframes beam { 0% { transform: translateY(-90px); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(520px); opacity: 0; } }
+.pv-chart { padding: 14px 18px 6px; border-bottom: 1px solid var(--line); }
+.pv-ch-h { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); }
+.pv-ch-h .up { color: var(--green); font-weight: 500; font-variant-numeric: tabular-nums; }
+.pv-chart svg { display: block; width: 100%; height: 70px; margin-top: 6px; overflow: visible; }
+.pv-chart .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  clip-path: inset(0 100% 0 0); animation: wipe 1.6s var(--ease) .5s forwards; }
+@keyframes wipe { to { clip-path: inset(0 0 0 0); } }
+.pv-chart .ar { opacity: 0; animation: fade .8s var(--ease) 1.3s reverse forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadeIn { to { opacity: 1; } }
+.pv-chart .ar { animation: fadeIn .8s var(--ease) 1.2s forwards; }
+.pv-chart .end { fill: var(--accent); opacity: 0; animation: fadeIn .3s var(--ease) 2s forwards; }
+.pv-chart .end-p { fill: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ping 2s var(--ease) 2.1s infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(3.4); opacity: 0; } }
+.prow { animation: rowIn .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms + .6s); }
+@keyframes rowIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.prow.new { animation: rowIn .5s var(--ease) both, flash 1.6s var(--ease) both; }
+@keyframes flash { 0%, 30% { background: rgb(var(--accent-rgb) / .1); } 100% { background: transparent; } }
+.prow.out { animation: rowOut .4s var(--ease) both; }
+@keyframes rowOut { to { opacity: 0; transform: translateX(-10px); } }
+.tick-up { animation: tickUp .9s var(--ease); }
+@keyframes tickUp { 0% { color: var(--green); } 100% { color: inherit; } }
+.prow .score::after, .lg .score::after { transform: scaleX(0); animation: meter 1s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms + 1s); }
+@keyframes meter { to { transform: scaleX(var(--s, 0)); } }
+/* ticker */
+.ticker { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; padding: 14px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.tk-track { display: flex; gap: 36px; width: max-content; animation: marquee 60s linear infinite; }
+.ticker:hover .tk-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.tk { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; white-space: nowrap; color: var(--text-2); }
+.tk .thumb { width: 24px; height: 24px; border-radius: 7px; }
+.tk b { color: var(--text); font-weight: 500; }
+.tk .g { color: var(--green); font-variant-numeric: tabular-nums; }
+.tk .sep { width: 4px; height: 4px; border-radius: 50%; background: var(--line-2); }
+.ticker + .s { border-top: 0; }
+/* steps: a line fills, step numbers light up in turn */
+.steps { position: relative; }
+.steps .track { position: absolute; left: 16.6%; right: 16.6%; top: -18px; height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.steps .track i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1.4s var(--ease) .3s; }
+.steps.in .track i { transform: scaleX(1); }
+.step .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line-2); color: var(--text-3); transition: all .4s var(--ease); transition-delay: calc(var(--d) * 420ms); }
+.steps.in .step .num { background: var(--accent-soft); border-color: rgb(var(--accent-rgb) / .45); color: var(--accent-hi); }
+/* chat bubbles appear one by one, typing dots first */
+.seq .msg { opacity: 0; transform: translateY(8px) scale(.97); transition: opacity .35s var(--ease), transform .35s var(--ease); }
+.seq .msg.show { opacity: 1; transform: none; }
+.typing { justify-self: start; display: inline-flex; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); }
+.typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); animation: dots 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dots { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-3px); opacity: 1; } }
+html.calm .seq .msg { opacity: 1; transform: none; }
+/* alerts slide in */
+#alerts .alert { opacity: 0; transform: translateX(16px); transition: opacity .45s var(--ease), transform .45s var(--ease); }
+#alerts .alert:nth-child(2) { transition-delay: .5s; }
+.tile.in #alerts .alert, html.calm #alerts .alert { opacity: 1; transform: none; }
+/* final: radar rings */
+.final { position: relative; overflow: hidden; }
+.rings { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.rings i { position: absolute; left: -380px; top: -380px; width: 760px; height: 760px; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .35);
+  opacity: 0; animation: ring 6s var(--ease) infinite; }
+.rings i:nth-child(2) { animation-delay: 1.5s; } .rings i:nth-child(3) { animation-delay: 3s; } .rings i:nth-child(4) { animation-delay: 4.5s; }
+@keyframes ring { 0% { transform: scale(.15); opacity: 0; } 15% { opacity: .7; } 100% { transform: scale(1); opacity: 0; } }
+.final .wrap { position: relative; }
+@media (max-width: 980px) { .steps .track { display: none; } }
+@media (prefers-reduced-motion: reduce) { .beam, .rings, .tk-track { animation: none !important; } }
+html.calm .beam, html.calm .rings { display: none; }
+
+/* ===== Background: theme-colored aurora + dot grid + interactive dot field ===== */
+.bgfx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.bgfx .au { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+.bgfx .a1 { width: 720px; height: 520px; left: 50%; top: -260px; margin-left: -360px; background: rgb(var(--accent-rgb) / .16); animation: au1 26s ease-in-out infinite alternate; }
+.bgfx .a2 { width: 520px; height: 420px; right: -160px; top: 120px; background: rgb(var(--accent-rgb) / .08); animation: au2 32s ease-in-out infinite alternate; }
+.bgfx .a3 { width: 460px; height: 380px; left: -180px; top: 380px; background: rgba(76,195,138,.05); animation: au3 38s ease-in-out infinite alternate; }
+@keyframes au1 { to { transform: translate(120px, 60px) scale(1.15); } }
+@keyframes au2 { to { transform: translate(-160px, 120px) scale(.9); } }
+@keyframes au3 { to { transform: translate(140px, -80px) scale(1.2); } }
+.bgfx .dots { position: absolute; inset: -40px; background-image: radial-gradient(rgba(237,237,237,.09) 1px, transparent 1.2px); background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 20%, transparent 75%);
+  animation: drift 40s linear infinite; }
+@keyframes drift { to { transform: translate(26px, 26px); } }
+.bgfx .grain { position: absolute; inset: 0; opacity: .035; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+#field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 60% 40%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse 80% 80% at 60% 40%, #000 30%, transparent 80%); }
+html.calm .bgfx .au, html.calm .bgfx .dots { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bgfx .au, .bgfx .dots { animation: none; } }
+
+.split .wd > span { transform: none; transition: none; }
+.split:not(.in) .wd > span { transform: translateY(110%); }
+.split.in .wd > span { animation: wdUp .75s var(--ease) both; animation-delay: calc(var(--k) * 45ms + var(--d0, 0ms)); }
+@keyframes wdUp { from { transform: translateY(110%); } to { transform: none; } }
+html.calm .split .wd > span { transform: none !important; }
+body { background: transparent !important; }
 </style>
 </head>
 <body>
+<div class="bgfx" aria-hidden="true"><i class="au a1"></i><i class="au a2"></i><i class="au a3"></i><div class="dots"></div><div class="grain"></div></div>
 <nav class="top" id="nav">
   <div class="wrap">
     <a class="brand" href="/home"><svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="dsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--accent-hi)" stop-opacity="0"/><stop offset="1" stop-color="var(--accent-hi)" stop-opacity=".6"/></linearGradient></defs><rect x="3.5" y="3.5" width="41" height="41" rx="11" stroke="var(--accent)" stroke-width="4.5"/><path d="M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z" fill="url(#dsw)"/><circle cx="21" cy="23" r="7.5" stroke="var(--accent)" stroke-width="4.5"/><path d="M26.5 28.5L34 36" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round"/><path d="M21 23L31 13" stroke="var(--accent-paler)" stroke-width="2.2" stroke-linecap="round"/></svg>Dashy</a>
@@ -274,12 +397,18 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
     </div>
   </div>
 
-  <div class="card preview" aria-hidden="true">
+  <div class="card preview spot" aria-hidden="true">
+    <span class="beam"></span>
     <div class="pv-h"><b><span class="live-dot"></span>Top picks today</b><small id="pv-when">Live</small></div>
     <div class="pv-stats">
       <div><small>On the radar</small><b id="pv-n" data-count="1240">0</b></div>
       <div><small>Breakouts</small><b id="pv-bo" data-count="12">0</b></div>
       <div><small>Best AI score</small><b class="key" id="pv-top" data-count="91">0</b></div>
+    </div>
+    <div class="pv-chart">
+      <div class="pv-ch-h"><span>Breakout players · last 24h</span><b class="up" id="pv-delta">+164%</b></div>
+      <svg viewBox="0 0 400 70" preserveAspectRatio="none"><defs><linearGradient id="pvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+        <path class="ar" id="pv-area" fill="url(#pvg)"/><path class="ln" id="pv-line"/><circle class="end" id="pv-end" r="3.5"/><circle class="end-p" id="pv-endp" r="3.5"/></svg>
     </div>
     <div id="pv-rows">
       <div class="prow"><div class="thumb"></div><div class="nm"><b>Sky Tycoon Rush</b><small>1,240 playing · 380K visits</small></div><span class="gr">+164%</span><span class="score" style="--s:.91">91</span></div>
@@ -289,6 +418,8 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
     </div>
   </div>
 </header>
+
+<div class="ticker" aria-hidden="true"><div class="tk-track" id="tk"></div></div>
 
 <section class="s" id="live" hidden>
   <div class="wrap">
@@ -311,10 +442,10 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
       <p class="big rv" style="--d:2">We're a small crew that lives on Roblox charts. When a game starts climbing, we're usually the first to message its developer, and we stay with them until a studio makes an offer they're happy with.</p>
     </div>
     <div class="facts">
-      <div class="card fact rv" style="--d:1"><div class="n"><span data-count="45">0</span><small>s</small></div><p>between scans. Thousands of games are checked every day.</p></div>
-      <div class="card fact rv" style="--d:2"><div class="n"><span data-count="7">0</span></div><p>partner studios we submit games to, each with its own taste.</p></div>
-      <div class="card fact rv" style="--d:3"><div class="n"><span data-count="5">0</span></div><p>core stats in every package: benchmarks, revenue, acquisition, demographics, retention.</p></div>
-      <div class="card fact rv" style="--d:4"><div class="n">24<small>/7</small></div><p>AI scout watching for breakouts, even while we sleep.</p></div>
+      <div class="card spot fact rv" style="--d:1"><div class="n"><span data-count="45">0</span><small>s</small></div><p>between scans. Thousands of games are checked every day.</p></div>
+      <div class="card spot fact rv" style="--d:2"><div class="n"><span data-count="7">0</span></div><p>partner studios we submit games to, each with its own taste.</p></div>
+      <div class="card spot fact rv" style="--d:3"><div class="n"><span data-count="5">0</span></div><p>core stats in every package: benchmarks, revenue, acquisition, demographics, retention.</p></div>
+      <div class="card spot fact rv" style="--d:4"><div class="n">24<small>/7</small></div><p>AI scout watching for breakouts, even while we sleep.</p></div>
     </div>
   </div>
 </section>
@@ -324,18 +455,18 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
     <div class="kicker rv">How it works</div>
     <h2 class="rv" style="--d:1">From first spark to signed deal.</h2>
     <p class="intro rv" style="--d:2">Three steps, done properly every time. No spam, no guessing, no game left behind.</p>
-    <div class="steps">
-      <div class="card step rv" style="--d:1">
+    <div class="steps" id="steps"><div class="track"><i></i></div>
+      <div class="card spot step rv" style="--d:1">
         <div class="num">01</div><h3>Spot</h3>
         <p>Our scanner and AI read the whole of Roblox and flag games with real momentum.</p>
         <ul><li>Players-per-visit, growth and age</li><li>AI trained on every call we've made</li><li>Watchlist alerts the moment one breaks out</li></ul>
       </div>
-      <div class="card step rv" style="--d:2">
+      <div class="card spot step rv" style="--d:2">
         <div class="num">02</div><h3>Connect</h3>
         <p>We find the developer, start a real conversation and collect the numbers studios need.</p>
         <ul><li>Owner contacts found automatically</li><li>Friendly, paced outreach</li><li>Full analytics package per game</li></ul>
       </div>
-      <div class="card step rv" style="--d:3">
+      <div class="card spot step rv" style="--d:3">
         <div class="num">03</div><h3>Close</h3>
         <p>We match the game with the studios most likely to want it and push it over the line.</p>
         <ul><li>Best-fit studio ranking</li><li>Clean tickets, sent once</li><li>We stay until the deal closes</li></ul>
@@ -352,7 +483,7 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
       <p class="intro rv" style="--d:2">Every scout on the team gets the same toolkit: a live dashboard, an AI that knows our playbook, and a Discord bot that pings them first.</p>
     </div>
     <div class="bento">
-      <div class="card tile w4 rv" data-viz>
+      <div class="card spot tile w4 rv" data-viz>
         <span class="tag">AI picks</span><h3>An AI scout that learns our taste</h3>
         <p>It ranks every new game by how well it fits what our studios buy, and gets sharper with every game we mark good or bad.</p>
         <div class="viz" id="picks">
@@ -361,7 +492,7 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
           <div class="pick"><div class="thumb"></div><span class="pn">Boba Obby</span><div class="bar"><i style="--w:77%;transition-delay:.24s"></i></div><span class="sc">77</span></div>
         </div>
       </div>
-      <div class="card tile w2 rv" style="--d:1" data-viz>
+      <div class="card spot tile w2 rv" style="--d:1" data-viz>
         <span class="tag">Alerts</span><h3>First to know</h3>
         <p>Personal alert threads in Discord, only for the types you pick.</p>
         <div class="viz" id="alerts">
@@ -369,16 +500,16 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
           <div class="alert"><div class="av thumb"></div><div class="ab"><div class="ah"><b>New AI pick</b><span class="tm">12m</span></div><div class="t"><span class="gn">Pet Arena Legends</span> <em class="ai">AI 84</em></div></div></div>
         </div>
       </div>
-      <div class="card tile rv" data-viz>
+      <div class="card spot tile rv" data-viz>
         <span class="tag">Outreach</span><h3>Conversations that go somewhere</h3>
         <p>Paced openers, follow-up reminders and a reply helper trained on our negotiation guide.</p>
-        <div class="viz chat">
+        <div class="viz chat seq">
           <div class="msg me">Hey! Love what you built with Sky Tycoon</div>
           <div class="msg them">thanks!! it blew up this week lol</div>
           <div class="msg me">A few studios would want a look. Could you share your stats?</div>
         </div>
       </div>
-      <div class="card tile rv" style="--d:1" data-viz id="checktile">
+      <div class="card spot tile rv" style="--d:1" data-viz id="checktile">
         <span class="tag">Analytics packs</span><h3>The full picture, in one place</h3>
         <p>Every stat a buyer asks for, collected once with screenshots and ready to send.</p>
         <div class="viz">
@@ -388,17 +519,17 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
           <div class="ck"><span class="box"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Retention</div>
         </div>
       </div>
-      <div class="card tile rv" data-viz id="studiotile">
+      <div class="card spot tile rv" data-viz id="studiotile">
         <span class="tag">Studio matching</span><h3>The right buyer, first time</h3>
         <p>We rank our partner studios by what each one actually holds, so every game goes where it fits best.</p>
         <div class="viz studios">
           <span class="st">Studio A</span><span class="st">Studio B</span><span class="st">Studio C</span><span class="st">Studio D</span><span class="st">Studio E</span><span class="st">Studio F</span><span class="st">Studio G</span>
         </div>
       </div>
-      <div class="card tile rv" style="--d:1" data-viz>
+      <div class="card spot tile rv" style="--d:1" data-viz>
         <span class="tag">Ask the bot</span><h3>An expert in every chat</h3>
         <p>Drop a game link or analytics screenshots in Discord and get a straight verdict in seconds.</p>
-        <div class="viz chat">
+        <div class="viz chat seq">
           <div class="msg me">worth it? · retention.png</div>
           <div class="msg them"><b>Submit.</b> Day-1 retention is well above the genre. Send to your best-fit studio first.</div>
         </div>
@@ -409,7 +540,7 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
 
 <section class="s" id="devs">
   <div class="wrap">
-    <div class="card devs rv">
+    <div class="card spot devs rv">
       <div>
         <div class="kicker">For game developers</div>
         <h2>Made something that's taking off?</h2>
@@ -425,6 +556,7 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
 </section>
 
 <section class="final">
+  <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
     <h2 class="rv">Ready to <span>scout</span>?</h2>
     <p class="rv" style="--d:1">Sign in to the dashboard, or create your free scout account in seconds.</p>
@@ -453,8 +585,9 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
   const countUp = el => {
     const target = +el.dataset.count; if (calm) { el.textContent = target.toLocaleString(); return; }
     const t0 = performance.now(), dur = 1100;
-    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(target * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(target * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
+    setTimeout(() => { el.textContent = target.toLocaleString(); }, dur + 150);
   };
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (!en.isIntersecting) return;
@@ -503,7 +636,7 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
     const sec = document.getElementById('live'), grid = document.getElementById('lgrid');
     grid.innerHTML = games.map((g, i) => {
       const up = g.growth != null && g.growth >= .05;
-      return `<div class="card lg rv" style="--d:${i % 4}">
+      return `<div class="card spot lg rv" style="--d:${i % 4};--i:${i % 4}">
         <a class="open" href="https://www.roblox.com/games/${g.place_id || ''}" target="_blank" rel="noopener" aria-label="Open ${esc(g.name)} on Roblox"></a>
         <div class="tp"><div class="thumb"${icon(g.icon)}></div><div style="min-width:0"><div class="nm">${esc(g.name)}</div><div class="by">${g.creator ? 'by ' + esc(g.creator) : 'Roblox game'}</div></div></div>
         <div class="row3"><div><small>Playing</small><b>${g.ccu.toLocaleString()}</b></div><div><small>Visits</small><b>${short(g.visits)}</b></div><div><small>Per 1M</small><b>${short(g.per_m)}</b></div></div>
@@ -511,9 +644,135 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
       </div>`;
     }).join('');
     sec.hidden = false;
+    if (window.__dashyGames) window.__dashyGames(games);
     document.getElementById('live-n').textContent = `${(scanned || games.length).toLocaleString()} games on the radar`;
     sec.querySelectorAll('.rv').forEach(el => io.observe(el));
   }).catch(() => {});
+})();
+</script>
+<script>
+(() => {
+  const calm = document.documentElement.classList.contains('calm');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n);
+
+  // --- split headings into words that rise (keeps the accent <span> inside)
+  const split = h => {
+    let k = 0;
+    const wrapWords = (txt, cls) => txt.split(/(\s+)/).map(w => /^\s+$/.test(w) || !w ? w : `<span class="wd"><span class="${cls || ''}" style="--k:${k++}">${esc(w)}</span></span>`).join('');
+    h.innerHTML = [...h.childNodes].map(n => n.nodeType === 3 ? wrapWords(n.textContent) : wrapWords(n.textContent, 'acc')).join('');
+    h.querySelectorAll('.acc').forEach(s => s.style.color = 'var(--accent-hi)');
+    h.classList.add('split');
+  };
+  const h1 = document.querySelector('.hero h1'); split(h1); h1.style.setProperty('--d0', '120ms');
+  h1.classList.add('in');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); onSeen(e.target); } }), {threshold: .2});
+  document.querySelectorAll('.s h2, .final h2').forEach(h => { split(h); h.classList.remove('rv'); io.observe(h); });
+  io.observe(document.getElementById('steps'));
+  document.querySelectorAll('.seq').forEach(s => io.observe(s));
+
+  // --- chat bubbles: one at a time, with typing dots before replies
+  function onSeen(el) {
+    if (!el.classList.contains('seq')) return;
+    const msgs = [...el.querySelectorAll('.msg')];
+    if (calm) { msgs.forEach(m => m.classList.add('show')); return; }
+    let t = 200;
+    msgs.forEach(m => {
+      if (m.classList.contains('them')) {
+        const ty = document.createElement('div'); ty.className = 'typing'; ty.innerHTML = '<i></i><i></i><i></i>';
+        setTimeout(() => m.before(ty), t); t += 1100;
+        setTimeout(() => { ty.remove(); m.classList.add('show'); }, t);
+      } else setTimeout(() => m.classList.add('show'), t);
+      t += 700;
+    });
+  }
+
+  // --- cursor spotlight
+  addEventListener('pointermove', e => {
+    const c = e.target.closest && e.target.closest('.spot'); if (!c) return;
+    const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, {passive: true});
+
+  // --- hero chart: a rising random walk that draws itself in
+  const pts = []; let v = 18;
+  for (let i = 0; i < 28; i++) { v += (Math.random() - .3) * (i > 16 ? 9 : 4); v = Math.max(6, Math.min(64, v)); pts.push(v); }
+  pts[pts.length - 1] = Math.max(pts[pts.length - 1], 58);
+  const X = i => i / (pts.length - 1) * 400, Y = p => 70 - p;
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p).toFixed(1)).join(' ');
+  document.getElementById('pv-line').setAttribute('d', d);
+  document.getElementById('pv-area').setAttribute('d', d + ' L400 70 L0 70Z');
+  for (const id of ['pv-end', 'pv-endp']) { const c = document.getElementById(id); c.setAttribute('cx', 400); c.setAttribute('cy', Y(pts[pts.length - 1])); }
+
+  // --- rows: stagger index, then live updates
+  const rows = () => [...document.querySelectorAll('#pv-rows .prow')];
+  const index = () => rows().forEach((r, i) => r.style.setProperty('--i', i));
+  index();
+  new MutationObserver(index).observe(document.getElementById('pv-rows'), {childList: true});
+  const pool = [];
+  window.__dashyGames = g => { pool.length = 0; pool.push(...g); fillTicker(g); };
+  if (!calm) {
+    // player counts tick up/down like a live feed
+    setInterval(() => {
+      if (document.hidden) return;
+      const r = rows()[Math.floor(Math.random() * Math.min(4, rows().length))]; if (!r) return;
+      const sm = r.querySelector('.nm small'); const m = sm.textContent.match(/^([\d,]+) playing/); if (!m) return;
+      const n = +m[1].replace(/,/g, ''), nn = Math.max(1, n + Math.round((Math.random() - .35) * Math.max(4, n * .02)));
+      sm.textContent = sm.textContent.replace(m[1], nn.toLocaleString());
+      if (nn > n) { sm.classList.remove('tick-up'); void sm.offsetWidth; sm.classList.add('tick-up'); }
+    }, 1400);
+    // every few seconds a "new find" slides in on top
+    setInterval(() => {
+      if (document.hidden || pool.length < 5) return;
+      const shown = new Set(rows().map(r => r.querySelector('b').textContent));
+      const g = pool.find(x => !shown.has(x.name)); if (!g) return;
+      const last = rows().at(-1); last.classList.add('out'); setTimeout(() => last.remove(), 380);
+      const up = g.growth != null && g.growth >= .05;
+      const el = document.createElement('div'); el.className = 'prow new';
+      el.innerHTML = `<div class="thumb"${g.icon ? ` style="background-image:url('${esc(g.icon)}')"` : ''}></div><div class="nm"><b>${esc(g.name)}</b><small>${g.ccu.toLocaleString()} playing · ${short(g.visits)} visits</small></div><span class="gr ${up ? '' : 'flat'}">${up ? '+' + Math.round(g.growth * 100) + '%' : 'steady'}</span><span class="score ${(g.ai || 0) >= 85 ? '' : 'md'}" style="--s:${(g.ai || 0) / 100}">${g.ai ?? '–'}</span>`;
+      document.getElementById('pv-rows').prepend(el);
+      pool.push(pool.splice(pool.indexOf(g), 1)[0]);
+    }, 4200);
+  }
+
+  // --- ticker of games (examples until real ones load)
+  function fillTicker(games) {
+    const items = games.map(g => { const up = g.growth != null && g.growth >= .05;
+      return `<span class="tk"><span class="thumb"${g.icon ? ` style="background-image:url('${esc(g.icon)}')"` : ''}></span><b>${esc(g.name)}</b>${g.ccu.toLocaleString()} playing${up ? ` <span class="g">▲ ${Math.round(g.growth * 100)}%</span>` : ''}</span><span class="tk"><span class="sep"></span></span>`; }).join('');
+    document.getElementById('tk').innerHTML = items + items;
+  }
+  fillTicker([['Sky Tycoon Rush', 1240, 1.64], ['Pet Arena Legends', 860, .72], ['Boba Obby', 530, .41], ['Mega Drift City', 2100, .58], ['Tiny Farm Life', 410, .96], ['Rocket Ball', 950, .33]]
+    .map(([name, ccu, growth]) => ({name, ccu, growth})));
+})();
+</script>
+<script>
+(() => {
+  const host = document.querySelector('.hero'); if (!host) return;
+  const calm = document.documentElement.classList.contains('calm');
+  const cv = document.createElement('canvas'); cv.id = 'field'; cv.setAttribute('aria-hidden', 'true');
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  host.prepend(cv);
+  const g = cv.getContext('2d'); let W = 0, H = 0, dots = [], mx = -999, my = -999, acc = '255,255,255', vis = true;
+  const readAcc = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim(); if (v) acc = v.split(/\s+/).join(','); };
+  const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    dots = []; const s = 24; for (let y = s / 2; y < H; y += s) for (let x = s / 2; x < W; x += s) dots.push([x, y]); readAcc(); };
+  size(); addEventListener('resize', size);
+  addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }, {passive: true});
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(cv);
+  const draw = t => {
+    if (vis && !document.hidden) {
+      g.clearRect(0, 0, W, H);
+      for (const [x, y] of dots) {
+        const dm = Math.hypot(x - mx, y - my), near = dm < 170 ? 1 - dm / 170 : 0;
+        const wave = calm ? 0 : (Math.sin(x * .012 + y * .008 - t / 900) + 1) / 2;
+        const a = .05 + wave * .07 + near * .6, r = 1 + near * 1.4;
+        g.fillStyle = near > .05 ? `rgba(${acc},${a})` : `rgba(237,237,237,${a})`;
+        g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      }
+    }
+    if (!calm) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  if (calm) addEventListener('pointermove', () => requestAnimationFrame(draw), {passive: true});
 })();
 </script>
 </body>
