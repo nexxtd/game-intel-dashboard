@@ -217,12 +217,36 @@ def blocked(g, rejected_set=None):
     return False
 
 
+POOL_MIN_CCU = 10   # below this a game is treated as dead and leaves the pool
+
+
+def hard_blocked(g, rejected_set=None) -> bool:
+    """Whether a game may sit in the pool at all: content-blocked, rejected/dismissed, over MAX_VISITS or dead.
+    The quality floors (MIN_CCU / MIN_VISITS / MIN_EFF) are NOT applied here, only in blocked(), so a
+    scout's own Find filter (e.g. 100+ CCU, under 300K visits) sees every game we scanned, not just the
+    ones that also pass the lead floors."""
+    if isinstance(g, dict) and ((g.get("visits") or 0) > config.MAX_VISITS or (g.get("playing") or 0) < POOL_MIN_CCU):
+        return True
+    name = g.get("name") or "" if isinstance(g, dict) else str(g or "")
+    desc = (g.get("description") or "") if isinstance(g, dict) else ""
+    if config.check_blocked(name, desc)[0]:
+        return True
+    uid = g.get("id") if isinstance(g, dict) else None
+    if uid:
+        if db.is_dismissed(uid):
+            return True
+        if rejected_set is not None:
+            return uid in rejected_set
+        return db.is_game_rejected(uid)
+    return False
+
+
 def purge_bad_from_cache():
     """Remove rejected games from memory cache."""
     rejected = db.all_rejected_uids()
     current_games = _cache.get("games") or []
     before = len(current_games)
-    clean = [g for g in current_games if not blocked(g, rejected_set=rejected)]
+    clean = [g for g in current_games if not hard_blocked(g, rejected_set=rejected)]
     _cache["games"] = clean
     return before - len(clean)
 
@@ -270,7 +294,7 @@ def touch_live_games(valid_games: list[dict]) -> None:
         return
     now = time.time()
     rejected_set = db.all_rejected_uids()
-    clean = [g for g in valid_games if g.get("id") and not blocked(g, rejected_set=rejected_set)]
+    clean = [g for g in valid_games if g.get("id") and not hard_blocked(g, rejected_set=rejected_set)]
     for g in valid_games:
         if g.get("id"):
             _live_ts[g["id"]] = now
@@ -354,7 +378,7 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                         if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:
                             bad_uids.add(gid)
                             content_ban_uids.add(gid)
-                        elif blocked(g, rejected_set=rejected_set):
+                        elif hard_blocked(g, rejected_set=rejected_set):
                             bad_uids.add(gid)
                         else:
                             valid_games.append(g)
@@ -609,8 +633,8 @@ def increates_ok(g: dict, require_snapshots: bool = False) -> tuple[bool, float]
 # Pre-load cache from SQLite after all helpers above are defined (< 3ms)
 _initial_rejected = db.all_rejected_uids()
 _cache["games"] = [
-    g for g in db.load_games_cache(min_ccu=1, min_visits=1_000, limit=3500)
-    if not blocked(g, rejected_set=_initial_rejected)
+    g for g in db.load_games_cache(min_ccu=1, min_visits=1_000, limit=8000)
+    if not hard_blocked(g, rejected_set=_initial_rejected)
 ]
 
 
@@ -658,7 +682,14 @@ async def refresh_pool(rbx, force=False):
         # re-checking the same top of the list (sorted() is stable, so priority order holds among ties)
         # Small games first: measured 8% of them pass the filters vs 2% of chart games (86% of those are 1M+).
         cand = list(dict.fromkeys(fresh_small + fresh_chart + fresh_seen))
-        cand.sort(key=lambda u: _evaluated_ts.get(u, 0.0))
+        # Search results carry live player counts: skip dead games, check 10-3000 CCU games first (where
+        # small-but-alive games are), unknown next, and 3000+ CCU last (those are nearly always 1M+ visits)
+        sccu = getattr(type(rbx), "search_ccu", {}) or {}
+        cand = [u for u in cand if sccu.get(u, POOL_MIN_CCU) >= POOL_MIN_CCU]
+        def _bucket(u):
+            pc = sccu.get(u)
+            return 1 if pc is None else (0 if pc <= 3000 else 2)
+        cand.sort(key=lambda u: (_bucket(u), _evaluated_ts.get(u, 0.0)))
         fetch_list = cand[:SCAN_FETCH_CAP]
         if not fetch_list:
             # Recycle oldest seen candidates after 4h TTL
@@ -742,7 +773,7 @@ async def refresh_pool(rbx, force=False):
             if not gid:
                 continue
             _live_ts[gid] = now
-            if blocked(g, rejected_set=rejected_set):
+            if hard_blocked(g, rejected_set=rejected_set):
                 disqualified_ids.add(gid)
             else:
                 clean_games.append(g)
@@ -761,16 +792,16 @@ async def refresh_pool(rbx, force=False):
         existing_map = {
             g["id"]: g
             for g in (_cache.get("games") or [])
-            if g.get("id") not in disqualified_ids and not blocked(g, rejected_set=rejected_set)
+            if g.get("id") not in disqualified_ids and not hard_blocked(g, rejected_set=rejected_set)
         }
         for g in clean_games:
             existing_map[g["id"]] = g
         # Keep clean qualifying games sorted by playing
         ranked = sorted(existing_map.values(), key=lambda x: -(x.get("playing") or 0))
-        games = ranked[:2000]
+        games = ranked[:6000]
         # Keep small sticky games too, or the CCU cap above pushes early gems / Increates / Indigo / Nite picks out
         kept = {g["id"] for g in games}
-        games += [g for g in ranked[2000:] if (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g) or nite_ok(g)) and g["id"] not in kept][:600]
+        games += [g for g in ranked[6000:] if (_early_gem(g) or increates_ok(g)[0] or indigo_ok(g) or nite_ok(g)) and g["id"] not in kept][:600]
 
         # High-speed batch record seen and persistent cache for clean games
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
@@ -806,10 +837,10 @@ async def pool(rbx, max_age=300):
         return _cache["games"]
 
     # Cold start: try loading from SQLite persistent cache first!
-    persisted = db.load_games_cache(min_ccu=1, min_visits=1_000, limit=3500)
+    persisted = db.load_games_cache(min_ccu=1, min_visits=1_000, limit=8000)
     if persisted:
         rejected_set = db.all_rejected_uids()
-        _cache["games"] = [g for g in persisted if not blocked(g, rejected_set=rejected_set)]
+        _cache["games"] = [g for g in persisted if not hard_blocked(g, rejected_set=rejected_set)]
         _cache["ts"] = now - (max_age / 2)
         if not _cache["refreshing"]:
             asyncio.create_task(refresh_pool(rbx))
@@ -819,8 +850,10 @@ async def pool(rbx, max_age=300):
     return await refresh_pool(rbx)
 
 
-def apply(view, games, sort: str | None = None, rule: dict | None = None):
+def apply(view, games, sort: str | None = None, rule: dict | None = None, floors: bool = True):
+    """floors=False (a scout's own Find filter): only the rule's own limits, not the global lead floors."""
     r = rule if rule is not None else VIEW_RULES[view]
+    _blk = blocked if floors else hard_blocked
     mn, mx = r["min_ccu"] or 0, r["max_ccu"]
     minv, maxv = r["min_visits"], r["max_visits"]
     mine, min_age, max_age, min_gr = r["min_eff"] or 0.0, r.get("min_age"), r["max_age"], r["min_growth"]
@@ -848,7 +881,7 @@ def apply(view, games, sort: str | None = None, rule: dict | None = None):
         v = g.get("visits") or 0
         if v > config.MAX_VISITS or ccu < mn or (mx and ccu > mx) or (maxv and v > maxv) or (minv and v < minv):
             continue
-        if blocked(g, rejected_set=rejected_set):
+        if _blk(g, rejected_set=rejected_set):
             continue
         age = created_age_days(g)
         if min_age is not None and (age is None or age < min_age):
@@ -951,7 +984,7 @@ def _merge_shared_scans() -> None:
     added = 0
     for g, ts in got:
         gid = g.get("id")
-        if not gid or _evicted_ts.get(gid, 0) >= ts or blocked(g, rejected_set=rejected_set):
+        if not gid or _evicted_ts.get(gid, 0) >= ts or hard_blocked(g, rejected_set=rejected_set):
             continue
         if gid not in by_id:
             added += 1

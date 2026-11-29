@@ -1,0 +1,26 @@
+# Deep scan of Roblox for the shared game pool, 4 times a day, without the PC.
+# Runs backfill_scan.py for ~14 minutes: searches as many words as fit (rotating with the clock),
+# looks up the right-sized games at a pace Roblox accepts and saves them to Turso for every copy of the site.
+# Budget: the repo is private (2,000 free Actions minutes a month): 4 runs x ~15 min x 30 days ~= 1,800.
+# Needs repo secrets TURSO_DATABASE_URL and TURSO_AUTH_TOKEN (same values as on Vercel).
+name: Deep scan
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+jobs:
+  deep-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "aiohttp>=3.9" "python-dotenv>=1.0"
+      - name: Scan
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          SCOUT_DB_PATH: /tmp/scout.db
+        run: python -u backfill_scan.py --minutes 14

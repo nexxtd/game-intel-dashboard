@@ -1,11 +1,10 @@
-# Sweeps Roblox for new games every 5 minutes, even when nobody has the site open.
-# Vercel's free cron only runs once a day, so GitHub Actions pings the scan endpoint instead.
+# Pings the site's scan endpoint. Manual only: on a schedule every 5 minutes it would use ~8,640 of the
+# 2,000 free Actions minutes a private repo gets each month. Use a free external cron (cron-job.org) for
+# the 5-minute ping instead; the deep scan (deep-scan.yml) fills the pool 4 times a day.
 # Needs the repo secret CRON_SECRET (same value as the CRON_SECRET env var on Vercel).
 # GitHub runs scheduled jobs on a best-effort basis: expect every 5-15 minutes.
 name: Scan Roblox
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 jobs:
   scan:

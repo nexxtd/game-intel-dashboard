@@ -140,6 +140,10 @@ def _pace_lock() -> asyncio.Lock:
     return lock
 
 
+# Extra long-tail search words for the small-game hunt (discover_small rotates through all of them)
+_MORE_TERMS = ["simulator new","obby but","escape the","survive the","find the","guess the","tycoon 2","story","chapter","horror new","backrooms","doors like","hide and seek","tag","parkour","climb","jump","glide","fly","swim","race","kart","bike","skate","snowboard","ski","golf","soccer","basketball","football","baseball","volleyball","tennis","boxing new","wrestling","sword","katana","ninja","samurai","anime","fighting","battlegrounds new","pvp arena","1v1","duels","sniper","fps new","zombie","survival new","island","raft","boat","submarine","ocean","volcano","desert","jungle","arctic","moon","mars","planet","galaxy","alien","robot","mech new","dragon","dino","shark","cat","dog","bunny","fox","bee","ant","slime","blob","cube","ball","marble","domino","stack","tower","build","base","fort","castle","village","city","town","neighborhood","mall","hospital","police","prison","jail break","bank","casino","lottery","gacha","spin","wheel","luck","rng new","aura","rarity","collect","catch","fish new","hunt","trap","bug","plant","garden","flower","tree","wood","chop","mine new","drill","excavate","treasure","pirate new","sail","cannon","war","army","soldier","tank","plane","helicopter","rocket","launch","car crash","destruction new","smash","break","punch","kick","strength","muscle","gym","lift","train new","speed","run","walk","step","click","tap","idle new","afk","merge","upgrade","evolve","grow","feed","eat","food","pizza","burger","sushi","ice cream","candy","cake","coffee","tea","juice","smoothie","farm new","cow","chicken","horse","pet new","adopt","care","vet","school","class","teacher","exam","quiz","trivia","math","word","draw","paint","color","art","music","piano","guitar","dance","sing","concert","fashion","dress","outfit","makeup","hair","nail","spa","hotel","airport","train station","bus","taxi","uber","pizza delivery","mail","package","warehouse","forklift","crane","construction","road","bridge","dam","power","electric","nuclear","lab","science","chemistry","potion","witch","ghost","haunted","creepy","monster","nextbot","rake","slender","clown","puppet","toy","doll","lego","block","pixel","retro","8 bit","2d","top down","side scroller","platformer","metroidvania","souls","boss","raid","dungeon new","loot","craft","forge","smith","armor","shield","bow","arrow","archer","mage","spell","elemental","fire","ice","water","earth","wind","lightning","shadow","light","dark","void","chaos","order","cult","ritual","myth","legend","god","titan","giant","tiny","shrink","size","fat","tall","long neck","stretch","noodle new","ragdoll new","physics new","gravity","bounce","spring","rope","grapple","hook","swing"]
+
+
 class Roblox:
     def __init__(self):
         self.session: aiohttp.ClientSession | None = None
@@ -168,12 +172,12 @@ class Roblox:
 
     @staticmethod
     def _cooldown(r, attempt: int, url: str) -> None:
-        """After a 429: wait what Roblox asks for (Retry-After), else back off 8s, 16s, 32s... up to 2 min."""
+        """After a 429: wait what Roblox asks for (Retry-After), else back off 10s, 20s, 40s... up to 2 min."""
         try:
             ask = float(r.headers.get("Retry-After") or 0)
         except ValueError:
             ask = 0
-        wait_s = max(ask, min(8.0 * (2 ** attempt), 120.0))
+        wait_s = max(ask, 10.0, min(10.0 * (2 ** attempt), 120.0))
         _roblox_429_until[url] = max(_roblox_429_until.get(url, 0.0), time.time() + wait_s)
         print(f"⚠️ Roblox API 429 rate limit on {url}. Waiting {wait_s:.0f}s before trying again...")
 
@@ -615,6 +619,18 @@ class Roblox:
         return (d or {}).get("data", [])
 
     # ---------- discovery (Roblox Charts / Home sorts) ----------
+    # Live player counts that search / explore results already carry, so the scan can skip dead games and
+    # check the right-sized ones first without spending a games-endpoint lookup (Roblox allows ~500/min)
+    search_ccu: dict[int, int] = {}
+
+    @staticmethod
+    def _note_ccu(uid, pc) -> None:
+        try:
+            if pc is not None:
+                Roblox.search_ccu[int(uid)] = int(pc)
+        except (TypeError, ValueError):
+            pass
+
     _discover_cache: tuple[float, list[int]] | None = None
     _discover_cursor: int = 0
 
@@ -638,6 +654,7 @@ class Roblox:
                 for g in sort.get("games", []) or []:
                     if g.get("universeId"):
                         ids.add(int(g["universeId"]))
+                        Roblox._note_ccu(g["universeId"], g.get("playerCount"))
             token = d.get("nextSortsPageToken") or ""
             if not token:
                 break
@@ -664,6 +681,7 @@ class Roblox:
                     for g in (d.get("games") or []):
                         if g.get("universeId"):
                             ids.add(int(g["universeId"]))
+                            Roblox._note_ccu(g["universeId"], g.get("playerCount"))
 
         # 3. Deterministic rotating search sweep across niche indie genres + pagination
         emerging_terms = [
@@ -683,10 +701,10 @@ class Roblox:
             "coop", "extraction", "survivors", "deckbuilder", "mechanics",
         ]
         n_terms = len(emerging_terms)
-        start = Roblox._discover_cursor % n_terms
         batch_size = 12
+        start = (int(time.time() // 240) * batch_size + Roblox._discover_cursor) % n_terms   # clock-based, see discover_small
         sample_terms = [emerging_terms[(start + i) % n_terms] for i in range(batch_size)]
-        Roblox._discover_cursor = (start + batch_size) % n_terms
+        Roblox._discover_cursor = (Roblox._discover_cursor + batch_size) % n_terms
 
         emerging_ids: list[int] = []
         for idx_t, term in enumerate(sample_terms):
@@ -709,6 +727,7 @@ class Roblox:
                         uid = content.get("universeId")
                         if uid:
                             emerging_ids.append(int(uid))
+                            Roblox._note_ccu(uid, content.get("playerCount"))
                 page_token = d.get("nextPageToken") or ""
                 if not page_token:
                     break
@@ -739,11 +758,14 @@ class Roblox:
             "roguelike", "deckbuilder", "auto battler", "tower defense new", "farm a", "grow a",
             "feed a", "train your", "launch a", "roll for", "dig to", "wash", "fix", "repair",
             "delivery", "lemonade", "bakery", "noodle", "museum", "aquarium", "zoo", "school tycoon",
-        ]
+        ] + _MORE_TERMS
         n = len(terms)
-        start = Roblox._small_cursor % n
+        # Rotate with the clock, not a per-process counter: Vercel starts fresh copies all the time, and a
+        # counter that restarts at 0 made every copy search the same first 10 words over and over
+        slot = int(time.time() // 240)
+        start = (slot * 10 + Roblox._small_cursor) % n
         batch = [terms[(start + i) % n] for i in range(10)]
-        Roblox._small_cursor = (start + 10) % n
+        Roblox._small_cursor = (Roblox._small_cursor + 10) % n
         sid = str(uuid.uuid4())
         ids: list[int] = []
         for term in batch:
@@ -759,12 +781,13 @@ class Roblox:
                     for c in sr.get("contents", []):
                         if c.get("universeId"):
                             ids.append(int(c["universeId"]))
+                            Roblox._note_ccu(c["universeId"], c.get("playerCount"))
                 token = d.get("nextPageToken") or ""
                 page += 1
                 if not token:
                     break
-                await asyncio.sleep(0.15)
-            await asyncio.sleep(0.15)
+                await asyncio.sleep(0.3)   # spaced out: omni-search 429s when hit back to back
+            await asyncio.sleep(0.3)   # spaced out: omni-search 429s when hit back to back
         ids = list(dict.fromkeys(ids))
         Roblox._small_cache = (now, ids)
         return ids

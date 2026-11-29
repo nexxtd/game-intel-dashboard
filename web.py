@@ -183,7 +183,8 @@ async def api_games(request: web.Request) -> web.Response:
             effective_sort = "ccu"
     else:
         games = await sniper.pool(rbx)
-        filtered = sniper.apply(view, games, sort=sort, rule=rule)
+        # A scout's own filter uses only its own limits; built-in views keep the global lead floors
+        filtered = sniper.apply(view, games, sort=sort, rule=rule, floors=view != "custom")
     if filtered:
         _bg_sync([item[0]["id"] for item in filtered[:50] if item[0].get("id")], max_age=45.0)
     rejected_set = db.all_rejected_uids()
@@ -196,10 +197,15 @@ async def api_games(request: web.Request) -> web.Response:
     for item in filtered:
         g = item[0]
         uid = g["id"]
-        if uid in my_skips or uid in rejected_set or sniper.blocked(g, rejected_set=rejected_set):
+        if uid in my_skips or uid in rejected_set:
+            continue
+        if view == "custom":
+            if sniper.hard_blocked(g, rejected_set=rejected_set):
+                continue
+        elif sniper.blocked(g, rejected_set=rejected_set):
             continue
         v = g.get("visits") or 0
-        if view != "trend" and (v > config.MAX_VISITS or sniper.below_floor(g)):
+        if view not in ("trend", "custom") and (v > config.MAX_VISITS or sniper.below_floor(g)):
             continue
         lead = leads_map.get(uid)
         if not show_contacted and lead and lead[3] == "contacted":
