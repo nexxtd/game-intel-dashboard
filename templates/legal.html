@@ -7,7 +7,37 @@
 <meta name="description" content="Terms of Service, Admin Visibility Agreement, and Privacy Policy for Dashy Scouting Suite.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none'><defs><linearGradient id='dsw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23ff8c6e' stop-opacity='0'/><stop offset='1' stop-color='%23ff9d82' stop-opacity='.6'/></linearGradient></defs><rect x='3.5' y='3.5' width='41' height='41' rx='11' stroke='%23ff7a59' stroke-width='4.5'/><path d='M21 23L11.8 13.8A13 13 0 0 1 30.2 13.8Z' fill='url(%23dsw)'/><circle cx='21' cy='23' r='7.5' stroke='%23ff7a59' stroke-width='4.5'/><path d='M26.5 28.5L34 36' stroke='%23ff7a59' stroke-width='4.5' stroke-linecap='round'/><path d='M21 23L31 13' stroke='%23ffe1d7' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<script>
+// Themes: one source for the CSS variables and the Settings › Theme previews. Applied before first paint.
+window.THEMES = {
+  coral:  {name: 'Coral',  note: 'Warm charcoal, coral accent',  accent: '#ff7a59', a2: '#e5603f', hi: '#ff9d82', pale: '#ffc4b2', paler: '#ffe1d7', on: '#2b0e05',
+           bg: '#131211', side: '#0e0d0c', panel: '#1b1918', p2: '#252220', hover: '#1f1c1b', heroA: '#211d1b', heroB: '#1a1817', deep: '#161413', alt: '#1d1b1a', p3: '#22201e', ls: '#2c2826'},
+  gold:   {name: 'Gold',   note: 'Graphite, gold accent',        accent: '#e8b04e', a2: '#c98f2c', hi: '#f2c46d', pale: '#f6dcaa', paler: '#faebc8', on: '#1a1306',
+           bg: '#111112', side: '#0f0f10', panel: '#18181a', p2: '#202023', hover: '#1c1c1f', heroA: '#1c1c1e', heroB: '#171719', deep: '#151517', alt: '#1a1a1c', p3: '#1f1f22', ls: '#27272b'},
+  teal:   {name: 'Teal',   note: 'Green-grey charcoal, teal accent', accent: '#2ec4b6', a2: '#23a094', hi: '#6fded2', pale: '#a8ece4', paler: '#d2f6f1', on: '#03201d',
+           bg: '#0f1212', side: '#0b0d0d', panel: '#161a1a', p2: '#1f2424', hover: '#1b2020', heroA: '#1a2020', heroB: '#151919', deep: '#131717', alt: '#181c1c', p3: '#1d2222', ls: '#252b2b'},
+  cobalt: {name: 'Cobalt', note: 'Night ink, cobalt accent',     accent: '#5b8cff', a2: '#3f6fe6', hi: '#8fb0ff', pale: '#bcd0ff', paler: '#dde7ff', on: '#06122e',
+           bg: '#0b0d14', side: '#07080d', panel: '#11141c', p2: '#1a1e28', hover: '#151923', heroA: '#161a25', heroB: '#10131b', deep: '#0e1118', alt: '#13161f', p3: '#181c26', ls: '#222736'},
+  mono:   {name: 'Mono',   note: 'Pure graphite, white accent',  accent: '#e6e6e6', a2: '#c4c4c4', hi: '#ffffff', pale: '#ffffff', paler: '#ffffff', on: '#121212',
+           bg: '#111111', side: '#0c0c0c', panel: '#181818', p2: '#222222', hover: '#1c1c1c', heroA: '#1d1d1d', heroB: '#171717', deep: '#141414', alt: '#1a1a1a', p3: '#1f1f1f', ls: '#2a2a2a'}
+};
+(function () {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
+  const css = Object.entries(THEMES).map(([k, t]) => (k === 'mono' ? 'html:not([data-theme]),' : '') + 'html[data-theme="' + k + '"]{' +
+    '--accent:' + t.accent + ';--accent-2:' + t.a2 + ';--accent-hi:' + t.hi + ';--accent-pale:' + t.pale + ';--accent-paler:' + t.paler + ';--on-accent:' + t.on + ';' +
+    '--accent-rgb:' + rgb(t.accent) + ';--accent-hi-rgb:' + rgb(t.hi) + ';--accent-soft:rgb(' + rgb(t.accent) + ' / .13);' +
+    '--bg:' + t.bg + ';--side:' + t.side + ';--panel:' + t.panel + ';--panel-solid:' + t.panel + ';--panel-2:' + t.p2 + ';--panel-2-solid:' + t.p2 + ';--hover:' + t.hover + ';' +
+    '--hero-a:' + t.heroA + ';--hero-b:' + t.heroB + ';--panel-deep:' + t.deep + ';--panel-alt:' + t.alt + ';--panel-3:' + t.p3 + ';--line-solid:' + t.ls + ';' +
+    '--bg-rgb:' + rgb(t.bg) + ';--panel-rgb:' + rgb(t.panel) + ';--panel2-rgb:' + rgb(t.p2) + ';--hover-rgb:' + rgb(t.hover) + '}').join('\n');
+  const st = document.createElement('style'); st.id = 'theme-vars'; st.textContent = css; document.head.appendChild(st);
+  let th = 'mono'; try { th = localStorage.getItem('theme') || 'mono'; } catch (e) {}
+  document.documentElement.dataset.theme = THEMES[th] ? th : 'mono';
+})();
+</script>
 <style>
 :root {
   --bg: #07090e;
@@ -71,6 +101,20 @@ a:hover { text-decoration: underline; }
   h2 { font-size: 18px; }
   .highlight { padding: 16px; }
 }
+
+/* ===== App design (2026-11-29): theme colors from Settings › Theme, Geist, flat surfaces ===== */
+:root { --bg: var(--bg); --line: rgba(237,237,237,.07); --line-2: rgba(237,237,237,.11); --text: #ededed; --text-2: #a1a1a6; --text-3: #85858b;
+  --accent-soft: rgb(var(--accent-rgb) / .12); --green: #4cc38a; --green-soft: rgba(76,195,138,.12); --red: #e5484d; }
+html, body { background: var(--bg); background-image: none; }
+body { font-family: 'Geist', 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Geist', 'Inter', system-ui, sans-serif; font-weight: 500; letter-spacing: -.025em; }
+::selection { background: rgb(var(--accent-rgb) / .3); }
+main { background: var(--panel); box-shadow: 0 24px 48px -28px rgba(0,0,0,.8); }
+h1, h2, h3 { color: var(--text); }
+a { color: var(--accent-hi); }
+.highlight { background: var(--accent-soft); border-color: rgb(var(--accent-rgb) / .3); }
+.highlight h2 { color: var(--text); }
+.badge { background: var(--green-soft); color: #5fd49b; border-color: rgba(76,195,138,.25); font-weight: 500; }
 </style>
 </head>
 <body>
