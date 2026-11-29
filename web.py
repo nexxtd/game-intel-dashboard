@@ -2293,6 +2293,28 @@ _ADMIN_ONLY = {
 }
 
 
+VIEW_COOKIE = "dashy_view"
+
+
+async def api_auth_view(request: web.Request) -> web.Response:
+    """Admins only: look at the site as a free / trial / Elite account, or back as admin (mode "")."""
+    user = request.get("user") or {}
+    if "admin" not in (user.get("role"), user.get("real_role")):
+        return web.json_response({"error": "Only admins can do that."}, status=403)
+    try:
+        mode = str((await request.json()).get("mode") or "")
+    except Exception:
+        mode = ""
+    resp = web.json_response({"ok": True, "mode": mode if mode in billing.PREVIEW else ""},
+                             headers={"Cache-Control": "no-store"})
+    if mode in billing.PREVIEW:
+        resp.set_cookie(VIEW_COOKIE, mode, max_age=7 * 86400, path="/", httponly=True, samesite="Lax",
+                        secure=request.secure or request.headers.get("X-Forwarded-Proto") == "https")
+    else:
+        resp.del_cookie(VIEW_COOKIE, path="/")
+    return resp
+
+
 def _is_admin(request: web.Request) -> bool:
     return (request.get("user") or {}).get("role") == "admin"
 
@@ -2309,6 +2331,10 @@ async def _auth_middleware(request: web.Request, handler):
             user = await asyncio.get_running_loop().run_in_executor(None, auth.verify_session_cookie, cookie)
         else:
             user = auth.verify_session_cookie(cookie)
+    if user and user.get("role") == "admin" and request.cookies.get(VIEW_COOKIE) in billing.PREVIEW:
+        # "View site as": the admin gets a normal scout account with the chosen plan, so plan limits,
+        # pop-ups and admin-only pages behave exactly like they do for everyone else
+        user = {**user, "role": "scout", "real_role": "admin", "preview_plan": request.cookies.get(VIEW_COOKIE)}
     request["user"] = user
     token = pipeline.CURRENT_USER.set(user)
     try:
@@ -2322,6 +2348,10 @@ async def _auth_middleware(request: web.Request, handler):
                                          status=401, headers={"Cache-Control": "no-store"})
             nxt = auth.safe_next_url(request.rel_url.human_repr())
             raise web.HTTPFound(f"/login?next={quote(nxt, safe='/')}")
+        if user.get("preview_plan") and is_write and path.startswith("/api/billing"):
+            return web.json_response({"error": "You're viewing the site as a normal account, so payments are off. "
+                                               "Switch back to admin in Settings."}, status=403,
+                                     headers={"Cache-Control": "no-store"})
         if (request.method, path) in _ADMIN_ONLY and user.get("role") != "admin":
             return web.json_response({"error": "Only an admin can change that."}, status=403,
                                      headers={"Cache-Control": "no-store"})
@@ -3277,6 +3307,7 @@ def create_app() -> web.Application:
     app.router.add_get("/register", handle_login)
     app.router.add_get("/signup", handle_login)
     app.router.add_get("/api/auth/me", api_auth_me)
+    app.router.add_post("/api/auth/view", api_auth_view)
     app.router.add_post("/api/auth/tos", api_auth_tos)
     app.router.add_post("/api/auth/register", api_auth_register)
     app.router.add_post("/api/auth/login", api_auth_login)

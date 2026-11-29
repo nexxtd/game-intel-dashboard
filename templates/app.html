@@ -3898,6 +3898,7 @@ function accountCard() {
       <div><b>Your account</b><div class="small muted">Signed in as <b>@${esc(u.username)}</b> (${esc(u.role || 'scout')}). Update your profile or password anytime.</div></div>
       <div class="row-gap">
         <a class="btn btn-s btn-sm" href="/login?switch=1">Switch / New account</a>
+        ${u.role === 'admin' || u.real_role === 'admin' ? `<select class="btn btn-s btn-sm" style="width:auto;padding:0 10px" title="See the site the way a normal account does" onchange="setViewAs(this.value, this)">${[['', 'View as: Admin'], ['free', 'View as: Free account'], ['trial', 'View as: Free trial'], ['elite', 'View as: Elite plan']].map(([k, l]) => `<option value="${k}" ${(u.preview_plan || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
         <button class="btn btn-x btn-sm" style="width:auto;padding:0 12px" onclick="logout()">Sign out</button>
       </div>
     </div>
@@ -4194,6 +4195,29 @@ async function adminResetPasswordPrompt(uid, uname, btn) {
   });
 }
 
+// Admins: "View site as" a normal account (the server treats them as that account until they switch back)
+const VIEW_AS = {free: 'a free account', trial: 'a free-trial account', elite: 'an Elite account'};
+async function setViewAs(mode, el) {
+  if (el) el.disabled = true;
+  try { await api('/api/auth/view', {mode}); } finally { if (el) el.disabled = false; }
+  try { sessionStorage.removeItem('plansPopup'); } catch (e) {}
+  location.reload();
+}
+function viewAsBar() {
+  let bar = document.getElementById('viewas-bar');
+  const pv = S.user && S.user.preview_plan;
+  if (!pv) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'viewas-bar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483100;display:flex;align-items:center;gap:10px;' +
+      'padding:7px 8px 7px 14px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line-2);box-shadow:0 12px 30px -10px rgba(0,0,0,.8);font-size:12.5px;white-space:nowrap';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = `<span class="live-dot" style="background:var(--amber)"></span><span>Viewing the site as <b>${VIEW_AS[pv] || pv}</b></span>
+    <select class="btn btn-s btn-sm" style="width:auto;padding:0 8px;height:28px" onchange="setViewAs(this.value, this)">${Object.entries(VIEW_AS).map(([k, l]) => `<option value="${k}" ${k === pv ? 'selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('')}</select>
+    <button class="btn btn-p btn-sm" style="height:28px" onclick="setViewAs('', this)">Back to admin</button>`;
+}
+
 async function loadUser() {
   try {
     const pf = window.__pf && window.__pf['/api/auth/me']; if (pf) delete window.__pf['/api/auth/me'];
@@ -4205,6 +4229,7 @@ async function loadUser() {
     }
     S.user = d.user;
     renderUserCard();
+    viewAsBar();
     showTosModalIfNeeded();
     render();
     setTimeout(() => { if (typeof maybePlansPopup === 'function') maybePlansPopup(); }, 400);

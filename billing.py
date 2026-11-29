@@ -103,10 +103,25 @@ def _save(uid: int, rec: dict) -> None:
         _cache.pop(int(uid), None)
 
 
+# An admin can look at the site as a normal account ("View site as" in Settings, web.py sets preview_plan)
+PREVIEW = {"free": "Free account", "trial": "Free trial", "elite": "Elite plan"}
+
+
+def _preview_state(kind: str) -> dict:
+    now = int(time.time())
+    if kind == "trial":
+        return {"plan": "elite", "rank": RANK["elite"], "until": now + TRIAL_DAYS * 86400, "source": "trial", "trial": True, "preview": kind}
+    if kind == "elite":
+        return {"plan": "elite", "rank": RANK["elite"], "until": now + 30 * 86400, "source": "admin", "preview": kind}
+    return {"plan": None, "rank": 0, "until": 0, "source": None, "trial_available": True, "trial_ended": 0, "preview": kind}
+
+
 def plan_of(user: dict | None, recheck: bool = True) -> dict:
     """{"plan": key or None, "rank": 0-3, "until": ts, "source", "trial", ...} for this person."""
     if not user:
         return {"plan": None, "rank": 0, "until": 0}
+    if user.get("preview_plan") in PREVIEW:
+        return _preview_state(user["preview_plan"])
     uid = int(user["id"])
     if user.get("role") == "admin":
         return {"plan": "elite", "rank": 99, "until": 0, "source": "admin", "admin": True}
