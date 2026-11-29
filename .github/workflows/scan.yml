@@ -1,0 +1,22 @@
+# Sweeps Roblox for new games every 5 minutes, even when nobody has the site open.
+# Vercel's free cron only runs once a day, so GitHub Actions pings the scan endpoint instead.
+# Needs the repo secret CRON_SECRET (same value as the CRON_SECRET env var on Vercel).
+# GitHub runs scheduled jobs on a best-effort basis: expect every 5-15 minutes.
+name: Scan Roblox
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the scan endpoint
+        env:
+          KEY: ${{ secrets.CRON_SECRET }}
+          URL: ${{ vars.SCAN_URL || 'https://game-intel-dashboard.vercel.app/api/cron/scan' }}
+        run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $KEY" "$URL")
+          echo "HTTP $code"; head -c 500 out.txt; echo
+          [ "$code" = "200" ]

@@ -450,6 +450,15 @@ async def api_scan(request: web.Request) -> web.Response:
         })
 
     cooldown = AUTO_SCAN_INTERVAL_S if auto else (0 if _is_admin(request) else 60)
+    import scan_share
+    if auto:
+        # Every open browser asks every 5 min; the whole site sweeps once per interval (shared clock in Turso)
+        won = await asyncio.to_thread(scan_share.claim_scan, AUTO_SCAN_INTERVAL_S - 10)
+        if won is False:
+            last_scan = max(last_scan, await asyncio.to_thread(scan_share.last_scan_ts))
+            cooldown = AUTO_SCAN_INTERVAL_S
+        elif won:
+            cooldown = 0
     if cooldown and (now - last_scan) < cooldown:
         rem = max(1, cooldown - (now - last_scan))
         return web.json_response({
@@ -463,7 +472,10 @@ async def api_scan(request: web.Request) -> web.Response:
 
     state["_auto_scan"] = auto
     try:
-        found = await run_scan(limit=8, only_new=False, fresh=not auto)
+        if not auto:
+            await asyncio.to_thread(scan_share.claim_scan, 0, True)   # resets the site-wide clock
+        # Auto scans sweep Roblox too: pool()'s background refresh never finishes on Vercel
+        found = await run_scan(limit=8, only_new=False, fresh=True)
     finally:
         state["_auto_scan"] = False
     db.set_setting("last_auto_scan_ts", str(int(time.time())))
@@ -3356,8 +3368,11 @@ async def _auto_scan_loop():
     while True:
         try:
             now = int(time.time())
-            if not state["scanning"] and (now - _last_scan_ts()) >= AUTO_SCAN_INTERVAL_S:
-                await run_scan(limit=8, only_new=False)
+            import scan_share
+            won = await asyncio.to_thread(scan_share.claim_scan, AUTO_SCAN_INTERVAL_S - 10)
+            due = won if won is not None else (now - _last_scan_ts()) >= AUTO_SCAN_INTERVAL_S
+            if not state["scanning"] and due:
+                await run_scan(limit=8, only_new=False, fresh=True)
                 db.set_setting("last_auto_scan_ts", str(int(time.time())))
                 bust_read_cache()
                 import shared

@@ -577,7 +577,11 @@ async def handle_cron_scan(request: web.Request):
     if request.query.get("poll_only") == "1":
         return web.json_response({"found": 0, "sent": 0, "poll": poll_res})
 
-    found = await run_scan(limit=4, only_new=True)
+    import scan_share
+    won = await asyncio.to_thread(scan_share.claim_scan, 280)
+    if won is False:   # an open browser's auto scan swept in the last ~5 min
+        return web.json_response({"found": 0, "sent": 0, "poll": poll_res, "skipped": "scanned recently"})
+    found = await run_scan(limit=4, only_new=True, fresh=True)
     sent = 0
     ch = bot.client.get_partial_messageable(int(config.SCOUT_CHANNEL_ID)) if config.SCOUT_CHANNEL_ID else None
     for r in found:

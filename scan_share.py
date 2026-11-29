@@ -25,7 +25,8 @@ def _t():
         t.executescript("""
         CREATE TABLE IF NOT EXISTS scan_games(universe_id INTEGER PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS scan_games_ts ON scan_games(ts);
-        CREATE TABLE IF NOT EXISTS scan_big(universe_id INTEGER PRIMARY KEY)
+        CREATE TABLE IF NOT EXISTS scan_big(universe_id INTEGER PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS scan_clock(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL)
         """)
         _state["ready"] = True
     return t
@@ -106,3 +107,34 @@ def push_big(uids) -> None:
             t._run([cloud_db.stmt("INSERT OR IGNORE INTO scan_big(universe_id) VALUES(?)", (u,)) for u in uids[i:i + 200]])
     except Exception as e:  # noqa: BLE001
         print("scan_share push_big failed:", e)
+
+
+def claim_scan(every_s: int, force: bool = False) -> bool | None:
+    """Take the site-wide scan slot: True when this copy should sweep Roblox now, False when another copy
+    (or the cron) swept in the last every_s seconds. One atomic UPDATE, so two copies can't both win.
+    force (a person pressed Scan) always takes it. None when Turso isn't set up (caller decides)."""
+    t = _t()
+    if not t:
+        return None
+    now = int(time.time())
+    try:
+        t.execute("INSERT OR IGNORE INTO scan_clock(id, ts) VALUES(1, 0)")
+        if force:
+            t.execute("UPDATE scan_clock SET ts=? WHERE id=1", (now,))
+            return True
+        cur = t.execute("UPDATE scan_clock SET ts=? WHERE id=1 AND ts<=?", (now, now - every_s))
+        return bool(cur.rowcount)
+    except Exception as e:  # noqa: BLE001
+        print("scan_share claim_scan failed:", e)
+        return None
+
+
+def last_scan_ts() -> int:
+    t = _t()
+    if not t:
+        return 0
+    try:
+        row = t.execute("SELECT ts FROM scan_clock WHERE id=1").fetchone()
+        return int(row[0]) if row else 0
+    except Exception:  # noqa: BLE001
+        return 0
