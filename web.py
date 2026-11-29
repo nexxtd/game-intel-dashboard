@@ -2425,7 +2425,7 @@ async def _auth_middleware(request: web.Request, handler):
 # seconds. Any change (a POST to /api/..., or marks pulled from the cloud) clears it at once, so
 # nobody sees their own click "not stick".
 _READ_TTL = {
-    "/api/desk": 5, "/api/leads": 5, "/api/watch": 5, "/api/status": 3, "/api/games": 5,
+    "/api/desk": 5, "/api/leads": 5, "/api/watch": 5, "/api/status": 3, "/api/games": 20,
     "/api/claude": 10, "/api/picks": 20, "/api/picks/next": 20, "/api/deals": 10, "/api/training": 10,
     "/api/settings": 15, "/api/views": 15, "/api/alerts": 15,
 }
