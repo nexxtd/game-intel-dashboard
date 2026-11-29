@@ -8,8 +8,10 @@ the Find page of the copy that ran it. Two things go to Turso:
 Without TURSO_DATABASE_URL / TURSO_AUTH_TOKEN every function is a no-op.
 """
 import json
+import os
 import threading
 import time
+import urllib.request
 
 import cloud_db
 
@@ -26,7 +28,8 @@ def _t():
         CREATE TABLE IF NOT EXISTS scan_games(universe_id INTEGER PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS scan_games_ts ON scan_games(ts);
         CREATE TABLE IF NOT EXISTS scan_big(universe_id INTEGER PRIMARY KEY);
-        CREATE TABLE IF NOT EXISTS scan_clock(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL)
+        CREATE TABLE IF NOT EXISTS scan_clock(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS scan_status(name TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)
         """)
         _state["ready"] = True
     return t
@@ -138,3 +141,58 @@ def last_scan_ts() -> int:
         return int(row[0]) if row else 0
     except Exception:  # noqa: BLE001
         return 0
+
+
+def set_status(name: str, **data) -> None:
+    """Live progress of a long scan (the deep scan on GitHub / the PC), shown on the app's Home page."""
+    t = _t()
+    if not t:
+        return
+    try:
+        t.execute("INSERT OR REPLACE INTO scan_status(name, data, ts) VALUES(?, ?, ?)",
+                  (name, json.dumps(data), int(time.time())))
+    except Exception as e:  # noqa: BLE001
+        print("scan_share set_status failed:", e)
+
+
+def get_status(name: str) -> dict:
+    t = _t()
+    if not t:
+        return {}
+    try:
+        row = t.execute("SELECT data, ts FROM scan_status WHERE name=?", (name,)).fetchone()
+        if not row:
+            return {}
+        return {**json.loads(row[0]), "ts": int(row[1])}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def maybe_dispatch_deep(every_s: int = 7 * 3600) -> str:
+    """Called by every 5-minute cron scan on Vercel: start the GitHub deep scan (deep-scan.yml) when none has
+    started for every_s seconds. GitHub's own schedule runs it every 6h; this is the safety net for when
+    GitHub skips or delays a scheduled run. Needs GITHUB_DISPATCH_TOKEN (fine-grained token, this repo,
+    Actions: read and write) in Vercel's env; GITHUB_REPO overrides the repo."""
+    token = (os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
+    if not token:
+        return "no token"
+    now = int(time.time())
+    deep, sent = get_status("deep"), get_status("deep_dispatch")
+    if deep.get("active") and now - deep.get("ts", 0) < 180:
+        return "running"
+    last = max(int(deep.get("started") or 0), int(sent.get("at") or 0))
+    if now - last < every_s:
+        return "recent"
+    set_status("deep_dispatch", at=now)   # before the call, so two copies don't both send it
+    repo = os.environ.get("GITHUB_REPO") or "nexxtd/game-intel-dashboard"
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/actions/workflows/deep-scan.yml/dispatches",
+        data=json.dumps({"ref": "main"}).encode(), method="POST",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "dashy-scan"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return f"dispatched ({r.status})"
+    except Exception as e:  # noqa: BLE001
+        print("deep scan dispatch failed:", e)
+        return f"failed: {e}"

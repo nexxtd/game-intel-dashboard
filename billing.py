@@ -76,7 +76,7 @@ NEEDS = {
     ("POST", "/api/discord/send"): "elite",
 }
 # What people with no plan can still use: a few games on Find (api_games limits them), and the basics
-FREE_OK = {("GET", "/api/games"), ("GET", "/api/icons"), ("GET", "/api/status"), ("GET", "/api/views"),
+FREE_OK = {("GET", "/api/games"), ("GET", "/api/icons"), ("GET", "/api/status"), ("GET", "/api/views"), ("GET", "/api/scan/deep"),
            ("GET", "/api/settings")}
 FREE_GAMES = 5
 FREE_REFRESH_S = 6 * 3600   # the free games change every 6 hours

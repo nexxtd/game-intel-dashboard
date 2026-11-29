@@ -3403,6 +3403,70 @@ async function loadHome() {
   await Promise.all([loadBoard(), pollBreakouts(), stalePicks ? api('/api/picks?n=6').then(r => { S.picks = r; S._picksTs = Date.now(); }).catch(() => {}) : null]);
   if (S.page === 'home') render();
 }
+// ---- Deep scan card on Home: animated while the GitHub / PC deep scan fills the pool ----
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `
+  .deep { position: relative; overflow: hidden; display: flex; align-items: center; gap: 18px; padding: 16px 20px; margin-bottom: 16px;
+    border-radius: 14px; background: var(--panel); border: 1px solid rgb(var(--accent-rgb) / .35); animation: deepIn .45s var(--ease, ease) both; }
+  .deep::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(var(--accent-rgb) / .10) 50%, transparent 70%);
+    background-size: 250% 100%; animation: deepShine 2.4s linear infinite; pointer-events: none; }
+  .deep-radar { position: relative; width: 54px; height: 54px; flex: none; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .35);
+    background: radial-gradient(circle, rgb(var(--accent-rgb) / .12), transparent 70%); }
+  .deep-radar::before { content: ''; position: absolute; inset: 22%; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .25); }
+  .deep-radar i { position: absolute; inset: 0; border-radius: 50%; animation: deepRot 1.6s linear infinite;
+    background: conic-gradient(from 0deg, transparent 0 270deg, rgb(var(--accent-rgb) / .15) 300deg, rgb(var(--accent-rgb) / .85) 360deg); }
+  .deep-radar b { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgb(var(--accent-rgb)); opacity: 0;
+    box-shadow: 0 0 8px rgb(var(--accent-rgb)); animation: deepBlip 1.6s linear infinite; }
+  .deep-main { flex: 1; min-width: 0; position: relative; }
+  .deep-t { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .deep-sub { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+  .deep-bar { height: 6px; border-radius: 99px; background: var(--panel-2); margin-top: 10px; overflow: hidden; }
+  .deep-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgb(var(--accent-rgb) / .6), rgb(var(--accent-rgb)));
+    transition: width .8s var(--ease, ease); position: relative; overflow: hidden; }
+  .deep-bar > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: deepShine 1.2s linear infinite; background-size: 200% 100%; }
+  .deep-stats { display: flex; gap: 22px; position: relative; }
+  .deep-stats div { text-align: right; } .deep-stats b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .deep-stats small { color: var(--text-3); font-size: 11.5px; }
+  .deep.done { border-color: var(--line-2); } .deep.done::before, .deep.done .deep-radar i, .deep.done .deep-radar b { animation: none; opacity: 0; }
+  @keyframes deepIn { from { opacity: 0; transform: translateY(-6px); } }
+  @keyframes deepRot { to { transform: rotate(360deg); } }
+  @keyframes deepShine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  @keyframes deepBlip { 0%, 100% { opacity: 0; } 8% { opacity: 1; transform: scale(1.4); } 40% { opacity: .2; transform: scale(1); } }
+  @media (max-width: 640px) { .deep { flex-wrap: wrap; } .deep-stats { width: 100%; justify-content: space-between; } .deep-stats div { text-align: left; } }
+  html.calm .deep *, html.calm .deep::before { animation: none !important; }`;
+  document.head.appendChild(css);
+})();
+function deepCardHtml(d) {
+  if (!d || !d.stage) return '';
+  const fresh = Date.now() / 1000 - (d.finished || d.ts || 0) < 1800;
+  if (!d.active && !fresh) return '';
+  const searching = d.stage === 'searching';
+  const pct = d.active ? (searching ? (d.words_done / Math.max(1, d.words_total)) * 60 : 60 + (d.looked_up / Math.max(1, d.candidates)) * 40) : 100;
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - (d.started || 0)) / 60));
+  const blips = [[30, 22], [72, 34], [58, 76], [20, 64]].map(([x, y], i) => `<b style="left:${x}%;top:${y}%;animation-delay:${i * .4}s"></b>`).join('');
+  const sub = !d.active ? `Finished · added ${fmt(d.kept)} games to the pool for everyone`
+    : searching ? `Searching Roblox: word ${fmt(d.words_done)} of ${fmt(d.words_total)} · ${mins} min`
+    : `Checking games: ${fmt(d.looked_up)} of ${fmt(d.candidates)} · ${mins} min`;
+  return `<div class="deep${d.active ? '' : ' done'}">
+    <div class="deep-radar"><i></i>${blips}</div>
+    <div class="deep-main"><div class="deep-t">${d.active ? '<span class="live-dot"></span>Deep scan running' : 'Deep scan done'}<span class="pill" style="font-weight:500">${esc(d.where || '')}</span></div>
+      <div class="deep-sub">${sub}</div>
+      <div class="deep-bar"><span style="width:${pct.toFixed(1)}%"></span></div></div>
+    <div class="deep-stats"><div><b>${fmt(d.candidates || 0)}</b><small>games found</small></div>
+      <div><b>${fmt(d.kept || 0)}</b><small>added</small></div><div><b>${fmt(d.matches || 0)}</b><small>100+ CCU, ≤300K</small></div></div>
+  </div>`;
+}
+function paintDeep() { const el = document.getElementById('deep-card'); if (el) el.innerHTML = deepCardHtml(S.deep); }
+async function pollDeep() {
+  try { const r = await fetch('/api/scan/deep', {credentials: 'same-origin', cache: 'no-store'}); if (r.ok) S.deep = await r.json(); } catch (e) {}
+  paintDeep();
+  clearTimeout(S._deepT); S._deepT = setTimeout(pollDeep, S.deep && S.deep.active ? 8000 : 60000);
+}
+setTimeout(pollDeep, 2000);
+{ const _rd = render; render = function () { const out = _rd.apply(this, arguments); try { paintDeep(); } catch (e) {} return out; }; }
+
 function pHome() {
   const B = S.board, W = S.watch, P = S.picks;
   if (!B) return skel('home');
@@ -3440,6 +3504,7 @@ function pHome() {
         <p>${p.used} of ${p.cap} DMs today${st.rate != null ? ` · ${Math.round(st.rate * 100)}% reply rate` : ''}${st.commission ? ` · $${fmt(st.commission)} earned` : ''}</p></div>
       ${cta}
     </div>
+    <div id="deep-card"></div>
     <div class="todo">${cards}</div>
     <div class="two">
       <div class="card"><div class="card-h"><span>${ic('spark', 15)} Top AI picks</span><button class="btn btn-q btn-sm" onclick="go('picks')">See all</button></div>${picks}</div>

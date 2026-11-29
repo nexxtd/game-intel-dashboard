@@ -43,10 +43,10 @@ LOOKUP_GAP_S = 8.5          # 50 IDs per 8.5s ~= 350/min, under Roblox's ~500/mi
 
 def _recent_in_turso(hours: float) -> set[int]:
     """Games some copy already pushed to the shared pool recently: no need to look them up again."""
-    t = scan_share._t()
-    if not t:
-        return set()
     try:
+        t = scan_share._t()
+        if not t:
+            return set()
         since = int(time.time() - hours * 3600)
         return {int(r[0]) for r in t.execute("SELECT universe_id FROM scan_games WHERE ts >= ?", (since,)).fetchall()}
     except Exception as e:  # noqa: BLE001
@@ -70,6 +70,13 @@ async def main(minutes: float | None) -> None:
     sid = str(uuid.uuid4())
     found: dict[int, int] = {}
     t0 = time.time()
+    where = "GitHub" if os.environ.get("GITHUB_ACTIONS") else "PC"
+
+    def status(stage: str, **kw) -> None:
+        scan_share.set_status("deep", active=stage != "done", stage=stage, where=where, started=int(t0),
+                              words_total=len(terms), **kw)
+
+    status("searching", words_done=0, candidates=0, looked_up=0, kept=0, matches=0)
     for i, term in enumerate(terms, 1):
         if search_until and time.time() > search_until:
             print(f"time's up for searching after {i - 1} words")
@@ -94,6 +101,8 @@ async def main(minutes: float | None) -> None:
             await asyncio.sleep(SEARCH_GAP_S)
         if i % 25 == 0:
             print(f"searched {i}/{len(terms)} words, {len(found)} candidates ({time.time() - t0:.0f}s)")
+        if i % 5 == 0:
+            status("searching", words_done=i, candidates=len(found), looked_up=0, kept=0, matches=0)
         await asyncio.sleep(SEARCH_GAP_S)
 
     ids = list(found)
@@ -114,6 +123,8 @@ async def main(minutes: float | None) -> None:
             db.save_games_cache(clean)
             scan_share.push_games(clean)
             kept += clean
+        status("checking", words_done=len(terms), candidates=len(ids), looked_up=min(i + LOOKUP_BATCH, len(ids)),
+               kept=len(kept), matches=n_fit)
         if (i // LOOKUP_BATCH) % 10 == 0:
             print(f"  {min(i + LOOKUP_BATCH, len(ids))}/{len(ids)} looked up, {len(kept)} kept, "
                   f"{n_fit} with 100+ CCU and <=300K visits")
@@ -125,6 +136,8 @@ async def main(minutes: float | None) -> None:
         watch.consider(kept)
     except Exception as e:  # noqa: BLE001
         print("watchlist add failed:", e)
+    status("done", words_done=len(terms), candidates=len(ids), looked_up=len(ids), kept=len(kept), matches=n_fit,
+           finished=int(time.time()))
     print(f"done in {(time.time() - t0) / 60:.1f} min: {len(kept)} games added to the shared pool, "
           f"{n_fit} of them 100+ CCU and <=300K visits, {len(big)} new 1M+ games marked to skip")
     await rbx.session.close()

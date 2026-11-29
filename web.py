@@ -506,6 +506,21 @@ async def api_scan(request: web.Request) -> web.Response:
     })
 
 
+_DEEP_STATUS: list = [0.0, {}]
+
+
+async def api_scan_deep(request: web.Request) -> web.Response:
+    """Progress of the deep scan (GitHub / PC), for the animated card on Home. Read from Turso every 10s."""
+    if time.time() - _DEEP_STATUS[0] > 10:
+        import scan_share
+        _DEEP_STATUS[1] = await asyncio.to_thread(scan_share.get_status, "deep")
+        _DEEP_STATUS[0] = time.time()
+    st = dict(_DEEP_STATUS[1])
+    if st.get("active") and time.time() - st.get("ts", 0) > 180:   # the runner died without saying so
+        st["active"] = False
+    return _no_store(st)
+
+
 async def api_scan_progress(request: web.Request) -> web.Response:
     """Where the running manual scan is (the scan bar polls this). On Vercel another instance may run the
     scan, so active=False here only means this copy isn't scanning; the bar then estimates on its own."""
@@ -3395,6 +3410,7 @@ def create_app() -> web.Application:
     app.router.add_post("/api/scout", api_scout_url)
     app.router.add_post("/api/scan", api_scan)
     app.router.add_get("/api/scan/progress", api_scan_progress)
+    app.router.add_get("/api/scan/deep", api_scan_deep)
     app.router.add_get("/api/leads", api_leads)
     app.router.add_post("/api/lead/status", api_update_lead)
     app.router.add_post("/api/leads/delete", api_delete_lead)

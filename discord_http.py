@@ -578,6 +578,10 @@ async def handle_cron_scan(request: web.Request):
         return web.json_response({"found": 0, "sent": 0, "poll": poll_res})
 
     import scan_share
+    try:   # start the GitHub deep scan if GitHub's 6-hour schedule hasn't run it (safety net)
+        print("deep scan:", await asyncio.to_thread(scan_share.maybe_dispatch_deep))
+    except Exception as e:
+        print("deep scan dispatch error:", e)
     won = await asyncio.to_thread(scan_share.claim_scan, 280)
     if won is False:   # an open browser's auto scan swept in the last ~5 min
         return web.json_response({"found": 0, "sent": 0, "poll": poll_res, "skipped": "scanned recently"})
