@@ -1442,7 +1442,8 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 #scanbar .sb-snd svg { width: 14px; height: 14px; }
 #scanbar .sb-snd .off, #scanbar.mute .sb-snd .on { display: none; } #scanbar.mute .sb-snd .off { display: inline; }
 #scanbar.min .sb-snd { display: none; }
-@media (prefers-reduced-motion: reduce) { #scanbar .sb-rad i { animation: none !important; } }
+/* the radar follows Settings > Animations: "Off" stops it (global rule), "Follow system" respects Windows/macOS reduced motion */
+@media (prefers-reduced-motion: reduce) { html[data-motion="auto"] #scanbar .sb-rad i { animation: none !important; } }
 /* minimized scan bar: a small pill with the radar, step and percent */
 #scanbar .sb-min { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-3); transition: transform .3s cubic-bezier(.22,1,.36,1); }
 #scanbar .sb-min:hover { background: var(--hover); color: var(--text); }
@@ -1461,7 +1462,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 /* the clicked button fills up too */
 .scan-run { position: relative; overflow: hidden; }
 .scan-run::after { content: ''; position: absolute; inset: auto 0 0 0; height: 2px; width: var(--sp, 0%); background: var(--accent); transition: width .6s cubic-bezier(.22,1,.36,1); }
-@media (prefers-reduced-motion: reduce) { #scanbar .sb-rad::before, #scanbar .sb-fill::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-motion="auto"] #scanbar .sb-fill::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -2653,37 +2654,54 @@ async function skipGame(uid, btn) {
 }
 
 
-// ---- Scan sounds: synthesized with Web Audio (no files), quiet, mute remembered ----
-const ScanSfx = (() => {
-  let ctx = null, out = null, muted = false;
-  try { muted = localStorage.getItem('scanSfx') === 'off'; } catch (e) {}
+// ---- App sound effects: short, quiet, synthesized with Web Audio (no files). Settings > Theme turns them off ----
+const AppSfx = (() => {
+  let ctx = null, out = null, on = true, last = 0;
+  try { on = localStorage.getItem('sfx') !== 'off'; } catch (e) {}
   const ac = () => {
-    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = .16; out.connect(ctx.destination); }
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = .14; out.connect(ctx.destination); }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   };
   const tone = (f, dur, o = {}) => {
-    if (muted) return; const c = ac(); if (!c) return;
+    const c = ac(); if (!c) return;
     const t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t);
     if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-    const v = o.vol == null ? .5 : o.vol;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.att || .006)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + .05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol == null ? .4 : o.vol, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + .04);
   };
+  const play = (fn, gap = 40) => { if (!on) return; const n = performance.now(); if (n - last < gap) return; last = n; try { fn(); } catch (e) {} };
   return {
-    get muted() { return muted; },
-    setMuted(m) { muted = m; try { localStorage.setItem('scanSfx', m ? 'off' : 'on'); } catch (e) {} },
-    start() { tone(260, .45, {to: 980, vol: .35, att: .03}); tone(1960, .06, {vol: .12, at: .4}); },          // power-up sweep
-    ping() { tone(1320, .9, {vol: .22}); tone(1320, .7, {vol: .07, at: .16}); },                                // sonar ping + echo
-    step() { tone(660, .09, {type: 'triangle', vol: .3}); tone(990, .12, {type: 'triangle', vol: .26, at: .07}); },
-    blip() { tone(1500, .07, {type: 'triangle', vol: .22}); tone(2250, .05, {vol: .1, at: .04}); },             // a game picked
-    done() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .5 - i * .05, {vol: .3, at: i * .085})); tone(2093, .6, {vol: .08, at: .34}); },
-    error() { tone(330, .16, {type: 'square', vol: .1}); tone(220, .3, {type: 'square', vol: .1, at: .14}); },
-    unlock() { ac(); },
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('sfx', v ? 'on' : 'off'); } catch (e) {} },
+    click: () => play(() => { tone(1100, .045, {type: 'triangle', vol: .22, to: 700}); }),
+    nav: () => play(() => { tone(740, .06, {vol: .22}); tone(1110, .07, {vol: .14, at: .035}); }),
+    toggle: () => play(() => tone(620, .07, {type: 'triangle', vol: .24, to: 880})),
+    pop: () => play(() => tone(520, .1, {vol: .26, to: 900}), 0),
+    done: () => play(() => { [659.25, 880, 1318.5].forEach((f, i) => tone(f, .32, {vol: .22, at: i * .07})); }, 0),
+    error: () => play(() => { tone(300, .14, {type: 'square', vol: .07}); tone(210, .22, {type: 'square', vol: .07, at: .12}); }, 0),
   };
 })();
-window.ScanSfx = ScanSfx;
+window.AppSfx = AppSfx;
+// Clicks anywhere: switches and tabs toggle, sidebar/nav buttons tick, everything else clicks softly
+document.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  const el = e.target.closest && e.target.closest('button, a, [onclick], input[type="checkbox"], input[type="radio"], label.switch, select, summary');
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  if (el.matches('input[type="checkbox"], input[type="radio"], label.switch, .seg button, .dtabs button, .theme-tile')) AppSfx.toggle();
+  else if (el.matches('.nav, .mobile-nav button, .mob-tile')) AppSfx.nav();
+  else AppSfx.click();
+}, true);
+// Notifications: a pop, or a low tone when something went wrong
+{ const _toast0 = toast; toast = function (msg, bad) { (bad ? AppSfx.error : AppSfx.pop)(); return _toast0.apply(this, arguments); }; }
+function sfxCard() {
+  const on = AppSfx.on;
+  return '<div class="card" style="padding:16px 20px;margin-bottom:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">' +
+    '<div><b>Sound effects</b><div class="small muted">Soft clicks, notification pops and a chime when a scan finishes.</div></div>' +
+    '<div class="seg"><button class="' + (on ? 'on' : '') + '" onclick="setSfx(true)">On</button><button class="' + (on ? '' : 'on') + '" onclick="setSfx(false)">Off</button></div></div>';
+}
+function setSfx(v) { AppSfx.set(v); render(); toast(v ? 'Sound effects on' : 'Sound effects off'); }
 // ---- Scan progress bar: real steps from /api/scan/progress, a time estimate when this copy can't see them ----
 const ScanBar = (() => {
   const STEPS = [[0, 'Starting the scan'], [6, 'Searching Roblox charts and hunting small new games'], [40, 'Looking up live player counts'],
@@ -2694,23 +2712,20 @@ const ScanBar = (() => {
     if (el) return el;
     el = document.createElement('div'); el.id = 'scanbar'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = '<div class="sb-card"><div class="sb-top"><span class="sb-rad"><i class="r1"></i><i class="r2"></i><i class="cx"></i><i class="cy"></i><i class="sw"></i><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><i class="ct"></i></span><div class="sb-txt"><b class="sb-stage">Scanning Roblox</b><span class="sb-detail"></span></div><span class="sb-pct">0%</span>' +
-      '<button class="sb-snd" aria-label="Mute scan sounds" title="Sounds" onclick="event.stopPropagation();ScanBar.toggleSound()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>' +
       '<button class="sb-min" aria-label="Minimize" title="Minimize" onclick="event.stopPropagation();ScanBar.toggleMin()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>' +
       '<button class="sb-x" aria-label="Hide" title="Hide" onclick="event.stopPropagation();ScanBar.hide()">×</button></div><div class="sb-track"><div class="sb-fill"></div></div><div class="sb-steps">' + STEPS.slice(1).map(() => '<i></i>').join('') + '</div>' +
       '<div class="sb-foot"><span class="sb-el">0s</span><span class="sb-note">Scanning Roblox for new games</span></div></div>';
     // clicking the minimized pill opens it again; the choice is remembered for the next scan
     el.querySelector('.sb-card').addEventListener('click', () => { if (el.classList.contains('min')) ScanBar.toggleMin(); });
     try { if (localStorage.getItem('scanbarMin') === '1') el.classList.add('min'); } catch (e) {}
-    el.classList.toggle('mute', ScanSfx.muted);
     document.body.appendChild(el); return el;
   };
   const set = (p, stage, detail) => {
     pct = Math.max(pct, Math.min(100, p)); const e = node();
     e.querySelector('.sb-fill').style.width = pct + '%'; e.querySelector('.sb-pct').textContent = Math.round(pct) + '%';
     const st = stage || STEPS.filter(s => s[0] <= pct).pop()[1];
-    if (timer && lastStage && st !== lastStage) ScanSfx.step();
     lastStage = st;
-    if (detail) { const m = /(\d+) of \d+ picked/.exec(detail); if (m) { const n = +m[1]; if (timer && lastPicked >= 0 && n > lastPicked) ScanSfx.blip(); lastPicked = n; } }
+    if (detail) { const m = /(\d+) of \d+ picked/.exec(detail); if (m) { const n = +m[1]; lastPicked = n; } }
     e.querySelector('.sb-stage').textContent = st;
     if (detail != null) e.querySelector('.sb-detail').textContent = detail;
     e.querySelectorAll('.sb-steps i').forEach((i, k) => i.classList.toggle('on', pct >= STEPS[k + 1][0]));
@@ -2739,19 +2754,16 @@ const ScanBar = (() => {
       lastStage = ''; lastPicked = -1; clearInterval(pingT);
       set(1, 'Starting the scan', ''); requestAnimationFrame(() => e.classList.add('on'));
       timer = setInterval(tick, 700); tick();
-      ScanSfx.unlock(); ScanSfx.start();
-      pingT = setInterval(() => { if (!document.hidden) ScanSfx.ping(); }, 4000);   // a sonar ping every other sweep
     },
     finish(msg, ok = true) {
       clearInterval(timer); timer = 0; clearInterval(pingT); const e = node();
-      ok ? ScanSfx.done() : ScanSfx.error();
+      ok ? AppSfx.done() : AppSfx.error();
       pct = 0; set(100, ok ? 'Scan complete' : 'Scan stopped', msg || '');
       e.classList.add(ok ? 'done' : 'err'); e.querySelector('.sb-note').textContent = ok ? 'Find and your pipeline are updated' : 'Try again in a minute';
       if (btn) { const b = btn; setTimeout(() => { b.classList.remove('scan-run'); b.style.removeProperty('--sp'); }, 900); }
       hideT = setTimeout(() => ScanBar.hide(), ok ? 4200 : 6000);
     },
     hide() { if (el) el.classList.remove('on'); clearInterval(pingT); },
-    toggleSound() { const m = !ScanSfx.muted; ScanSfx.setMuted(m); node().classList.toggle('mute', m); if (!m) ScanSfx.blip(); },
     toggleMin() {
       const e = node(), m = !e.classList.contains('min'); e.classList.toggle('min', m);
       e.querySelector('.sb-min').setAttribute('aria-label', m ? 'Expand' : 'Minimize');
@@ -3213,7 +3225,7 @@ function pSettings() {
   } else if (tab === 'plans') {
     body = pPlans();
   } else if (tab === 'theme') {
-    body = themeCard() + animCard();
+    body = themeCard() + animCard() + sfxCard();
   } else if (tab === 'team') {
     body = adminCard();
   } else if (!X) {
