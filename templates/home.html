@@ -33,7 +33,7 @@ window.THEMES = {
   document.documentElement.dataset.theme = THEMES[th] ? th : 'mono';
 })();
 </script>
-<script>(function(){var p='on';try{p=localStorage.getItem('motion')||'on'}catch(e){}if(p==='off'||(p==='auto'&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('calm')})();</script>
+<script>(function(){var p='on';try{p=localStorage.getItem('motion')||'on'}catch(e){}document.documentElement.dataset.motion=p;if(p==='off'||(p==='auto'&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('calm')})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -164,8 +164,19 @@ body { font-size: 15px; line-height: 1.6; }
 .radar { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; transform: translateZ(-120px); }
 .radar i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .14); }
 .radar i:nth-child(2) { inset: 16%; } .radar i:nth-child(3) { inset: 32%; } .radar i:nth-child(4) { inset: 46%; border-color: rgb(var(--accent-rgb) / .25); }
-.radar .sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, transparent 300deg, rgb(var(--accent-rgb) / .28) 360deg); animation: rot 5s linear infinite;
-  -webkit-mask: radial-gradient(circle, #000 69%, transparent 70.5%); mask: radial-gradient(circle, #000 69%, transparent 70.5%); }
+.radar .sweep { position: absolute; inset: 0; border-radius: 50%; animation: rot 4s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 280deg, rgb(var(--accent-rgb) / .06) 300deg, rgb(var(--accent-rgb) / .38) 358deg, rgb(var(--accent-rgb) / .7) 360deg); }
+.radar .beam { position: absolute; left: 50%; top: 0; width: 2px; height: 50%; margin-left: -1px; border-radius: 2px;
+  background: linear-gradient(to top, rgb(var(--accent-rgb) / .95), rgb(var(--accent-rgb) / .1)); box-shadow: 0 0 14px rgb(var(--accent-rgb) / .8); }
+.radar .core { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgb(var(--accent-rgb)); box-shadow: 0 0 18px rgb(var(--accent-rgb) / .9); }
+.radar .pulse { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb) / .5); animation: ring 4s var(--ease) infinite; }
+.radar .pulse + .pulse { animation-delay: 2s; }
+.radar i:nth-child(2) { border-style: dashed; border-color: rgb(var(--accent-rgb) / .2); animation: rot 70s linear infinite reverse; }
+.radar .blip { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: rgb(var(--accent-hi-rgb)); opacity: 0;
+  box-shadow: 0 0 12px rgb(var(--accent-rgb)); animation: blip 4s linear infinite; animation-delay: calc(var(--a) * 4s / 360); }
+.radar .blip::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--accent-hi-rgb) / .8); animation: inherit; animation-name: blipRing; }
+@keyframes blip { 0% { opacity: 1; transform: scale(1.5); } 12% { opacity: .9; transform: scale(1); } 70% { opacity: .15; } 100% { opacity: 0; } }
+@keyframes blipRing { 0% { transform: scale(1); opacity: .9; } 30%, 100% { transform: scale(4); opacity: 0; } }
 @keyframes rot { to { transform: rotate(360deg); } }
 .orb { position: absolute; width: 60px; height: 60px; border-radius: 16px; background: var(--panel-2) center/cover; border: 1px solid var(--line-2);
   box-shadow: 0 18px 40px -16px rgba(0,0,0,.9), 0 0 0 4px rgb(var(--bg-rgb) / .5); animation: bob 6s ease-in-out infinite; }
@@ -366,8 +377,8 @@ footer a { color: var(--text-2); } footer a:hover { color: var(--text); }
   .dock { font-size: 13px; } .dock .txt { display: none; }
   #chips { display: none; } .bcard { width: 330px; margin-left: -165px; }
 }
-html.calm .radar .sweep, html.calm .rings, html.calm .cta::before, html.calm .cta::after, html.calm .grad, html.calm .orb, html.calm .chip { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .radar .sweep, .rings i, .tk-track, .orb, .chip, .grad, .cta::before, .cta::after { animation: none !important; } }
+html.calm .radar .sweep, html.calm .radar .pulse, html.calm .radar .blip, html.calm .radar i, html.calm .rings, html.calm .cta::before, html.calm .cta::after, html.calm .grad, html.calm .orb, html.calm .chip { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="on"]) .radar .sweep, .rings i, .tk-track, .orb, .chip, .grad, .cta::before, .cta::after { animation: none !important; } }
 
 /* mascot */
 .mascot { position: relative; width: 112px; margin: 0 auto 26px; animation: mfloat 4s ease-in-out infinite; cursor: pointer; }
@@ -415,7 +426,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
 
   <div class="stage" id="stage" aria-hidden="true">
     <div class="stage-in" id="stage-in">
-      <div class="radar"><i></i><i></i><i></i><i></i><div class="sweep"></div></div>
+      <div class="radar"><i></i><i></i><i></i><i></i><span class="pulse"></span><span class="pulse"></span><div class="sweep"><span class="beam"></span></div><b class="blip" style="left:66.9%;top:8.3%;--a:22"></b><b class="blip" style="left:88.0%;top:34.6%;--a:68"></b><b class="blip" style="left:91.1%;top:71.8%;--a:118"></b><b class="blip" style="left:64.7%;top:90.4%;--a:160"></b><b class="blip" style="left:30.8%;top:91.2%;--a:205"></b><b class="blip" style="left:12.9%;top:65.0%;--a:248"></b><b class="blip" style="left:6.4%;top:32.4%;--a:292"></b><b class="blip" style="left:32.3%;top:11.9%;--a:335"></b><span class="core"></span></div>
       <div id="orbs"></div>
       <div class="bcard" id="bcard">
         <div class="bc-top"><div class="thumb" id="bc-icon"></div><div class="nm"><b id="bc-name"><span class="sk" style="width:160px">0</span></b><small id="bc-by"><span class="sk" style="width:90px">0</span></small></div><span class="tagb">Breakout</span></div>
