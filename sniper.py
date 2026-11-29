@@ -358,6 +358,14 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
             stale = [u for u in clean_uids if (now - _live_ts.get(u, 0.0)) >= max_age][:50]
             if stale:
                 live_list = await rbx.games(stale, live_only=True)
+                # Cool down every attempted ID to avoid hammering Roblox or starving
+                # later IDs if one game consistently has no live response.
+                for u in stale:
+                    _live_ts[u] = now
+                # A partial Roblox response must not be interpreted as zero CCU/visits.
+                # Only complete live records are safe to use for eviction decisions.
+                live_list = [g for g in live_list if g.get("id") and g.get("playing") is not None
+                             and g.get("visits") is not None]
                 if live_list:
                     now_ts = int(now)
                     db.save_games_meta(live_list)
@@ -367,12 +375,11 @@ async def sync_live_games(rbx, uids: list[int], max_age: float = 45.0) -> dict[i
                     valid_games = []
                     bad_uids = set()
                     content_ban_uids = set()
-                    for u in stale:
-                        _live_ts[u] = now
                     for g in live_list:
                         gid = g.get("id")
                         if not gid:
                             continue
+                        _live_ts[gid] = now
                         if (g.get("visits") or 0) > config.MAX_VISITS:
                             _known_big_ids.add(gid)
                         if config.check_blocked(g.get("name") or "", g.get("description") or "")[0]:

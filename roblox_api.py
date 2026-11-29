@@ -307,7 +307,6 @@ class Roblox:
         chunks = [ids_to_fetch[i:i + 50] for i in range(0, len(ids_to_fetch), 50)]
         out = []
         found_ids = set()
-        failed_ids = []
 
         for idx, c_ids in enumerate(chunks):
             chunk_str = ",".join(map(str, c_ids))
@@ -316,17 +315,18 @@ class Roblox:
                 for g in d["data"]:
                     out.append(g)
                     found_ids.add(g.get("id"))
-            else:
-                failed_ids.extend(c_ids)
             if idx < len(chunks) - 1:
                 # Big scan batches go slower: 40 quick requests in a row trip Roblox's 429 limit
                 await asyncio.sleep(0.12 if len(chunks) <= 6 else 0.4)
 
-        if live_only and not failed_ids:
+        # Live refreshes use this to decide whether a game is actually dead or over
+        # the visit cap. Never substitute stale cache data for a failed Roblox call:
+        # that can make a healthy game look dead and permanently evict it.
+        if live_only:
             return out
 
-        # Fast batch fallback to local games_cache / games_meta only for chunks where Roblox rate-limited/failed
-        missing = failed_ids if live_only else [uid for uid in ids_to_fetch if uid not in found_ids]
+        # Fast batch fallback to local games_cache / games_meta for missing IDs on ordinary lookups.
+        missing = [uid for uid in ids_to_fetch if uid not in found_ids]
         if missing:
             import db
             cached_batch = db.get_games_cache_batch(missing)
