@@ -256,7 +256,8 @@ def progress(pct: float, stage: str | None = None, detail: str | None = None) ->
 
 
 EVALUATED_TTL_S = 180
-SCAN_FETCH_CAP = 400    # games looked up per refresh; Roblox's games endpoint allows ~500 universe IDs/min
+SCAN_FETCH_CAP = 300    # games looked up per refresh; Roblox's games endpoint allows ~500 universe IDs/min, and Find's
+                        # live stats and the game panel need the rest (at 400 a scan tripped 429s for everyone)
 _evaluated_ts: dict[int, float] = {}
 _evicted_ts: dict[int, float] = {}
 _live_ts: dict[int, float] = {}

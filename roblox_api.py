@@ -124,7 +124,7 @@ def make_locators(game_name: str = "", owner_name: str = "", group_id: int | Non
     return loc
 
 
-_roblox_429_until = 0.0
+_roblox_429_until: dict[str, float] = {}   # endpoint (url without query) -> cool-down end; each has its own limit
 _roblox_last_req = 0.0
 _ROBLOX_MIN_GAP_S = 0.05   # at most ~20 requests a second from this copy
 _social_links_401_until = 0.0
@@ -150,12 +150,13 @@ class Roblox:
             self.session = aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=15), trust_env=True)
         return self.session
 
-    async def _wait_turn(self):
-        """Respect Roblox's limits: wait out the whole cool-down after a 429 (never retry early), and keep a
-        small gap between requests so bursts don't trigger one."""
+    async def _wait_turn(self, url: str = ""):
+        """Respect Roblox's limits: wait out the whole cool-down after a 429 on this endpoint (never retry early),
+        and keep a small gap between requests so bursts don't trigger one. Only the endpoint that was limited
+        waits: a big scan tripping games.roblox.com/v1/games must not freeze votes, icons or group lookups."""
         global _roblox_last_req
         while True:
-            wait_s = _roblox_429_until - time.time()
+            wait_s = _roblox_429_until.get(url, 0.0) - time.time()
             if wait_s <= 0:
                 break
             await asyncio.sleep(min(wait_s, 30.0))
@@ -168,19 +169,18 @@ class Roblox:
     @staticmethod
     def _cooldown(r, attempt: int, url: str) -> None:
         """After a 429: wait what Roblox asks for (Retry-After), else back off 8s, 16s, 32s... up to 2 min."""
-        global _roblox_429_until
         try:
             ask = float(r.headers.get("Retry-After") or 0)
         except ValueError:
             ask = 0
         wait_s = max(ask, min(8.0 * (2 ** attempt), 120.0))
-        _roblox_429_until = max(_roblox_429_until, time.time() + wait_s)
+        _roblox_429_until[url] = max(_roblox_429_until.get(url, 0.0), time.time() + wait_s)
         print(f"⚠️ Roblox API 429 rate limit on {url}. Waiting {wait_s:.0f}s before trying again...")
 
     async def get(self, url, **params):
         s = await self._s()
         for attempt in range(5):
-            await self._wait_turn()
+            await self._wait_turn(url)
             try:
                 async with s.get(url, params=params or None, timeout=aiohttp.ClientTimeout(total=8)) as r:
                     if r.status == 429:
@@ -196,7 +196,7 @@ class Roblox:
     async def post(self, url, json=None, **params):
         s = await self._s()
         for attempt in range(4):
-            await self._wait_turn()
+            await self._wait_turn(url)
             try:
                 async with s.post(url, json=json, params=params or None, timeout=aiohttp.ClientTimeout(total=8)) as r:
                     if r.status == 429:

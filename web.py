@@ -1323,6 +1323,10 @@ async def api_game(request: web.Request) -> web.Response:
         return web.json_response(_game_fast(uid))
     r = await analyze(uid, deep=True)
     if not r:
+        # Roblox didn't answer (often a 429 during a scan): show what we have saved instead of an error
+        fast = _game_fast(uid)
+        if fast["game"].get("name") and not str(fast["game"]["name"]).startswith("Game "):
+            return web.json_response(fast)
         return web.json_response({"error": "Game not found"}, status=404)
     g = r["game"]
     if not is_prefetch and db.get_last_viewed_game().get("uid") == uid:
