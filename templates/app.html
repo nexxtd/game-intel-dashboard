@@ -2479,7 +2479,7 @@ function pFind() {
   const G = S.games, sc = S.scout;
   return `
   <div class="page-h"><div><h1>Browse &amp; check</h1><p>Rising, original games filtered to partner studio criteria.</p></div>
-    <button class="btn btn-s btn-sm" onclick="scanNow(this)">${ic('refresh')}Scan Roblox</button></div>
+    <div class="row-gap"><span class="small faint">Updates automatically</span><button class="btn btn-s btn-sm" onclick="scanNow(this)">${ic('refresh')}Scan Roblox</button></div></div>
 
   <div class="card" style="padding:12px 14px;margin-bottom:16px">
     <div class="row-gap" style="justify-content:space-between;margin-bottom:9px">
@@ -3331,10 +3331,15 @@ async function delStudio(i) { const name = S.settings.studios[i].name; if (!conf
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== S.page && ['home','focus','picks','watch','find','outreach','deals','settings','discover'].includes(h)) go(h); });
 setInterval(() => {
   loadBoard();
-  if (S.page === 'find' || (S.page === 'discover' && S.dtab === 'find')) loadGames((S.games && S.games.page) || 1);
   if (S.page === 'picks' || (S.page === 'discover' && S.dtab === 'picks')) loadPicks();
   if (S.page === 'claude') loadClaude();
 }, 30000);   // auto-refresh live game stats and remove disqualified games every 30s
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || typing()) return;
+  if (S.page === 'find' || (S.page === 'discover' && S.dtab === 'find')) {
+    loadGames((S.games && S.games.page) || 1, true).catch(() => {});
+  }
+}, 10000);   // show newly shared scan results while Find is open
 const AUTO_SCAN_MS = 5 * 60 * 1000;
 function runAutoScan() {
   if (!S.user || typing()) return;
@@ -3632,7 +3637,7 @@ pollBreakouts = shareInflight(pollBreakouts);
     timer = setTimeout(() => { b.classList.remove('on'); setTimeout(() => { if (!pending) b.style.width = '0'; }, 300); }, 200); };
   const _api = api;
   api = async function (url, body) {
-    const quiet = /\/api\/(icons|watch)(\?|$)/.test(url) && !body;   // background polls don't flash the bar
+    const quiet = /\/api\/(icons|watch|games)(\?|$)/.test(url) && !body;   // background polls don't flash the bar
     if (!quiet) start();
     try { return await _api(url, body); } finally { if (!quiet) end(); }
   };
@@ -5216,12 +5221,19 @@ async function syncMyViews() {
   } catch (e) {}
 }
 const curMyView = () => S.view && S.view.startsWith('c:') ? myViews().find(v => 'c:' + v.id === S.view) : null;
-loadGames = async function (page) {
+loadGames = async function (page, quiet = false) {
   const mv = curMyView();
   if (S.view && S.view.startsWith('c:') && !mv) S.view = 'rare';
   const base = mv ? 'view=custom&rule=' + encodeURIComponent(JSON.stringify(mv.rule)) : 'view=' + S.view;
-  S.games = await api('/api/games?' + base + '&page=' + (page || 1) + '&page_size=20&show_contacted=' + (S.showContacted ? 1 : 0) + '&sort=' + encodeURIComponent(S.gsort || ''));
-  if (S.page === 'find') render();
+  const previous = S.games;
+  const next = await api('/api/games?' + base + '&page=' + (page || 1) + '&page_size=20&show_contacted=' + (S.showContacted ? 1 : 0) + '&sort=' + encodeURIComponent(S.gsort || ''));
+  const changed = !previous || previous.page !== next.page || previous.total_qualifying !== next.total_qualifying ||
+    (previous.games || []).map(g => g.id).join(',') !== (next.games || []).map(g => g.id).join(',');
+  S.games = next;
+  if (S.page === 'find' && (!quiet || changed || Date.now() - (S._gamesRenderedAt || 0) >= 30000)) {
+    S._gamesRenderedAt = Date.now();
+    render();
+  }
 };
 {
   const _sv = setView;

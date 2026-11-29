@@ -17,7 +17,7 @@ import urllib.request
 import cloud_db
 
 KEEP_S = 3 * 86400          # found games older than this aren't pulled (their stats are stale)
-PULL_EVERY_S = 30
+PULL_EVERY_S = 10
 _state = {"ready": False, "last_pull": 0.0, "since": 0, "big_loaded": False}
 _lock = threading.Lock()
 
