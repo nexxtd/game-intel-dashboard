@@ -513,31 +513,28 @@ async function submitRegister(e) {
 (function showcase() {
   const feed = document.getElementById('feed'); if (!feed || getComputedStyle(feed.closest('.hero')).display === 'none') return;
   const calm = document.documentElement.classList.contains('calm');
-  const G = [['Sky Tycoon Rush', '1,240 playing · +164%', 91], ['Pet Arena Legends', '860 playing · +72%', 84],
-             ['Boba Obby', '530 playing · +41%', 77], ['Mega Drift City', '2,100 playing · +58%', 88],
-             ['Tiny Farm Life', '410 playing · +96%', 81], ['Rocket Ball', '950 playing · +33%', 73]];
-  let i = 0, scanned = 1400 + Math.floor(Math.random() * 300);
+  const G = [];   // real games from the scanner only; skeleton rows until they arrive
+  let i = 0;
   const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const row = g => { const d = document.createElement('div'); d.className = 'frow';
     const bg = g[3] ? `background-image:url('${escH(g[3])}');background-size:cover;background-position:center` : '';
     d.innerHTML = `<span class="th" style="${bg}"></span><span class="nm"><b>${escH(g[0])}</b><small>${escH(g[1])}</small></span><span class="sc ${g[2] >= 85 ? 'hi' : 'md'}">${g[2]}</span>`; return d; };
-  const fill = () => { feed.innerHTML = ''; for (let k = 0; k < 4; k++) feed.appendChild(row(G[(i++) % G.length])); };
-  fetch('/api/public/showcase').then(r => r.json()).then(({games}) => {
-    if (!games || games.length < 4) return;
+  const fill = () => { feed.innerHTML = ''; if (!G.length) { feed.innerHTML = '<div class="frow"><span class="th"></span><span class="nm"><b>Loading live picks…</b><small>Public Roblox stats</small></span></div>'; return; } for (let k = 0; k < Math.min(4, G.length); k++) feed.appendChild(row(G[(i++) % G.length])); };
+  const n = document.getElementById('scan-n');
+  fetch('/api/public/showcase').then(r => r.json()).then(({games, stats}) => {
+    if (stats && stats.checked_24h) n.textContent = stats.checked_24h.toLocaleString() + ' games checked in 24h';
+    if (!games || !games.length) return;
     G.length = 0;
     games.forEach(g => G.push([g.name, `${g.ccu.toLocaleString()} playing` + (g.growth != null && g.growth >= .05 ? ` · +${Math.round(g.growth * 100).toLocaleString()}%` : ''), g.ai ?? 0, g.icon]));
     i = 0; fill();
   }).catch(() => {});
   fill();
-  const n = document.getElementById('scan-n');
-  const label = () => { n.textContent = scanned.toLocaleString() + ' games checked today'; };
-  label();
+  n.textContent = 'Live';
   if (calm) return;
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || G.length < 5) return;
     const last = feed.lastElementChild; last.classList.add('out'); setTimeout(() => last.remove(), 340);
     const nr = row(G[(i++) % G.length]); nr.classList.add('fresh'); feed.prepend(nr);
-    scanned += 37 + Math.floor(Math.random() * 40); label();
   }, 2800);
 })();
 </script>

@@ -463,7 +463,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
     </div>
     <div class="nums rv" style="--d:2">
       <div><b data-k="ledger">–</b><p>games in our scan ledger, each one checked against the numbers</p></div>
-      <div><b data-k="last_found">–</b><p>games found in the latest Roblox sweep</p></div>
+      <div><b data-k="checked_24h">–</b><p>games checked against the numbers in the last 24 hours</p></div>
       <div><b data-k="players_live">–</b><p>people playing the games on our radar right now</p></div>
       <div><b>7</b><p>partner studios we submit games to, each with its own taste</p></div>
     </div>
@@ -636,12 +636,12 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
     if (st.ledger) countTo($('hs-ledger'), st.ledger); else $('hs-ledger').parentNode.remove();
     if (st.checked_24h) countTo($('hs-24h'), st.checked_24h); else $('hs-24h').parentNode.remove();
     countTo($('hs-picks'), data.scanned || games.length);
-    $('eb').innerHTML = '<b>Live Roblox stats</b>' + (st.last_found ? ' · ' + st.last_found.toLocaleString() + ' games in the last sweep' : '');
+    $('eb').innerHTML = '<b>Live Roblox stats</b>' + (st.checked_1h ? ' · ' + st.checked_1h.toLocaleString() + ' games checked in the last hour' : '');
     $('dock-t').textContent = (data.scanned || games.length) + ' breakout games on the radar right now';
     document.querySelectorAll('[data-k]').forEach(function (b) { var v = st[b.dataset.k]; if (v) { b.dataset.v = v; if (b.closest('.in')) countTo(b, v); } else b.closest('div').remove(); });
 
     // breakout card: the game with real player history
-    var h = st.history, bg = h ? (games.filter(function (g) { return g.uid === h.uid; })[0] || grow[0]) : grow[0] || top[0];
+    var h = st.history, bg = h ? (games.filter(function (g) { return g.uid === h.uid; })[0] || grow[0] || top[0]) : grow[0] || top[0];
     $('bc-icon').outerHTML = '<div class="thumb" id="bc-icon"' + icon(bg.icon) + '></div>';
     $('bc-name').textContent = bg.name; $('bc-by').textContent = bg.creator ? 'by ' + bg.creator : 'Roblox game';
     $('bc-ccu').textContent = bg.ccu.toLocaleString(); $('bc-visits').textContent = short(bg.visits); $('bc-ai').textContent = bg.ai != null ? bg.ai + '/100' : '–';
@@ -653,6 +653,12 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
     } else if (bg.growth != null) {
       $('bc-pct').textContent = pct(bg.growth); $('bc-sub').textContent = 'players vs 3 days ago';
       document.querySelector('.bc-chart').remove();
+    } else {
+      // brand-new find with no history yet: show what's real right now
+      $('bc-pct').textContent = bg.ccu.toLocaleString(); $('bc-pct').style.color = 'var(--text)';
+      $('bc-sub').textContent = 'playing right now · found by our scanner today';
+      document.querySelector('.tagb').textContent = 'New find';
+      document.querySelector('.bc-chart').remove();
     }
 
     // orbiting real game icons + real stat chips
@@ -662,7 +668,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
       return '<div class="orb pop" style="left:' + s[0] + '%;top:' + s[1] + '%;transform:translateZ(' + z + 'px);animation-delay:' + (.6 + i * .15) + 's,' + (i * .7) + 's;background-image:url(\'' + esc(g.icon) + '\')" title="' + esc(g.name) + ' · ' + short(g.ccu) + ' playing"></div>';
     }).join('');
     var chips = [];
-    if (top[0]) chips.push('<div class="chip pop" style="right:-2%;top:4%;transform:translateZ(120px);animation-delay:1.4s,0s"><span class="a">✦</span>AI score <b>' + top[0].ai + '/100</b> · ' + esc(top[0].name.slice(0, 22)) + '</div>');
+    if (top[0]) chips.push('<div class="chip pop" style="right:3%;top:4%;max-width:300px;overflow:hidden;text-overflow:ellipsis;transform:translateZ(120px);animation-delay:1.4s,0s"><span class="a">✦</span>AI score <b>' + top[0].ai + '/100</b> · ' + esc(top[0].name.slice(0, 22)) + '</div>');
     if (grow[0]) chips.push('<div class="chip pop" style="left:-4%;bottom:6%;transform:translateZ(140px);animation-delay:1.7s,1s"><span class="g">▲</span><b>' + pct(grow[0].growth) + '</b> players in 3 days</div>');
     if (st.breakouts) chips.push('<div class="chip pop" style="right:-2%;bottom:1%;transform:translateZ(100px);animation-delay:2s,2s"><span class="live-dot"></span><b>' + st.breakouts + '</b> games growing 50%+</div>');
     $('chips').innerHTML = chips.join('');
@@ -681,7 +687,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
         '<div class="tp"><div class="thumb"' + icon(g.icon) + '></div><div style="min-width:0"><div class="nm">' + esc(g.name) + '</div><div class="by">' + (g.creator ? 'by ' + esc(g.creator) : 'Roblox game') + '</div></div></div>' +
         (f ? (up ? '<div><div class="gbig">' + pct(g.growth) + '</div><div class="by">players vs 3 days ago</div></div>' : '<div><div class="gbig" style="color:var(--accent-hi)">' + g.ai + '<span style="font-size:24px;color:var(--text-3)">/100</span></div><div class="by">AI score, our top pick right now</div></div>') : '') +
         '<div class="row3"><div><small>Playing</small><b>' + g.ccu.toLocaleString() + '</b></div><div><small>Visits</small><b>' + short(g.visits) + '</b></div><div><small>Per 1M visits</small><b>' + short(g.per_m) + '</b></div></div>' +
-        '<div class="ft"><span class="gr ' + (up ? '' : 'flat') + '">' + (up ? '▲ ' + pct(g.growth) + ' in 3 days' : (g.like ? Math.round(g.like * 100) + '% likes' : 'Steady')) + '</span><span class="score ' + ((g.ai || 0) >= 85 ? '' : 'md') + '" style="--s:' + ((g.ai || 0) / 100) + '" title="AI score">' + (g.ai != null ? g.ai : '–') + '</span></div></div>';
+        '<div class="ft"><span class="gr ' + (up ? '' : 'flat') + '">' + (up ? '▲ ' + pct(g.growth) + ' in 3 days' : g.growth != null ? 'Steady over 3 days' : 'New find') + '</span><span class="score ' + ((g.ai || 0) >= 85 ? '' : 'md') + '" style="--s:' + ((g.ai || 0) / 100) + '" title="AI score">' + (g.ai != null ? g.ai : '–') + '</span></div></div>';
     }).join('');
     grid.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
     $('live-n').textContent = (data.scanned || games.length) + ' games on the radar';
@@ -689,7 +695,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
     // tools tiles with real games
     $('picks').innerHTML = top.slice(0, 4).map(function (g, i) { return '<div class="pick"><div class="thumb"' + icon(g.icon) + '></div><span class="pn">' + esc(g.name) + '</span><div class="bar"><i style="--w:' + (g.ai || 0) + '%;transition-delay:' + (i * .12) + 's"></i></div><span class="sc">' + (g.ai != null ? g.ai : '–') + '</span></div>'; }).join('');
     var pickG = top.filter(function (g) { return g !== grow[0]; })[0];
-    $('alerts').innerHTML = [grow[0] && ['Breakout', grow[0], pct(grow[0].growth), ''], pickG && ['New AI pick', pickG, 'AI ' + pickG.ai, 'ai']].filter(Boolean).map(function (a) {
+    $('alerts').innerHTML = [grow[0] ? ['Breakout', grow[0], pct(grow[0].growth), ''] : top[1] && ['Rising pick', top[1], short(top[1].ccu) + ' playing', ''], pickG && ['New AI pick', pickG, 'AI ' + pickG.ai, 'ai']].filter(Boolean).map(function (a) {
       return '<div class="alert"><div class="thumb"' + icon(a[1].icon) + '></div><div class="ab"><div class="ah"><b>' + a[0] + '</b><span class="tm">live</span></div><div class="t">' + esc(a[1].name) + ' <em class="' + a[3] + '">' + a[2] + '</em></div></div></div>';
     }).join('');
     document.querySelectorAll('.g1').forEach(function (s) { s.textContent = (grow[0] || top[0]).name; });

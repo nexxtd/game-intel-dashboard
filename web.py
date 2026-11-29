@@ -1623,33 +1623,32 @@ except Exception as _e:
 _SHOWCASE: dict = {"ts": 0, "data": None}
 
 
-def _showcase_stats(out: list) -> dict:
-    """Real numbers for the public home page: scan ledger size, games checked in the last 24h, last scan,
-    and the player history of the fastest-growing showcased game (public Roblox stats only)."""
-    st: dict = {"players_live": sum(g["ccu"] for g in out), "breakouts": sum(1 for g in out if (g.get("growth") or 0) >= 0.5)}
+def _growth_3d(uid: int, ccu_now: int) -> float | None:
+    """Players now vs about 3 days ago, from our own snapshots (None when we have no reading from back then)."""
+    now = int(time.time())
+    row = db.DB.execute("SELECT ccu FROM snapshots WHERE universe_id=? AND ts BETWEEN ? AND ? AND ccu > 0 "
+                        "ORDER BY ABS(ts - ?) LIMIT 1", (int(uid), now - 4 * 86400, now - 2 * 86400, now - 3 * 86400)).fetchone()
+    if not row or (row[0] or 0) < 10:
+        return None
+    return round(ccu_now / row[0] - 1, 3)
+
+
+def _showcase_stats(out: list, pool_n: int) -> dict:
+    """Live numbers for the public home and login pages, all from the scanner's own database."""
+    now = int(time.time())
+    st: dict = {"players_live": sum(g["ccu"] for g in out), "breakouts": sum(1 for g in out if (g.get("growth") or 0) >= 0.5),
+                "pool": pool_n, "updated": now}
+    for key, sql, args in (("ledger", "SELECT COUNT(DISTINCT universe_id) FROM snapshots", ()),
+                           ("checked_24h", "SELECT COUNT(DISTINCT universe_id) FROM snapshots WHERE ts > ?", (now - 86400,)),
+                           ("checked_1h", "SELECT COUNT(DISTINCT universe_id) FROM snapshots WHERE ts > ?", (now - 3600,))):
+        try:
+            st[key] = db.DB.execute(sql, args).fetchone()[0]
+        except Exception:
+            pass
     try:
-        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
-            pj = json.load(f)
-        st["generated"] = pj.get("generated")
-        ls = ((pj.get("egm") or {}).get("last_scan") or {})
-        st["last_found"] = ls.get("found")
-    except Exception:
-        pass
-    try:
-        with open(os.path.join(BASE_DIR, "egm", "scanned.json"), encoding="utf-8") as f:
-            led = json.load(f)
-        st["ledger"] = len(led.get("games", led) if isinstance(led, dict) else led)
-    except Exception:
-        pass
-    try:
-        st["checked_24h"] = db.DB.execute("SELECT COUNT(DISTINCT universe_id) FROM snapshots WHERE ts > ?", (int(time.time()) - 86400,)).fetchone()[0]
-    except Exception:
-        pass
-    try:
-        since = int(time.time()) - 14 * 86400
+        since = now - 14 * 86400
         for best in sorted(out, key=lambda g: -(g.get("growth") or 0)):
-            rows = db.DB.execute("SELECT ts, ccu FROM snapshots WHERE universe_id=? AND ts > ? ORDER BY ts",
-                                 (int(best["uid"]), since)).fetchall()
+            rows = db.DB.execute("SELECT ts, ccu FROM snapshots WHERE universe_id=? AND ts > ? ORDER BY ts", (int(best["uid"]), since)).fetchall()
             if len(rows) >= 8:
                 step = max(1, len(rows) // 48)
                 pts = rows[::step]
@@ -1663,46 +1662,51 @@ def _showcase_stats(out: list) -> dict:
 
 
 async def api_public_showcase(request: web.Request) -> web.Response:
-    """Home page (public): a few real games from the AI scan pool with public Roblox stats only.
-    Games anyone on the team is already working on are left out, and nothing private (owners, contacts,
-    partner fit, notes) is ever included."""
+    """Home and login pages (public): the app's own live AI Picks from the scan pool, with public Roblox stats only.
+    Games anyone on the team is already working on are left out, and nothing private (owners, contacts, partner fit,
+    notes, labels) is ever included."""
     now = time.time()
-    if _SHOWCASE["data"] and now - _SHOWCASE["ts"] < 600:
-        return web.json_response(_SHOWCASE["data"], headers={"Cache-Control": "public, max-age=300"})
-    try:
-        with open(CLAUDE_PICKS_PATH, encoding="utf-8") as f:
-            picks = json.load(f).get("picks", [])
-    except Exception:
-        picks = []
-    out = []
+    if _SHOWCASE["data"] and now - _SHOWCASE["ts"] < 300:
+        return web.json_response(_SHOWCASE["data"], headers={"Cache-Control": "public, max-age=120"})
     try:   # games their developers asked us to remove (auth.py showcase-hide)
         hidden = await _in_thread(auth.showcase_hidden)
     except Exception:
         hidden = set()
-    cand_uids = [int(p["uid"]) for p in picks if p.get("uid") and int(p["uid"]) not in hidden][:30]
-    live_map = await sniper.sync_live_games(rbx, cand_uids, max_age=60.0) if cand_uids else {}
-    for p in sorted(picks, key=lambda x: -(x.get("ai") or 0)):
-        uid = int(p.get("uid") or 0)
-        if uid in hidden or int(p.get("place_id") or 0) in hidden:
+    games = await sniper.pool(rbx, max_age=300)
+    picker.ensure_trained()
+    rows = await _in_thread(picker.picks, games, 60, "payout")
+    by_id = {g.get("id"): g for g in games}
+    cand = []
+    for r in rows:
+        uid = int(r.get("id") or 0)
+        if not uid or uid in hidden or int(r.get("placeId") or 0) in hidden:
             continue
         lead = db.get_lead(uid)
         if lead and lead[3] not in ("new",):   # in someone's pipeline (or skipped): keep it private
             continue
-        live_g = live_map.get(uid)
-        if live_g:
-            if sniper.blocked(live_g):
-                continue
-            ccu = int(live_g.get("playing") or 0)
-            visits = int(live_g.get("visits") or 0)
-            per_m = int(round(ccu / (visits / 1_000_000))) if visits > 0 else 0
-            p = {**p, "name": live_g.get("name") or p.get("name"), "ccu": ccu, "visits": visits, "per_m": per_m}
-        elif uid in cand_uids:
+        cand.append(r)
+        if len(cand) >= 24:
+            break
+    live_map = await sniper.sync_live_games(rbx, [int(r["id"]) for r in cand], max_age=60.0) if cand else {}
+    out = []
+    for r in cand:
+        uid = int(r["id"])
+        g = live_map.get(uid) or by_id.get(uid) or {}
+        if g and sniper.blocked(g):
             continue
-        if not p.get("name") or not p.get("ccu"):
+        ccu = int(g.get("playing") or r.get("ccu") or 0)
+        visits = int(g.get("visits") or r.get("visits") or 0)
+        if not ccu or not r.get("name"):
             continue
-        out.append({"uid": p["uid"], "place_id": p.get("place_id"), "name": p["name"], "creator": p.get("creator") or "",
-                    "ccu": int(p.get("ccu") or 0), "visits": int(p.get("visits") or 0), "per_m": int(p.get("per_m") or 0),
-                    "like": p.get("like"), "growth": p.get("g3"), "ai": p.get("ai"), "age": p.get("age")})
+        creator = (g.get("creator") or {}).get("name") if isinstance(g.get("creator"), dict) else r.get("creator")
+        try:
+            growth = await _in_thread(_growth_3d, uid, ccu)
+        except Exception:
+            growth = None
+        out.append({"uid": uid, "place_id": r.get("placeId") or g.get("rootPlaceId"), "name": g.get("name") or r["name"],
+                    "creator": creator or r.get("creator") or "", "ccu": ccu, "visits": visits,
+                    "per_m": int(round(ccu / (visits / 1_000_000))) if visits > 0 else 0, "like": None,
+                    "growth": growth, "ai": r.get("ai_score"), "age": sniper.created_age_days(g) if g else None})
         if len(out) >= 14:
             break
     try:
@@ -1715,9 +1719,9 @@ async def api_public_showcase(request: web.Request) -> web.Response:
         print("showcase icons:", e)
     for g in out:
         g["icon"] = _icon_cache.get(g["uid"])
-    data = {"games": out, "scanned": len(picks), "stats": await _in_thread(_showcase_stats, out)}
+    data = {"games": out, "scanned": len(games), "stats": await _in_thread(_showcase_stats, out, len(games))}
     _SHOWCASE.update(ts=now, data=data)
-    return web.json_response(data, headers={"Cache-Control": "public, max-age=300"})
+    return web.json_response(data, headers={"Cache-Control": "public, max-age=120"})
 
 
 async def api_icons(request: web.Request) -> web.Response:
