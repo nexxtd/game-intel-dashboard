@@ -243,6 +243,7 @@ except Exception:
 EVALUATED_TTL_S = 180
 SCAN_FETCH_CAP = 400    # games looked up per refresh; Roblox's games endpoint allows ~500 universe IDs/min
 _evaluated_ts: dict[int, float] = {}
+_evicted_ts: dict[int, float] = {}
 _live_ts: dict[int, float] = {}
 _live_lock: asyncio.Lock | None = None
 
@@ -276,6 +277,9 @@ def _evict_disqualified(uids: set[int] | list[int], permanent_ban_uids: set[int]
     ban_set = {int(u) for u in (permanent_ban_uids or ()) if u}
     if not uid_set:
         return 0
+    now = time.time()
+    for u in uid_set:
+        _evicted_ts[u] = now   # so an older shared scan row (scan_share) can't bring it straight back
     if _cache.get("games"):
         _cache["games"] = [g for g in _cache["games"] if g.get("id") not in uid_set]
     try:
@@ -601,16 +605,20 @@ async def refresh_pool(rbx, force=False):
     _cache["refreshing"] = True
     try:
         now = time.time()
-        # Step 1: Fast discover from charts + omni search + previously seen active games
-        chart_ids_task = rbx.discover(force=force)
-        seen_ids = db.seen_ids(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, days=7, limit=1000)
-        chart_ids = await chart_ids_task
-        # Small-game hunt: deeper search pages + up-and-coming, and re-check small games we've already seen
+        # Games other copies of the site already found to be over MAX_VISITS: skip them (shared via Turso)
         try:
-            small_ids = await rbx.discover_small(force=force)
+            import scan_share
+            _known_big_ids.update(await asyncio.to_thread(scan_share.load_big))
         except Exception as e:
-            print("discover_small error:", e)
-            small_ids = []
+            print("scan_share load_big error:", e)
+        # Step 1: charts + omni search and the small-game hunt (deeper search pages + up-and-coming), side by side
+        seen_ids = db.seen_ids(min_ccu=config.MIN_CCU, min_visits=config.MIN_VISITS, days=7, limit=1000)
+        chart_res, small_res = await asyncio.gather(rbx.discover(force=force), rbx.discover_small(force=force),
+                                                    return_exceptions=True)
+        chart_ids = chart_res if isinstance(chart_res, list) else []
+        if not isinstance(small_res, list):
+            print("discover_small error:", small_res)
+        small_ids = small_res if isinstance(small_res, list) else []
         small_seen = db.seen_ids(min_ccu=10, min_visits=2_500, days=3, limit=400)
         all_ids = set(chart_ids) | set(seen_ids) | set(small_ids) | set(small_seen)
 
@@ -631,16 +639,10 @@ async def refresh_pool(rbx, force=False):
         fresh_small = [uid for uid in dict.fromkeys(small_ids + small_seen) if not _is_skip_uid(uid, now)]
         # Never-checked first, then least recently checked, so each refresh covers new ground instead of
         # re-checking the same top of the list (sorted() is stable, so priority order holds among ties)
-        oldest_first = lambda ids: sorted(dict.fromkeys(ids), key=lambda u: _evaluated_ts.get(u, 0.0))
-        small_q = oldest_first(fresh_small)
-        small_set = set(small_q)
-        chart_q = [u for u in oldest_first(fresh_chart + fresh_seen) if u not in small_set]
-        # Split the budget: small games are where the leads are, but chart/search games are what fills the
-        # Find page (most small games sit under its CCU floors). Either side's unused share goes to the other.
-        half = SCAN_FETCH_CAP // 2
-        take_small = max(half, SCAN_FETCH_CAP - len(chart_q))
-        fetch_list = small_q[:take_small]
-        fetch_list += chart_q[:SCAN_FETCH_CAP - len(fetch_list)]
+        # Small games first: measured 8% of them pass the filters vs 2% of chart games (86% of those are 1M+).
+        cand = list(dict.fromkeys(fresh_small + fresh_chart + fresh_seen))
+        cand.sort(key=lambda u: _evaluated_ts.get(u, 0.0))
+        fetch_list = cand[:SCAN_FETCH_CAP]
         if not fetch_list:
             # Recycle oldest seen candidates after 4h TTL
             stale_seen = sorted((uid for uid in seen_ids if uid not in _known_big_ids and not db.is_dismissed(uid)),
@@ -655,9 +657,15 @@ async def refresh_pool(rbx, force=False):
         games = await rbx.games(fetch_list, cap=SCAN_FETCH_CAP)
         if games:
             _mark_evaluated([g["id"] for g in games if g.get("id")], now)
-            for g in games:
-                if (g.get("visits") or 0) > config.MAX_VISITS and g.get("id"):
-                    _known_big_ids.add(g["id"])
+            new_big = [g["id"] for g in games if (g.get("visits") or 0) > config.MAX_VISITS and g.get("id")
+                       and g["id"] not in _known_big_ids]
+            _known_big_ids.update(new_big)
+            if new_big:
+                try:
+                    import scan_share
+                    await asyncio.to_thread(scan_share.push_big, new_big)
+                except Exception as e:
+                    print("scan_share push_big error:", e)
 
         # Step 2: Concurrently crawl top creator other games (crawl up to 3 promising creators)
         sem = asyncio.Semaphore(1)
@@ -748,6 +756,11 @@ async def refresh_pool(rbx, force=False):
         seen_records = [(g["id"], g.get("playing") or 0, now_ts) for g in clean_games]
         db.batch_mark_seen(seen_records)
         db.save_games_cache(clean_games)
+        try:   # every other copy of the site (every user) gets these on its next Find load
+            import scan_share
+            await asyncio.to_thread(scan_share.push_games, clean_games)
+        except Exception as e:
+            print("scan_share push_games error:", e)
 
         _cache["games"] = games
         _cache["ts"] = time.time()
@@ -903,8 +916,33 @@ def best_view(g, games_by_view):
 _pool_without_egm = pool
 
 
+def _merge_shared_scans() -> None:
+    """Fold games other copies of the site scanned (scan_share, through Turso) into this copy's cache."""
+    try:
+        import scan_share
+        got = scan_share.pull_games()
+    except Exception as e:  # noqa: BLE001
+        print("scan_share pull error:", e)
+        return
+    if not got:
+        return
+    rejected_set = db.all_rejected_uids()
+    by_id = {g["id"]: g for g in (_cache.get("games") or []) if g.get("id")}
+    added = 0
+    for g, ts in got:
+        gid = g.get("id")
+        if not gid or _evicted_ts.get(gid, 0) >= ts or blocked(g, rejected_set=rejected_set):
+            continue
+        if gid not in by_id:
+            added += 1
+        by_id[gid] = g   # newer stats win: rows come oldest first
+    if added or got:
+        _cache["games"] = sorted(by_id.values(), key=lambda x: -(x.get("playing") or 0))
+
+
 async def pool(rbx, max_age=300):
     """The sniper pool plus the games the EGM scanner checked, so AI Picks and Training rank them too."""
+    await asyncio.to_thread(_merge_shared_scans)
     games = await _pool_without_egm(rbx, max_age)
     try:
         import egm_feed

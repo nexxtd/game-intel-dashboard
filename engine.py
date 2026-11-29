@@ -167,7 +167,7 @@ async def run_scan(limit=8, only_new=True, fresh=False):
             # on Vercel once the response is sent, so the Find page kept showing the old cache.
             before = {g.get("id") for g in (sniper._cache.get("games") or [])}
             try:
-                await asyncio.wait_for(asyncio.shield(sniper.refresh_pool(rbx, force=True)), timeout=30.0)
+                await asyncio.wait_for(asyncio.shield(sniper.refresh_pool(rbx, force=True)), timeout=35.0)
             except Exception as e:  # noqa: BLE001
                 print("scan refresh timeout/error:", e)
             state["last_new_games"] = sum(1 for g in (sniper._cache.get("games") or []) if g.get("id") not in before)
