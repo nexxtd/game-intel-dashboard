@@ -551,7 +551,7 @@ html.calm .mascot, html.calm .m-eye, html.calm .m-ping { animation: none; }
     target = +target || 0; dur = dur || 1300;
     if (calm) { el.textContent = target.toLocaleString(); return; }
     var t0 = performance.now();
-    var step = function (now) { var k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(target * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
+    var step = function () { var k = Math.min(1, Math.max(0, (performance.now() - t0) / dur)), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(target * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step); setTimeout(function () { el.textContent = target.toLocaleString(); }, dur + 150);
   };
 

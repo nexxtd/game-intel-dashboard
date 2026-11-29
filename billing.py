@@ -1,4 +1,4 @@
-"""Paid plans: Scout, Pro, Elite, a free trial, and checkout by card (Stripe) or PayPal.
+"""Plans on sale: Free and Elite (Scout and Pro are hidden, kept only for people already paying for them), a free trial, and checkout by card (Stripe) or PayPal.
 
 Plan records live in the account store (auth app_kv, key plan:<user id>), so every copy of the site
 sees the same plan. No webhooks are needed: after checkout the buyer comes back to /api/billing/*/return,
@@ -30,7 +30,8 @@ LAUNCH_TS = 1795651200       # 2026-11-26 00:00 UTC: accounts made before this g
 SCOUT_PIPELINE_MAX = 15
 
 PLANS = {
-    "scout": {"name": "Scout", "price": 7, "rank": 1, "tagline": "Everything you need to find and work leads.",
+    # Scout and Pro are no longer sold (hidden): existing subscribers keep them until they cancel.
+    "scout": {"name": "Scout", "price": 7, "rank": 1, "hidden": True, "tagline": "Everything you need to find and work leads.",
               "features": [
                   "Scout now, Discover and Find games: live public Roblox stats",
                   "Scout any game by link, with Golden Ratio score and owner lookup",
@@ -39,7 +40,7 @@ PLANS = {
                   f"Up to {SCOUT_PIPELINE_MAX} active games in your pipeline",
                   "Deals and commission log, Problems & fixes guide",
               ]},
-    "pro": {"name": "Pro", "price": 13, "rank": 2, "tagline": "For scouts who work leads every day.", "popular": True,
+    "pro": {"name": "Pro", "price": 13, "rank": 2, "hidden": True, "tagline": "For scouts who work leads every day.",
             "features": [
                 "Everything in Scout",
                 "AI Picks: games ranked for you, with a next-best pick and training from your ratings",
@@ -48,13 +49,17 @@ PLANS = {
                 "Saved filters and your own views",
                 "Your own DM script and AI taste settings",
             ]},
-    "elite": {"name": "Elite", "price": 20, "rank": 3, "tagline": "The full toolkit.",
+    "elite": {"name": "Elite", "price": 20, "rank": 3, "tagline": "Everything Dashy can do, unlocked.",
               "features": [
-                  "Everything in Pro",
-                  "Claude's hand-reviewed picks, refreshed every few hours",
-                  "AI reply helper: answers to owner replies and objections",
-                  "Discord contact finder",
+                  "Every game on Scout now, Discover and Find, with live Roblox stats",
+                  "AI Picks ranked for you, learning from every game you rate",
+                  "Unlimited games in your pipeline, with DM scripts and follow-up reminders",
+                  "Trust checks on every game: botted players, vote ratios, update age",
+                  "AI reply helper for owner replies and objections",
+                  "Discord contact finder and owner lookup",
+                  "Analytics screenshots, analytics packs and the math check",
                   "Send full game packs to your own Discord DMs",
+                  "Saved filters, your own views, DM script and AI taste",
               ]},
 }
 RANK = {k: v["rank"] for k, v in PLANS.items()}
@@ -179,7 +184,7 @@ def needed_for(method: str, path: str) -> str | None:
 
 
 def public_plans() -> dict:
-    return {"plans": PLANS, "trial_days": TRIAL_DAYS, "free_games": FREE_GAMES, "free_refresh_h": FREE_REFRESH_S // 3600, "scout_pipeline_max": SCOUT_PIPELINE_MAX,
+    return {"plans": {k: v for k, v in PLANS.items() if not v.get("hidden")}, "trial_days": TRIAL_DAYS, "free_games": FREE_GAMES, "free_refresh_h": FREE_REFRESH_S // 3600, "scout_pipeline_max": SCOUT_PIPELINE_MAX,
             "card": False, "paypal": bool(_paypal_creds())}   # PayPal only for now
 
 

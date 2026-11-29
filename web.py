@@ -3080,7 +3080,7 @@ async def _pipeline_full(request: web.Request, uid: int | None) -> web.Response 
     if await _in_thread(billing.pipeline_active, me) < billing.SCOUT_PIPELINE_MAX:
         return None
     return _no_store({"error": f"The Scout plan holds {billing.SCOUT_PIPELINE_MAX} active games. Close a few, "
-                               "or move up to Pro for no limit.", "need_plan": "pro", "plan": p}, 402)
+                               "or move up to Elite for no limit.", "need_plan": "elite", "plan": p}, 402)
 
 
 async def api_billing(request: web.Request) -> web.Response:
@@ -3094,7 +3094,7 @@ async def api_billing_checkout(request: web.Request) -> web.Response:
         plan = str((await request.json()).get("plan") or "")
     except Exception:
         plan = ""
-    if plan not in billing.PLANS:
+    if plan not in billing.PLANS or billing.PLANS[plan].get("hidden"):
         return _no_store({"error": "Pick a plan."}, 400)
     if not billing._paypal_creds():
         return _no_store({"error": "Payments aren't set up yet. Ask an admin."}, 503)
