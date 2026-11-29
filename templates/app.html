@@ -377,7 +377,7 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
 /* toast */
 #toast {
   position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
-  opacity: 0; pointer-events: none; transition: .25s; z-index: 70;
+  opacity: 0; pointer-events: none; transition: .25s; z-index: 2147483300;   /* above the plans pop-up */
   background: #141926; border: 1px solid var(--line-2);
   padding: 11px 17px; border-radius: 12px; font-weight: 500;
   display: flex; gap: 9px; align-items: center;
@@ -4209,7 +4209,7 @@ function viewAsBar() {
   if (!pv) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'viewas-bar';
-    bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483100;display:flex;align-items:center;gap:10px;' +
+    bar.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483100;display:flex;align-items:center;gap:10px;' +
       'padding:7px 8px 7px 14px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line-2);box-shadow:0 12px 30px -10px rgba(0,0,0,.8);font-size:12.5px;white-space:nowrap';
     document.body.appendChild(bar);
   }
@@ -5589,6 +5589,7 @@ function pPlans() {
   </div>`;
 }
 async function choosePlan(k, btn) {
+  if (S.user && S.user.preview_plan) { toast("Payments are off while you view the site as a normal account. Press Back to admin to leave the preview.", true); return; }
   await busy(btn, async () => { const r = await api('/api/billing/checkout', {plan: k}); location.href = r.url; });
 }
 async function cancelPlan(btn) {
@@ -5641,6 +5642,8 @@ function closePlansModal() {
   m.classList.add('out'); setTimeout(() => m.remove(), 220);
 }
 async function claimTrial(btn) {
+  // Admin preview: show what the trial looks like without touching the real billing record
+  if (S.user && S.user.preview_plan) { closePlansModal(); return setViewAs('trial', btn); }
   await busy(btn, async () => {
     const r = await api('/api/billing/trial', {});
     S.user.plan = r.me; if (S.billing) S.billing.me = r.me;

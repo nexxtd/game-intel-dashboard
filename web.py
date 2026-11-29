@@ -140,7 +140,7 @@ async def api_games(request: web.Request) -> web.Response:
     elif view not in sniper.VIEWS:
         view = "rare"
     user = request.get("user") or {}
-    free = user.get("role") != "admin" and (await _in_thread(billing.plan_of, user))["rank"] == 0
+    free = user.get("role") != "admin" and (await _in_thread(billing.auto_trial, user))["rank"] == 0
     if free:   # no plan: the default view only, a few games that change every few hours
         view, rule = "rare", None
     if rule is None:
@@ -2589,6 +2589,10 @@ async def api_auth_register(request: web.Request) -> web.Response:
     except Exception as e:
         print("register error:", e)
         return _no_store({"error": _store_error(e)}, 503)
+    try:   # everyone starts on the 7-day trial, no claim step
+        await _in_thread(billing.auto_trial, user)
+    except Exception as e:
+        print("register: trial start failed:", e)
     if link:
         try:
             await _in_thread(studio_links.join, int(user["id"]), link["code"])
@@ -3153,7 +3157,7 @@ async def _pipeline_full(request: web.Request, uid: int | None) -> web.Response 
 
 async def api_billing(request: web.Request) -> web.Response:
     user = request["user"]
-    return _no_store({**billing.public_plans(), "me": await _in_thread(billing.plan_of, user),
+    return _no_store({**billing.public_plans(), "me": await _in_thread(billing.auto_trial, user),
                       "pipeline": await _in_thread(billing.pipeline_active, int(user["id"]))})
 
 
