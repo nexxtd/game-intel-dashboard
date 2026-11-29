@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import cloud_db
@@ -172,7 +173,7 @@ def maybe_dispatch_deep(every_s: int = 7 * 3600) -> str:
     """Called by every 5-minute cron scan on Vercel: start the GitHub deep scan (deep-scan.yml) when none has
     started for every_s seconds. GitHub's own schedule runs it every 6h; this is the safety net for when
     GitHub skips or delays a scheduled run. Needs GITHUB_DISPATCH_TOKEN (fine-grained token, this repo,
-    Actions: read and write) in Vercel's env; GITHUB_REPO overrides the repo."""
+    Actions: write) in Vercel's env; GITHUB_REPO overrides the repo."""
     token = (os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
     if not token:
         return "no token"
@@ -180,7 +181,11 @@ def maybe_dispatch_deep(every_s: int = 7 * 3600) -> str:
     deep, sent = get_status("deep"), get_status("deep_dispatch")
     if deep.get("active") and now - deep.get("ts", 0) < 180:
         return "running"
-    last = max(int(deep.get("started") or 0), int(sent.get("at") or 0))
+    # Failed dispatch attempts must not suppress the next scheduled retry.
+    if sent.get("pending") and now - sent.get("ts", 0) < 60:
+        return "dispatch pending"
+    sent_at = int(sent.get("at") or 0) if sent.get("ok") else 0
+    last = max(int(deep.get("started") or 0), sent_at)
     if now - last < every_s:
         return "recent"
     return dispatch_deep()
@@ -191,7 +196,9 @@ def dispatch_deep() -> str:
     token = (os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
     if not token:
         return "no token"
-    set_status("deep_dispatch", at=int(time.time()))   # before the call, so two copies don't both send it
+    attempted_at = int(time.time())
+    # Mark the request pending before calling GitHub to reduce duplicate dispatches.
+    set_status("deep_dispatch", at=attempted_at, ok=False, pending=True)
     repo = os.environ.get("GITHUB_REPO") or "nexxtd/game-intel-dashboard"
     req = urllib.request.Request(
         f"https://api.github.com/repos/{repo}/actions/workflows/deep-scan.yml/dispatches",
@@ -200,7 +207,23 @@ def dispatch_deep() -> str:
                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "dashy-scan"})
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
+            set_status("deep_dispatch", at=attempted_at, ok=True)
             return f"dispatched ({r.status})"
+    except urllib.error.HTTPError as e:
+        # GitHub's JSON response says whether this is a token permission, repository
+        # access, workflow, or branch issue. Preserve that detail for the admin UI.
+        try:
+            body = e.read().decode("utf-8", errors="replace")
+            detail = json.loads(body).get("message", body) if body else ""
+        except Exception:  # noqa: BLE001
+            detail = ""
+        detail = " ".join(str(detail).split())[:500]
+        reason = f"HTTP {e.code}" + (f": {detail}" if detail else f": {e.reason}")
+        set_status("deep_dispatch", at=attempted_at, ok=False, error=reason)
+        print("deep scan dispatch failed:", reason)
+        return f"failed: {reason}"
     except Exception as e:  # noqa: BLE001
-        print("deep scan dispatch failed:", e)
-        return f"failed: {e}"
+        reason = f"{type(e).__name__}: {e}"
+        set_status("deep_dispatch", at=attempted_at, ok=False, error=reason)
+        print("deep scan dispatch failed:", reason)
+        return f"failed: {reason}"

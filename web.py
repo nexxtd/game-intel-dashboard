@@ -530,8 +530,15 @@ async def api_admin_deep_scan(request: web.Request) -> web.Response:
     res = await asyncio.to_thread(scan_share.dispatch_deep)
     if res == "no token":
         return _no_store({"error": "Add GITHUB_DISPATCH_TOKEN to Vercel's environment variables first "
-                                   "(a fine-grained GitHub token with Actions: read and write on this repo)."}, 400)
+                                   "(a fine-grained GitHub token with Actions: write on this repo)."}, 400)
     if not res.startswith("dispatched"):
+        if "HTTP 403" in res:
+            detail = res.partition("HTTP 403:")[2].strip()
+            suffix = (f" GitHub says: {detail}." if detail else "")
+            return _no_store({"error": "GitHub denied the deep-scan dispatch. Check that GITHUB_DISPATCH_TOKEN "
+                                       "is a fine-grained token authorized for nexxtd/game-intel-dashboard "
+                                       "with Actions: write, and that GITHUB_REPO points to this repository."
+                                       + suffix}, 502)
         return _no_store({"error": f"GitHub didn't start it: {res}"}, 502)
     _DEEP_STATUS[0] = 0.0
     return _no_store({"ok": True, "message": "Deep scan started on GitHub. It shows on Home within a minute."})
