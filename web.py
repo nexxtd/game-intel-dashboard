@@ -185,8 +185,9 @@ async def api_games(request: web.Request) -> web.Response:
         games = await sniper.pool(rbx)
         # A scout's own filter uses only its own limits; built-in views keep the global lead floors
         filtered = sniper.apply(view, games, sort=sort, rule=rule, floors=view != "custom")
-    if filtered:
-        _bg_sync([item[0]["id"] for item in filtered[:50] if item[0].get("id")], max_age=45.0)
+    # Keep Find reads side-effect free. A background live-stat sync here can update
+    # the pool between page loads, making a game vanish from its selected filter
+    # immediately after it was listed. The scanner and game detail paths refresh stats.
     rejected_set = db.all_rejected_uids()
     leads_map = {
         r[0]: r for r in db.DB.execute("SELECT universe_id, name, score, status FROM leads").fetchall()
