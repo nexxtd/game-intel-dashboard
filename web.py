@@ -461,21 +461,19 @@ async def api_scan(request: web.Request) -> web.Response:
             "message": f"Already scanned recently (next scan in {rem}s).",
         })
 
-    found = await run_scan(limit=8, only_new=False)
+    found = await run_scan(limit=8, only_new=False, fresh=not auto)
     db.set_setting("last_auto_scan_ts", str(int(time.time())))
     added = state.get("last_added", 0)
+    new_games = state.get("last_new_games", 0)
     total_leads = len(db.leads())
-    msg = (
-        f"Scan complete: {added} new games added to pipeline ({total_leads} total in pipeline)!"
-        if added > 0
-        else f"Scan complete: 0 new games added (all matching games already in pipeline, {total_leads} total)."
-    )
+    msg = f"Scan complete: {new_games} new games on Find, {added} added to pipeline ({total_leads} total)."
     return web.json_response({
         "status": "completed",
         "skipped": False,
         "added": added,
         "total_leads": total_leads,
         "found_count": len(found),
+        "new_games": new_games,
         "message": msg
     })
 

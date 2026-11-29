@@ -155,12 +155,22 @@ def dm_variants(r: Any) -> list[str]:
     return scripts.all_openers(owner, game_name, hook, ccu=ccu)
 
 
-async def run_scan(limit=8, only_new=True):
+async def run_scan(limit=8, only_new=True, fresh=False):
     if state["scanning"]:
         return []
     state["scanning"] = True
     state["error"] = ""
+    state["last_new_games"] = 0
     try:
+        if fresh:
+            # A manual scan sweeps Roblox now. pool() only starts a background refresh, which never finishes
+            # on Vercel once the response is sent, so the Find page kept showing the old cache.
+            before = {g.get("id") for g in (sniper._cache.get("games") or [])}
+            try:
+                await asyncio.wait_for(asyncio.shield(sniper.refresh_pool(rbx, force=True)), timeout=30.0)
+            except Exception as e:  # noqa: BLE001
+                print("scan refresh timeout/error:", e)
+            state["last_new_games"] = sum(1 for g in (sniper._cache.get("games") or []) if g.get("id") not in before)
         games = await sniper.pool(rbx, max_age=60)
         state["pool_size"] = len(games)
         pre, used = [], set()
@@ -178,7 +188,7 @@ async def run_scan(limit=8, only_new=True):
 
         # If fresh candidates run low, actively crawl fresh charts and emerging searches
         attempts = 0
-        while len(fresh_pre) < limit and attempts < 2:
+        while len(fresh_pre) < limit and attempts < (0 if fresh else 2):  # a manual scan already swept once
             attempts += 1
             games = await sniper.refresh_pool(rbx, force=True)
             state["pool_size"] = len(games)

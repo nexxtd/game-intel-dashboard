@@ -629,11 +629,18 @@ async def refresh_pool(rbx, force=False):
         # Small-game hunt first (that's where the leads are; chart sorts are mostly 1M+ visit games),
         # then search/chart results, then re-checks. games() used to cap this at 300, dropping most of it.
         fresh_small = [uid for uid in dict.fromkeys(small_ids + small_seen) if not _is_skip_uid(uid, now)]
-        cand = list(dict.fromkeys(fresh_small + fresh_chart + fresh_seen))
         # Never-checked first, then least recently checked, so each refresh covers new ground instead of
         # re-checking the same top of the list (sorted() is stable, so priority order holds among ties)
-        cand.sort(key=lambda u: _evaluated_ts.get(u, 0.0))
-        fetch_list = cand[:SCAN_FETCH_CAP]
+        oldest_first = lambda ids: sorted(dict.fromkeys(ids), key=lambda u: _evaluated_ts.get(u, 0.0))
+        small_q = oldest_first(fresh_small)
+        small_set = set(small_q)
+        chart_q = [u for u in oldest_first(fresh_chart + fresh_seen) if u not in small_set]
+        # Split the budget: small games are where the leads are, but chart/search games are what fills the
+        # Find page (most small games sit under its CCU floors). Either side's unused share goes to the other.
+        half = SCAN_FETCH_CAP // 2
+        take_small = max(half, SCAN_FETCH_CAP - len(chart_q))
+        fetch_list = small_q[:take_small]
+        fetch_list += chart_q[:SCAN_FETCH_CAP - len(fetch_list)]
         if not fetch_list:
             # Recycle oldest seen candidates after 4h TTL
             stale_seen = sorted((uid for uid in seen_ids if uid not in _known_big_ids and not db.is_dismissed(uid)),
